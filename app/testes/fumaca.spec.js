@@ -513,3 +513,34 @@ test('quem é de fora do Louvor mas já foi escalado (Mesa) vê a escala (D90)',
     await simular.abrir('#/ministerios', conta);
     await expect(page.locator('.capa-louvor')).toHaveAttribute('href', '#/escala');
 });
+
+// Caderno do Louvor (D91): os cultos que passaram, página por página
+const CULTOS_DO_CADERNO = [
+    { id: 'c1', nome: 'Culto da Família', rotulo: 'Ceia', data: '2026-11-01', horario: '18:00:00',
+        escala: [{ escala_grupo: [{ grupo: { nome: 'G3' } }], escala_item: [
+            { instrumento_exibido: ['Mesa'], saiu_em: null, pessoa: { nome: 'Seu Antônio', apelido: null } }] }],
+        repertorio_item: [{ id: 'r1', posicao: 1, tom: 'G', musica: { id: 'm1', titulo: 'Grande é o Senhor', artista: 'Adhemar de Campos' } }] },
+    { id: 'c2', nome: 'Culto da Família', rotulo: null, data: '2026-11-22', horario: '18:00:00',
+        escala: [{ escala_grupo: [], escala_item: [] }],
+        repertorio_item: [{ id: 'r2', posicao: 1, tom: 'D', musica: { id: 'm2', titulo: 'Santo Espírito', artista: null } }] },
+];
+
+test('o caderno abre pela capinha, folheia e fecha (D91)', async ({ page, simular }) => {
+    await simular.abrir('#/repertorios', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
+    await page.getByRole('link', { name: /Caderno do Louvor/ }).click();
+    await expect(page).toHaveURL(/#\/caderno$/);
+    await expect(page.getByRole('heading', { name: 'Sumário' })).toBeVisible();
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 1 de 4');
+    // Sumário › divisória de novembro › 1º culto › 2º culto
+    await page.getByRole('button', { name: 'Ir para o último culto' }).click();
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 4 de 4');
+    await page.getByRole('button', { name: 'Página anterior' }).click();
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 4');
+    const culto = page.locator('.pag-culto').first();
+    await expect(culto).toContainText('1 de novembro');
+    await expect(culto).toContainText('Grande é o Senhor');
+    await expect(culto.locator('.carimbo')).toHaveText('Ceia');
+    await expect(culto).toContainText('Seu Antônio');   // quem serviu assina com o tratamento
+    await page.getByRole('button', { name: 'Fechar o caderno' }).click();
+    await expect(page).toHaveURL(/#\/repertorios$/);
+});

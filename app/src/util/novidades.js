@@ -9,6 +9,13 @@ import { abrirFolha } from './folha.js';
 
 const NOVIDADES = [
     {
+        // Mesmo dia da anterior: o "b" vem depois na comparação de texto
+        versao: '2026-11-28b',
+        itens: [
+            ['livro', 'Caderno do Louvor', 'Em Louvor → Repertórios, abra o caderno: cada culto que passou, página por página.'],
+        ],
+    },
+    {
         versao: '2026-11-28',
         itens: [
             ['pessoa', 'Seu perfil', 'Agora você troca sua foto e seu nome em Você → Seu perfil.'],

@@ -1,10 +1,12 @@
 # Caderno do Louvor (proposta)
 
-> Status: 💡 Proposto (28/11/2026). Ideia do Kaique: os Repertórios viram um caderno de registros dos cultos, um memorial do que o Louvor tocou e de quem serviu.
+> Status: ✅ Fase 1 feita (D91, 28/11/2026). Ideia do Kaique: um caderno de registros dos cultos, um memorial do que o Louvor tocou e de quem serviu.
+>
+> Decisões do Kaique: o caderno abre por um botão nos Repertórios ("Abrir caderno"); a lista e a busca continuam sendo a tela. **Sem fotos.**
 
 ## Ideia em uma frase
 
-Cada culto que passou vira uma página de caderno: a data escrita à mão, as músicas na ordem com o tom na margem, quem serviu, os carimbos do dia (Ceia, Natal, cantata) e, quando tiver, a foto do culto presa com fita. As páginas se folheiam com o dedo.
+Cada culto que passou vira uma página de caderno: a data escrita à mão, as músicas na ordem com o tom na margem, quem serviu e os carimbos do dia (Ceia, Natal). As páginas se folheiam com o dedo.
 
 ## O que não fazer
 
@@ -28,7 +30,6 @@ Cada culto que passou vira uma página de caderno: a data escrita à mão, as m�
 | Músicas | Lista numerada, tom num círculo na margem; tocar abre o "Ouvir" | `repertorio_item`, `folhaOuvir` |
 | Notas de margem | "Primeira vez que tocamos", "12ª vez", "Não tocávamos desde março" | Calculado no app a partir do histórico |
 | Quem serviu | Nomes como assinaturas, instrumento pequeno embaixo; a Mesa entra | `escala_item` (sem quem marcou "não vou") |
-| Foto | Polaroid com fita, levemente torta, tocar amplia | `mural_publicacao` com `culto_id` (ver decisão das fotos) |
 
 A letra manuscrita fica só nos detalhes (data, notas de margem). Músicas e nomes usam a fonte do app, pela leitura de quem tem vista cansada. O tamanho de texto (D87) vale no caderno inteiro.
 
@@ -46,25 +47,24 @@ A letra manuscrita fica só nos detalhes (data, notas de margem). Músicas e nom
 ## Navegação e acessibilidade
 
 - Botões grandes ‹ › embaixo e "23 de 41" no meio, pra quem não sabe que pode arrastar. No computador, setas do teclado.
-- **Computador: página dupla aberta** (duas páginas lado a lado com a lombada no meio).
-- Lupa no topo: digitar troca o caderno pela lista de resultados ("tocada 3 vezes · última em ..."); tocar num resultado abre o caderno naquela página.
 - Cada página é uma `section` com `aria-roledescription="página"`, e uma região viva anuncia "Domingo, 23 de novembro, página 3 de 41".
 
 ## Desempenho
 
-- Só ficam montadas a página atual e duas de cada lado; as outras são reservas de espaço do mesmo tamanho.
-- Dados por mês (a paginação de 40 cultos que já existe), e as fotos carregam só quando a página chega perto.
+- Uma busca só (o histórico inteiro): ~100 cultos por ano é leve, e as notas de margem precisam de tudo.
+- Todas as páginas ficam montadas. Se um dia passar de alguns anos de histórico, montar só as páginas perto da atual.
 - Notas de margem calculadas uma vez por ano carregado, não a cada virada.
 
-## Dados e banco
+## Como ficou (fase 1)
 
-Quase tudo já existe. Pendências:
+- Código: `app/src/telas/caderno.js` e `app/src/estilo/caderno.css`; rota `#/caderno` (tela cheia, sem barras).
+- Notas de margem só nos marcos (5ª, 10ª, 15ª vez...) e em "não tocávamos desde..." (60 dias ou mais). Sem "primeira vez": o histórico só começa em nov/2026 e quase tudo pareceria estreia.
+- "Quem serviu" assina com o tratamento quando o nome começa por Seu, Dona, Irmão... ("Seu Antônio", não "Seu").
+- Letra manuscrita: Caveat (OFL), servida pelo app, só nos detalhes.
+- Navegação de teclado: setas e Esc. Arrastar de lado nunca vira "voltar" do navegador.
 
-1. **Repertório passado para a igreja toda** (migração `20261128000200`, branch `repertorio-da-igreja`): sem ela, quem não é do Louvor abre o caderno vazio.
-2. **Fotos somem em 90 dias** (D70), menos as que a Comunicação marca "guardar". Para um memorial, a foto do culto precisa ficar. Opções: (a) mostrar só as guardadas; (b) a primeira foto de cada culto fica guardada sozinha. Uma foto por culto, ~100 por ano, ~25 MB por ano, longe do limite do plano gratuito.
+## Próximos passos
 
-## Fases
-
-1. Caderno com capa, divisórias, páginas, folhear com animação, busca integrada, tema escuro, página dupla no computador.
-2. Notas de margem e "O ano em músicas".
-3. Fotos (depois da decisão acima).
+1. "O ano em músicas" na última página do ano.
+2. Página dupla aberta no computador.
+3. Carimbo de evento especial (cantata) ligando o culto ao evento do site.

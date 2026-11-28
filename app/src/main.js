@@ -22,6 +22,7 @@ import './estilo/financeiro.css';
 import './estilo/computador.css';
 import './estilo/toques.css';
 import './estilo/sistema.css';
+import './estilo/caderno.css';
 
 import { supabase } from './supabase.js';
 import { carregarConta } from './sessao.js';
@@ -36,6 +37,7 @@ import { telaMontar } from './telas/montar/index.js';
 import { telaEventos } from './telas/eventos.js';
 import { telaInicio } from './telas/inicio.js';
 import { telaRepertorios } from './telas/repertorios.js';
+import { telaCaderno } from './telas/caderno.js';
 import { telaFinanceiro } from './telas/financeiro/index.js';
 import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, veEscalaDoLouvor } from './sessao.js';
 import { sincronizarPush } from './util/push.js';
@@ -73,6 +75,7 @@ const ROTAS_DA_CONTA = {
     '#/inicio': telaInicio,
     '#/escala': (conta) => (veEscalaDoLouvor(conta) ? telaEscala(conta) : telaRepertorios(conta)),
     '#/repertorios': telaRepertorios,
+    '#/caderno': telaCaderno,
     '#/equipe': telaEquipe,
     '#/montar': (conta) => (eLiderDeLouvor(conta) ? telaMontar(conta) : telaEscala(conta)),
     '#/eventos': (conta) => (cuidaDosEventos(conta) ? telaEventos(conta) : telaInicio(conta)),
@@ -112,6 +115,8 @@ function telaDaConta(conta) {
     const rota = rotaAberta(conta);
     const pagina = PAGINA_DE_MINISTERIO.exec(rota);
     const tela = pagina ? telaMinisterio(conta, pagina[1]) : (ROTAS_DA_CONTA[rota] ?? telaInicio)(conta);
+    // O caderno (D91) ocupa a tela toda, sem barras: é um objeto na mesa
+    if (rota === '#/caderno') return tela;
     tela.prepend(barraLateral(conta, rota));
     tela.append(barraAbas(conta, rota));
     return tela;
@@ -184,6 +189,8 @@ const IRMAS = ['#/escala', '#/montar', '#/repertorios', '#/equipe'];
 const nivel = (rota) => (ABAS.includes(rota) || rota === '' ? 0 : 1);
 let rotaAnterior = location.hash;
 function tipoDeTroca(de, para) {
+    // Caderno (D91): a capinha cresce até virar o caderno, e volta
+    if (de === '#/caderno' || para === '#/caderno') return 'caderno';
     if (ABAS.includes(para) && ABAS.includes(de)) return 'aba';
     if (IRMAS.includes(para) && IRMAS.includes(de)) return 'aba';
     return nivel(para) > nivel(de) ? 'avanca' : nivel(para) < nivel(de) ? 'volta' : 'aba';

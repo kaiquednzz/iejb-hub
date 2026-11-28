@@ -33,3 +33,14 @@
     font-display: swap;
     src: url('./fontes/playfair-display-latin-700-italic.woff2') format('woff2');
 }
+/* Caveat: a letra "escrita à mão" do Caderno do Louvor (D91). Só nos
+   detalhes (datas, notas de margem, nomes de quem serviu); músicas e textos
+   seguem na fonte do app, pela leitura. Baixa só quando o caderno abre.
+   Licença: SIL Open Font License (igual à da Playfair, fontes/OFL.txt). */
+@font-face {
+    font-family: 'Caveat';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('./fontes/caveat-latin-600-normal.woff2') format('woff2');
+}

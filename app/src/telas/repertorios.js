@@ -13,6 +13,7 @@ import { mensagemDoBanco } from '../util/erros.js';
 import { hojeEmBrasilia, formatarHorario, partesDaData } from '../util/datas.js';
 import { cabecalhoApp, navLouvor } from './moldura.js';
 import { folhaOuvir } from './repertorio.js';
+import { capinhaDoCaderno } from './caderno.js';
 
 const POR_PAGINA = 40;   // cultos por vez; "Ver mais antigos" busca os próximos
 
@@ -48,6 +49,7 @@ export function telaRepertorios(conta) {
         cabecalhoApp(conta, { modulo: 'Louvor' }),
         h('main', { id: 'conteudo', class: 'app-conteudo' },
             navLouvor(conta, '#/repertorios'),
+            capinhaDoCaderno(),
             h('div', { class: 'historico-busca' }, icone('lupa', 'icone icone-p'), busca),
             filtros,
             resumo,
