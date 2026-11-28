@@ -391,3 +391,42 @@ test('fora de época não aparece nada; desligar os enfeites esconde', async ({ 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Boa tarde, Ana/);
     await expect(page.locator('.epoca')).toHaveCount(0);
 });
+
+// --- Montar escala em calendário (D81) ----------------------------------------
+const cultoDoMes = (id, data, horario, nome, escala = null) => ({
+    id, nome, rotulo: null, data, horario, estado: 'ativo', tipo_culto_id: 't1', tipo: { gerar_sozinho: true, grupo_padrao_id: null }, escala: escala ? [escala] : [],
+});
+const DADOS_MONTAR = {
+    culto: [
+        cultoDoMes('c1', '2026-12-06', '18:00:00', 'Culto da Família', { id: 'e1', estado: 'publicada', escala_item: [{ id: 'i1', pessoa_id: 'p-eu', instrumento_exibido: ['Violão'], origem_grupo_id: 'g2', saiu_em: null }], escala_grupo: [{ grupo_id: 'g2' }] }),
+        cultoDoMes('c2', '2026-12-08', '19:30:00', 'Culto de Oração', { id: 'e2', estado: 'publicada', escala_item: [{ id: 'i2', pessoa_id: 'p-eu', instrumento_exibido: ['Violão'], origem_grupo_id: 'g2', saiu_em: null }], escala_grupo: [{ grupo_id: 'g2' }] }),
+        cultoDoMes('c3', '2026-12-13', '18:00:00', 'Culto da Família'),
+        cultoDoMes('c4', '2026-12-15', '19:30:00', 'Culto de Oração'),
+    ],
+    grupo: [{ id: 'g2', nome: 'G2', grupo_membro: [{ pessoa_id: 'p-eu' }] }, { id: 'g3', nome: 'G3', grupo_membro: [{ pessoa_id: 'p-eu' }] }],
+    pessoa: [{ id: 'p-eu', nome: 'Ana Souza', apelido: null, instrumentos: ['Violão'], foto: null, ativa: true, membro_ministerio: [{ ministerio_id: LOUVOR, ativo: true }] }],
+    ministerio: [{ id: LOUVOR }],
+    tipo_culto: [],
+    rpc: { gerar_cultos: null, definir_grupos_do_culto: null, eventos_do_site: [] },
+};
+
+test('Montar: o mês é um calendário com o grupo de cada semana', async ({ page, simular }) => {
+    await simular.abrir('#/montar', umaConta({ louvor: true, lider: true }), DADOS_MONTAR);
+    const semanas = page.locator('.cal-semana');
+    await expect(semanas.first().locator('.cal-grupo')).toHaveText('G2');
+    await expect(page.locator('.cal-dia[data-estado="publicada"]')).toHaveCount(2);
+    await expect(page.locator('.cal-dia[data-estado="vazio"]')).toHaveCount(2);
+    // O dia vazio já pede o grupo; escolher escala só aquele culto
+    await page.getByRole('button', { name: /domingo 13/i }).click();
+    await expect(page.locator('.painel-dia')).toContainText('Ninguém escalado');
+    await page.locator('.painel-dia').getByRole('button', { name: /G3/ }).click();
+    await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'definir_grupos_do_culto').map((c) => c.args.p_culto)).toEqual(['c3']);
+});
+
+test('Montar: o grupo da semana escala domingo e terça de uma vez', async ({ page, simular }) => {
+    await simular.abrir('#/montar', umaConta({ louvor: true, lider: true }), DADOS_MONTAR);
+    await page.locator('.cal-semana').nth(1).locator('.cal-grupo').click();
+    await expect(page.locator('.painel-grupo')).toContainText('O grupo entra no');
+    await page.locator('.painel-grupo').getByRole('button', { name: /G2/ }).click();
+    await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'definir_grupos_do_culto').map((c) => c.args.p_culto).sort()).toEqual(['c3', 'c4']);
+});
