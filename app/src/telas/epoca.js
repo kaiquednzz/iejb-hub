@@ -3,7 +3,7 @@
 // abertura do dia. Discreto de propósito: o resto do app não muda.
 // As regras de data ficam em util/epocas.js.
 import { h } from '../util/dom.js';
-import { epocaAtual, primeiraVezHoje } from '../util/epocas.js';
+import { epocaAtual, primeiraVezHoje, diaDeFesta } from '../util/epocas.js';
 import { hojeEmBrasilia } from '../util/datas.js';
 
 // Cores dos desenhos: tons médios, que ficam bem no claro e no escuro
@@ -15,6 +15,7 @@ const TEXTOS = {
     advento: { titulo: 'Tempo de Advento', frase: 'Eis que a virgem conceberá e dará à luz um filho.', ref: 'Isaías 7:14' },
     natal: { titulo: 'Feliz Natal', frase: 'Hoje vos nasceu o Salvador, que é Cristo, o Senhor.', ref: 'Lucas 2:11', saudacao: 'Feliz Natal' },
     'ano-novo': { titulo: 'Feliz Ano Novo', frase: 'Eis que faço novas todas as coisas.', ref: 'Apocalipse 21:5', saudacao: 'Feliz Ano Novo' },
+    'semana-santa': { titulo: 'Semana Santa', frase: 'Hosana! Bendito o que vem em nome do Senhor!', ref: 'Marcos 11:9' },
     'sexta-santa': { titulo: 'Sexta-feira Santa', frase: 'Ele foi ferido por causa das nossas transgressões.', ref: 'Isaías 53:5' },
     pascoa: { titulo: 'Feliz Páscoa', frase: 'Ele não está aqui, porque já ressuscitou.', ref: 'Mateus 28:6', saudacao: 'Feliz Páscoa' },
     pentecostes: { titulo: 'Pentecostes', frase: 'E todos foram cheios do Espírito Santo.', ref: 'Atos 2:4' },
@@ -79,6 +80,8 @@ const DESENHOS = {
         return `${fogo(30, 26, R, 0)}${fogo(86, 20, G, 1, 12)}${fogo(60, 40, RD, 2, 8)}
             <text x="60" y="82" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-style="italic" font-weight="700" font-size="24" fill="${R}">${ano}</text>`;
     },
+    // Domingo de Ramos e a semana: dois ramos de palmeira cruzados
+    'semana-santa': () => `${ramo(66, 88, -38, 0)}${ramo(54, 88, 38, 1)}`,
     'sexta-santa': () => `
         <path d="M8 84 Q60 52 112 84 Z" fill="currentColor" opacity="0.3"/>
         <g fill="currentColor"><rect x="57" y="22" width="6" height="46" rx="1"/><rect x="47" y="32" width="26" height="5" rx="1"/>
@@ -140,6 +143,18 @@ const DESENHOS = {
         ${chama(60, 20, 0.6)}
         <g class="ep-confete"><rect x="18" y="22" width="4" height="8" rx="1" fill="${G}" transform="rotate(20 20 26)"/><circle cx="100" cy="28" r="2.5" fill="${R}"/><rect x="96" y="56" width="4" height="8" rx="1" fill="${P}" transform="rotate(-25 98 60)"/><circle cx="20" cy="60" r="2" fill="${P}"/></g>`,
 };
+function ramo(x, y, inclinacao, i) {
+    // Folha de palmeira: um talo curvo e folíolos dos dois lados, menores na ponta
+    const folhas = [];
+    for (let k = 1; k <= 11; k += 1) {
+        const t = k / 12;
+        const py = -t * 70;
+        const px = Math.sin(t * 2.2) * 8;
+        const tam = 12 * (1 - t * 0.6);
+        folhas.push(`<path d="M${px.toFixed(1)} ${py.toFixed(1)} q${(-tam * 0.5).toFixed(1)} ${(tam * 0.05).toFixed(1)} ${(-tam).toFixed(1)} ${(-tam * 0.45).toFixed(1)} M${px.toFixed(1)} ${py.toFixed(1)} q${(tam * 0.5).toFixed(1)} ${(tam * 0.05).toFixed(1)} ${tam.toFixed(1)} ${(-tam * 0.45).toFixed(1)}" stroke="${k % 2 ? V : VL}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`);
+    }
+    return `<g class="ep-ramo" data-i="${i}" transform="translate(${x} ${y}) rotate(${inclinacao})"><path d="M0 0 C2 -24 8 -46 ${(Math.sin(2.2) * 8).toFixed(1)} -66" stroke="${M}" stroke-width="2.4" fill="none" stroke-linecap="round"/>${folhas.join('')}</g>`;
+}
 function flor(x, y, cor) {
     return Array.from({ length: 6 }, (_, k) => { const a = (k / 6) * Math.PI * 2; return `<circle cx="${(x + Math.cos(a) * 5).toFixed(1)}" cy="${(y + Math.sin(a) * 5).toFixed(1)}" r="4" fill="${cor}"/>`; }).join('')
         + `<circle cx="${x}" cy="${y}" r="3" fill="${G}"/>`;
@@ -167,9 +182,8 @@ export function saudacaoDaEpoca() {
     if (!epoca) return null;
     const hoje = hojeEmBrasilia();
     // Só no dia em si (Natal é dia 25; Ano Novo, dia 1º), não na época toda
-    if (epoca.id === 'natal' && !hoje.endsWith('-12-25') && !new URLSearchParams(location.search).get('epoca')) return null;
-    if (epoca.id === 'ano-novo' && !hoje.endsWith('-01-01') && !new URLSearchParams(location.search).get('epoca')) return null;
-    return TEXTOS[epoca.id]?.saudacao ?? null;
+    // A saudação muda só nos dias de festa (24 e 25/12, 31/12 e 1º/1, domingo de Páscoa)
+    return diaDeFesta(epoca, hoje) ? (TEXTOS[epoca.id]?.saudacao ?? null) : null;
 }
 
 export function blocoEpoca() {
@@ -183,7 +197,7 @@ export function blocoEpoca() {
             h('p', { class: 'epoca-titulo' }, t.titulo),
             h('p', { class: 'epoca-frase' }, t.frase),
             h('p', { class: 'epoca-ref' }, t.ref)));
-    if (epoca.festa && primeiraVezHoje(epoca.id)) requestAnimationFrame(() => chuva(epoca.id));
+    if (diaDeFesta(epoca, hoje) && primeiraVezHoje(epoca.id)) requestAnimationFrame(() => chuva(epoca.id));
     return cartao;
 }
 

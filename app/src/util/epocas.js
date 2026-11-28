@@ -35,30 +35,39 @@ function enesimoDomingo(ano, mes, n) {
     return iso(ano, mes, 1 + ate + (n - 1) * 7);
 }
 
-// Cada época: de/até (inclusive), se é dia de festa (chuva de enfeites na
-// primeira abertura do dia) e o tom (sóbrio: sem festa nenhuma)
+// Cada época vale por uma temporada (de/até, inclusive), não só no dia:
+// o Natal começa no 1º domingo do Advento, a Páscoa tem a Semana Santa antes
+// e a semana depois. "festa" são os dias da chuva de enfeites (o dia em si);
+// "sobria" é sem festa nenhuma (Sexta-feira Santa e Sábado).
 function epocasDoAno(ano) {
     const pascoa = domingoDePascoa(ano);
     const maes = enesimoDomingo(ano, 5, 2);
     const pais = enesimoDomingo(ano, 8, 2);
     const pastor = enesimoDomingo(ano, 6, 2);
+    // 1º domingo do Advento: o 4º domingo antes do Natal (27/11 a 3/12)
+    const natal = new Date(Date.UTC(ano, 11, 25, 12));
+    const advento = somar(iso(ano, 12, 25), -(natal.getUTCDay() || 7) - 21);
     return [
+        { id: 'semana-santa', de: somar(pascoa, -7), ate: somar(pascoa, -3), festa: [] },
         { id: 'sexta-santa', de: somar(pascoa, -2), ate: somar(pascoa, -1), sobria: true },
-        { id: 'pascoa', de: pascoa, ate: somar(pascoa, 1), festa: true },
-        { id: 'pentecostes', de: somar(pascoa, 48), ate: somar(pascoa, 49), festa: true },
-        { id: 'natal', de: iso(ano, 12, 24), ate: iso(ano, 12, 26), festa: true },
-        { id: 'ano-novo', de: iso(ano, 12, 31), ate: iso(ano, 12, 31), festa: true },
-        { id: 'ano-novo', de: iso(ano, 1, 1), ate: iso(ano, 1, 2), festa: true },
-        { id: 'maes', de: somar(maes, -1), ate: maes },
-        { id: 'pais', de: somar(pais, -1), ate: pais },
-        { id: 'pastor', de: somar(pastor, -1), ate: pastor },
-        { id: 'namorados', de: iso(ano, 6, 12), ate: iso(ano, 6, 12) },
+        { id: 'pascoa', de: pascoa, ate: somar(pascoa, 6), festa: [pascoa] },
+        { id: 'pentecostes', de: somar(pascoa, 48), ate: somar(pascoa, 49), festa: [somar(pascoa, 49)] },
+        { id: 'natal', de: iso(ano, 12, 24), ate: iso(ano, 12, 30), festa: [iso(ano, 12, 24), iso(ano, 12, 25)] },
+        { id: 'ano-novo', de: iso(ano, 12, 31), ate: iso(ano, 12, 31), festa: [iso(ano, 12, 31)] },
+        { id: 'ano-novo', de: iso(ano, 1, 1), ate: iso(ano, 1, 2), festa: [iso(ano, 1, 1)] },
+        { id: 'maes', de: somar(maes, -6), ate: maes },
+        { id: 'pais', de: somar(pais, -6), ate: pais },
+        { id: 'namorados', de: iso(ano, 6, 10), ate: iso(ano, 6, 12) },
+        { id: 'pastor', de: somar(pastor, -6), ate: pastor },
         { id: 'reforma', de: iso(ano, 10, 31), ate: iso(ano, 10, 31) },
-        { id: 'advento', de: iso(ano, 12, 1), ate: iso(ano, 12, 23) },
+        { id: 'advento', de: advento, ate: iso(ano, 12, 23) },
         // O mês de aniversário da IEJB é julho: o mês inteiro, bem discreto
         { id: 'aniversario', de: iso(ano, 7, 1), ate: iso(ano, 7, 31) },
     ];
 }
+
+// Hoje é um dia de festa da época (chuva de enfeites)?
+export const diaDeFesta = (epoca, hoje) => Boolean(epoca?.festa?.includes(hoje) || (epoca?.teste && epoca.festa?.length));
 
 export function epocaDe(dataISO) {
     const ano = Number(dataISO.slice(0, 4));
@@ -77,8 +86,8 @@ export function epocaAtual() {
     if (!enfeitesLigados()) return null;
     const teste = new URLSearchParams(location.search).get('epoca');
     if (teste) {
-        const todas = epocasDoAno(2026);
-        return todas.find((e) => e.id === teste) ?? null;
+        const e = epocasDoAno(2026).find((x) => x.id === teste);
+        return e ? { ...e, teste: true } : null;
     }
     return epocaDe(hojeEmBrasilia());
 }
