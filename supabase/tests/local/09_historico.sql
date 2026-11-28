@@ -25,11 +25,24 @@ select teste.entrar('avulso@teste');
 select teste.ok((select count(*) = 1 from public.repertorio_item where culto_id = :'culto'),
   'D39: depois do culto, todo o Louvor consulta');
 
+-- D90: quem não serve em nenhum ministério também vê o repertório que passou
+reset role;
+insert into public.pessoa (nome) values ('Dona Cida do teste D90') returning id as p_cida \gset
+insert into auth.users (email) values ('cida@teste');
+update public.conta set estado = 'ativa', pessoa_id = :'p_cida' where login = 'cida@teste';
+set role authenticated;
+select teste.entrar('cida@teste');
+select teste.ok((select count(*) = 1 from public.repertorio_item where culto_id = :'culto'),
+  'D90: depois do culto, a igreja toda consulta o repertório');
+
 reset role;
 update public.culto set estado = 'cancelado' where id = :'culto';
 set role authenticated;
 select teste.entrar('avulso@teste');
 select teste.ok((select count(*) = 0 from public.repertorio_item where culto_id = :'culto'),
   'D39: culto cancelado não entra no histórico');
+select teste.entrar('cida@teste');
+select teste.ok((select count(*) = 0 from public.repertorio_item where culto_id = :'culto'),
+  'D90: culto cancelado também some para quem não é do Louvor');
 reset role;
 \warn 'TESTES DO HISTÓRICO PASSARAM'
