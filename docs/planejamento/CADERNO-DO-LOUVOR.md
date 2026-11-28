@@ -35,14 +35,18 @@ A letra manuscrita fica só nos detalhes (data, notas de margem). Músicas e nom
 
 **Papel:** creme no tema claro, com pauta fina e margem vermelha. No escuro, o caderno vira capa preta com papel grafite (sem branco estourando à noite).
 
-## Folhear: rolagem e animação
+## Folhear (D92: folha que vira de verdade)
 
-- **Rolagem nativa horizontal com `scroll-snap`** (uma página por vez, `scroll-snap-stop: always`). O dedo manda: tem inércia, dá pra voltar no meio do gesto e funciona igual em iPhone e Android.
-- **A "virada" é ligada à rolagem** (`animation-timeline: view(inline)`): a página que sai gira até uns 8° no eixo da lombada, com perspectiva, e escurece um pouco do lado da lombada; a que entra assenta. Só usa `transform` e `opacity`, então roda na GPU a 60 fps e acompanha o dedo exatamente. Onde o navegador não tem animação por rolagem, sobra o deslize com snap, que já é bom.
-- **Pilha de páginas**: 2 ou 3 bordas finas aparecendo atrás da página atual, mais grossas no começo do caderno e mais finas no fim, pra dar a sensação de volume.
-- **Capa abrindo**: na primeira vez da sessão, a capa gira na lombada (mola do app, ~0,6 s) e revela a primeira página. Nas próximas, abre direto.
-- **Pular pra uma página** (divisória ou resultado da busca): passada rápida de 3 ou 4 páginas fantasmas e para na certa, em vez de teleporte. Pulos longos não animam página por página.
-- **Reduzir movimento**: sem giro nem passada, só a troca simples.
+A primeira versão (D91) deslizava a página com rolagem nativa; o Kaique achou que não parecia caderno. Agora:
+
+- **A folha gira na lombada e curva.** Ela é cortada em 12 tiras verticais encadeadas; cada tira gira um pouco mais que a anterior, e a soma dá a curva do papel (mais forte no meio da virada, nenhuma no começo e no fim). Cada tira mostra a sua fatia de uma cópia da página na frente e papel pautado no verso.
+- **Luz e sombra pelo ângulo:** cada tira escurece conforme vira de lado; a página de baixo recebe a sombra da folha e uma sombra desfocada acompanha a ponta. Camadas de cor sólida com opacidade, sem gradiente.
+- **Segue o dedo:** a ponta da folha "cai" onde o dedo está. Soltou depois da metade (ou num gesto rápido) termina de virar; senão volta, com a mola do app. Arrasto de pé rola a página; de lado vira.
+- **Botões ‹ › e setas do teclado** viram com a mesma animação. Pular longe (sumário, divisória, busca) vira algumas folhas em sequência e para na certa.
+- **Capa:** abre girando na lombada, com o pulinho do elástico soltando.
+- **Carimbo** bate quando a página chega.
+- **Reduzir movimento:** a página só troca.
+- Só transform e opacity mudam a cada quadro (JS em requestAnimationFrame só durante a virada).
 
 ## Navegação e acessibilidade
 
@@ -58,6 +62,8 @@ A letra manuscrita fica só nos detalhes (data, notas de margem). Músicas e nom
 ## Como ficou (fase 1)
 
 - Código: `app/src/telas/caderno.js` e `app/src/estilo/caderno.css`; rota `#/caderno` (tela cheia, sem barras).
+- Nos Repertórios: busca no topo e, embaixo, o caderno fechado no tamanho dele, só com o nome na capa (some enquanto busca). Cada cartão de culto tem o botão do livro, que abre o caderno naquela página.
+- Dentro do caderno: lupa no topo procura música, artista, data ("22 nov") ou nome do culto; tocar leva à página.
 - Notas de margem só nos marcos (5ª, 10ª, 15ª vez...) e em "não tocávamos desde..." (60 dias ou mais). Sem "primeira vez": o histórico só começa em nov/2026 e quase tudo pareceria estreia.
 - "Quem serviu" assina com o tratamento quando o nome começa por Seu, Dona, Irmão... ("Seu Antônio", não "Seu").
 - Letra manuscrita: Caveat (OFL), servida pelo app, só nos detalhes.

@@ -527,7 +527,7 @@ const CULTOS_DO_CADERNO = [
 
 test('o caderno abre pela capinha, folheia e fecha (D91)', async ({ page, simular }) => {
     await simular.abrir('#/repertorios', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
-    await page.getByRole('link', { name: /Caderno do Louvor/ }).click();
+    await page.getByRole('link', { name: 'Abrir o Caderno do Louvor' }).click();
     await expect(page).toHaveURL(/#\/caderno$/);
     await expect(page.getByRole('heading', { name: 'Sumário' })).toBeVisible();
     await expect(page.locator('.caderno-contador')).toHaveText('Página 1 de 4');
@@ -541,6 +541,18 @@ test('o caderno abre pela capinha, folheia e fecha (D91)', async ({ page, simula
     await expect(culto).toContainText('Grande é o Senhor');
     await expect(culto.locator('.carimbo')).toHaveText('Ceia');
     await expect(culto).toContainText('Seu Antônio');   // quem serviu assina com o tratamento
+    // Procurar: a música leva à página do culto
+    await page.getByRole('button', { name: 'Procurar no caderno' }).click();
+    await page.getByRole('searchbox', { name: 'Procurar no caderno' }).fill('santo');
+    await page.locator('.busca-data').first().click();
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 4 de 4');
     await page.getByRole('button', { name: 'Fechar o caderno' }).click();
     await expect(page).toHaveURL(/#\/repertorios$/);
+});
+
+test('busca nos Repertórios abre o culto direto no caderno (D92)', async ({ page, simular }) => {
+    await simular.abrir('#/repertorios', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
+    await page.getByRole('button', { name: /Abrir Culto da Família de 1 nov 2026 no caderno/ }).click();
+    await expect(page).toHaveURL(/#\/caderno$/);
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 4', { timeout: 8000 });
 });

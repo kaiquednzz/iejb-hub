@@ -13,7 +13,7 @@ import { mensagemDoBanco } from '../util/erros.js';
 import { hojeEmBrasilia, formatarHorario, partesDaData } from '../util/datas.js';
 import { cabecalhoApp, navLouvor } from './moldura.js';
 import { folhaOuvir } from './repertorio.js';
-import { capinhaDoCaderno } from './caderno.js';
+import { cadernoFechado, abrirCadernoNoCulto } from './caderno.js';
 
 const POR_PAGINA = 40;   // cultos por vez; "Ver mais antigos" busca os próximos
 
@@ -36,6 +36,8 @@ export function telaRepertorios(conta) {
     const filtros = h('div', { class: 'chips-grupo filtros-grupo', role: 'group', 'aria-label': 'Filtrar por grupo' });
     const resumo = h('div', { class: 'historico-resumo', 'aria-live': 'polite' });
     const lista = h('div', { class: 'historico-lista', 'aria-busy': 'true' }, esqueleto());
+    // O Caderno do Louvor (D91), fechado, no tamanho dele. Some durante a busca.
+    const caderno = cadernoFechado();
     const mais = h('button', { type: 'button', class: 'botao-secundario botao-largo', hidden: true }, 'Ver mais antigos');
 
     let espera = null;
@@ -49,8 +51,8 @@ export function telaRepertorios(conta) {
         cabecalhoApp(conta, { modulo: 'Louvor' }),
         h('main', { id: 'conteudo', class: 'app-conteudo' },
             navLouvor(conta, '#/repertorios'),
-            capinhaDoCaderno(),
             h('div', { class: 'historico-busca' }, icone('lupa', 'icone icone-p'), busca),
+            caderno,
             filtros,
             resumo,
             lista,
@@ -110,6 +112,7 @@ export function telaRepertorios(conta) {
         const doGrupo = grupo ? cultos.filter((c) => gruposDe(c).some((g) => g.id === grupo)) : cultos;
         const combina = (m) => normalizar(`${m.titulo} ${m.artista ?? ''}`).includes(t);
         const visiveis = t ? doGrupo.filter((c) => c.repertorio_item.some((i) => combina(i.musica))) : doGrupo;
+        caderno.hidden = Boolean(t);
 
         // Buscando: um resumo por música ("tocada 3 vezes · última em 9 nov 2026")
         if (t) {
@@ -172,8 +175,8 @@ export function telaRepertorios(conta) {
                     h('p', { class: 'historico-detalhe' },
                         `${dataCurta(culto.data)} · ${formatarHorario(culto.horario)}`,
                         grupos.length ? h('strong', null, ` · ${grupos.join(' + ')}`) : '')),
-                // Mandar este repertório no WhatsApp (ícone no canto da capa)
-                whatsCulto(culto)),
+                // Abrir este culto no caderno, e mandar o repertório no WhatsApp
+                h('div', { class: 'historico-acoes' }, noCaderno(culto), whatsCulto(culto))),
             h('ol', { class: 'historico-musicas' }, culto.repertorio_item.map((item) => {
                 const b = h('button', { type: 'button', class: `historico-musica${t && combina(item.musica) ? ' achada' : ''}` },
                     h('span', { class: 'linha-textos' },
@@ -209,6 +212,12 @@ function maisTocadas(cultos) {
             b.addEventListener('click', () => folhaOuvir(r.musica));
             return h('li', null, b);
         })))];
+}
+
+function noCaderno(culto) {
+    const b = h('button', { type: 'button', class: 'historico-caderno', 'aria-label': `Abrir ${culto.nome} de ${dataCurta(culto.data)} no caderno` }, icone('livro', 'icone icone-p'));
+    b.addEventListener('click', () => abrirCadernoNoCulto(culto.id));
+    return b;
 }
 
 function whatsCulto(culto) {

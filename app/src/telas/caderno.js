@@ -2,19 +2,19 @@
 // como um caderno de registros. É um memorial: data escrita à mão, carimbos
 // do dia (Ceia, Advento...), as músicas com o tom na margem e quem serviu.
 //
-// Como folheia (ver caderno.css):
-//   * rolagem horizontal nativa com snap: o dedo manda, com inércia;
-//   * a virada é ligada à rolagem (animation-timeline): a folha de cima sai
-//     levantando e a de baixo fica parada, como num caderno de verdade;
-//   * pular para longe (sumário, divisórias) rola até lá: as folhas do meio
-//     passam rápido, sem teletransporte.
-// Abre a partir da capinha dos Repertórios: a capa cresce até a tela (View
-// Transition com o nome "caderno") e depois gira na lombada.
+// Folhear (D92): a folha vira de verdade, girando na lombada e seguindo o
+// dedo. Ela é cortada em TIRAS verticais encadeadas (cada uma gira um pouco
+// mais que a anterior): é isso que faz o papel CURVAR em vez de girar duro.
+// Cada tira mostra a sua fatia de uma cópia da página (a frente) e papel
+// pautado no verso. Luz e sombra são camadas de cor sólida com opacidade
+// calculada pelo ângulo de cada tira (sem gradiente, regra do projeto).
+// Só transform e opacity mudam a cada quadro: roda na GPU.
 import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { formatarHorario, diasEntre } from '../util/datas.js';
 import { epocaDe } from '../util/epocas.js';
+import { abrirFolha } from '../util/folha.js';
 import { folhaOuvir } from './repertorio.js';
 import { nomeCurto } from '../sessao.js';
 
@@ -28,6 +28,7 @@ const DIA_CURTO = fmt({ day: 'numeric', month: 'short' });
 const NOME_MES = fmt({ month: 'long' });
 const semana = (iso) => maiuscula(SEMANA.format(dataUTC(iso)).replace('-feira', ''));
 const diaCurto = (iso) => DIA_CURTO.format(dataUTC(iso)).replace('.', '').replace(' de ', ' ');
+const normalizar = (t) => (t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // Carimbo da época do dia (o mês do aniversário e o dos namorados não carimbam)
 const CARIMBO_DA_EPOCA = {
@@ -36,8 +37,15 @@ const CARIMBO_DA_EPOCA = {
     pais: 'Dia dos Pais', pastor: 'Dia do Pastor', reforma: 'Reforma',
 };
 
+// Abrir o caderno já num culto (resultado de busca nos Repertórios)
+const CHAVE_ABRIR_EM = 'iejb-caderno-abrir-em';
+export function abrirCadernoNoCulto(cultoId) {
+    try { sessionStorage.setItem(CHAVE_ABRIR_EM, cultoId); } catch { /* sem sessionStorage: abre no começo */ }
+    location.hash = '#/caderno';
+}
+
 // Uma busca só: o histórico inteiro é pequeno (~100 cultos por ano) e as
-// notas de margem ("3ª vez", "não tocávamos desde...") precisam dele todo
+// notas de margem ("10ª vez", "não tocávamos desde...") precisam dele todo
 const CONSULTA = `id, nome, rotulo, data, horario,
     escala ( escala_grupo ( grupo:grupo_id ( nome ) ),
         escala_item ( instrumento_exibido, saiu_em, pessoa:pessoa_id ( nome, apelido ) ) ),
@@ -56,58 +64,112 @@ export async function buscarCultosDoCaderno() {
     return { cultos: data.filter((c) => `${c.data}T${c.horario}` <= agora) };
 }
 
-// Capinha que fica nos Repertórios e abre o caderno
-export function capinhaDoCaderno() {
-    const ano = new Date().getFullYear();
-    const resumo = h('span', { class: 'capinha-resumo' }, 'Os cultos e as músicas, página por página');
-    const link = h('a', { class: 'capinha', href: '#/caderno' },
-        h('span', { class: 'capinha-livro', 'aria-hidden': 'true' },
-            h('span', { class: 'capinha-capa' }, capaDesenhada(ano))),
-        h('span', { class: 'capinha-textos' },
-            h('span', { class: 'capinha-titulo' }, 'Caderno do Louvor'),
-            resumo,
-            h('span', { class: 'capinha-abrir' }, icone('livro', 'icone icone-p'), 'Abrir caderno')));
-    return link;
+// O caderno fechado, no tamanho dele, nos Repertórios. Só o nome na capa.
+export function cadernoFechado() {
+    return h('a', { class: 'caderno-fechado', href: '#/caderno', 'aria-label': 'Abrir o Caderno do Louvor' },
+        h('span', { class: 'fechado-livro', 'aria-hidden': 'true' },
+            h('span', { class: 'fechado-folhas' }),
+            h('span', { class: 'fechado-capa' }, capaDesenhada(new Date().getFullYear()))));
 }
 
-// O desenho da capa: o mesmo na capinha e no caderno aberto, para a capa
-// "crescer" de uma para a outra sem trocar de cara
 function capaDesenhada(ano) {
     return [
         h('span', { class: 'capa-etiqueta' },
-            h('span', { class: 'capa-igreja' }, 'IEJB'),
             h('span', { class: 'capa-nome' }, 'Caderno', h('br'), 'do Louvor'),
             h('span', { class: 'capa-ano' }, ano)),
         h('span', { class: 'capa-elastico' }),
     ];
 }
 
+// --- Física da folha -----------------------------------------------------------
+
+const TIRAS = 12;          // mais tiras = curva mais lisa (12 já não mostra degraus)
+const CURVA = 64;          // quanto o papel enrola no meio da virada (graus a mais na ponta)
+const RAD = Math.PI / 180;
+const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);   // entra e sai devagar
+const solta = (t) => 1 - (1 - t) ** 3;                                         // só sai devagar
+
+// Monta a folha que vira: TIRAS encadeadas, cada uma com a fatia da página
+// na frente e papel no verso. `pagina` é o elemento da página (copiado).
+function criarFolha(pagina, largura, altura, rolagem = 0) {
+    const el = h('div', { class: 'folha-virando', 'aria-hidden': 'true' });
+    const sombra = h('div', { class: 'virada-sombra', 'aria-hidden': 'true' });
+    const borda = h('div', { class: 'virada-borda', 'aria-hidden': 'true' });
+    const fatia = largura / TIRAS;
+    const tiras = [];
+    let pai = el;
+    for (let i = 0; i < TIRAS; i++) {
+        const copia = pagina.cloneNode(true);
+        copia.removeAttribute('id');
+        for (const c of copia.querySelectorAll('.batendo')) c.classList.remove('batendo');
+        const conteudo = h('div', { class: 'tira-conteudo', style: { left: `${-i * fatia}px`, width: `${largura}px`, height: `${altura}px` } }, copia);
+        const luzFrente = h('div', { class: 'tira-luz' });
+        const luzVerso = h('div', { class: 'tira-luz' });
+        const tira = h('div', { class: `tira ${i === 0 ? 'tira-primeira' : 'tira-seguinte'}${i === TIRAS - 1 ? ' tira-ultima' : ''}` },
+            h('div', { class: 'tira-face tira-frente' }, conteudo, luzFrente),
+            h('div', { class: 'tira-face tira-verso' }, luzVerso));
+        pai.append(tira);
+        tiras.push({ tira, luzFrente, luzVerso, copia });
+        pai = tira;
+    }
+    return {
+        el, sombra, borda,
+        // depois de entrar na página: a cópia rola até onde a original estava
+        ajustarRolagem() { if (rolagem) for (const t of tiras) { const r = t.copia.querySelector('.papel-rolagem'); if (r) r.scrollTop = rolagem; } },
+        // A = 0: folha deitada à direita (aberta na página); A = 180: virada
+        pose(A) {
+            const curva = CURVA * Math.sin(A * RAD);
+            const inicio = A - curva / 2;
+            const passo = curva / (TIRAS - 1);
+            let x = 0;
+            for (let i = 0; i < TIRAS; i++) {
+                const t = tiras[i];
+                t.tira.style.transform = `rotateY(${-(i === 0 ? inicio : passo)}deg)`;
+                const a = Math.min(180, Math.max(0, inicio + passo * i));
+                // Frente: escurece conforme vira de lado para a luz; verso: o contrário
+                t.luzFrente.style.opacity = (a < 90 ? 0.03 + 0.34 * (a / 90) ** 1.8 : 0.4).toFixed(3);
+                t.luzVerso.style.opacity = (a > 90 ? 0.3 * ((180 - a) / 90) ** 1.3 : 0.4).toFixed(3);
+                x += fatia * Math.cos(a * RAD);
+            }
+            // Sombra que a folha joga na página de baixo, e a da ponta dela
+            const s = Math.sin(A * RAD);
+            sombra.style.opacity = (0.16 * s).toFixed(3);
+            borda.style.opacity = x > 6 ? Math.min(1, s * 1.6).toFixed(3) : '0';
+            borda.style.transform = `translateX(${Math.max(0, x).toFixed(1)}px)`;
+        },
+        remover() { el.remove(); sombra.remove(); borda.remove(); },
+    };
+}
+
 export function telaCaderno() {
     const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Veio da capinha com transição: a capa só gira depois de crescer
+    // Veio do caderno fechado com transição: a capa só abre depois de crescer
     const veioCrescendo = document.documentElement.dataset.troca === 'caderno' && 'startViewTransition' in document && !reduzir;
 
-    const folhas = h('div', { class: 'caderno-folhas', tabindex: '0', role: 'region', 'aria-label': 'Páginas do caderno', 'aria-busy': 'true' });
+    const miolo = h('div', { class: 'caderno-miolo', role: 'region', 'aria-label': 'Páginas do caderno', 'aria-busy': 'true' });
     const capa = h('div', { class: 'caderno-capa', 'aria-hidden': 'true' }, capaDesenhada(new Date().getFullYear()));
-    const livro = h('div', { class: 'caderno-livro' }, h('div', { class: 'caderno-miolo' }, folhas), capa);
+    const livro = h('div', { class: 'caderno-livro' }, miolo, capa);
     const contador = h('p', { class: 'caderno-contador', 'aria-live': 'polite' }, ' ');
     const anterior = h('button', { type: 'button', class: 'caderno-virar', 'aria-label': 'Página anterior', disabled: true }, icone('seta', 'icone'));
     const proxima = h('button', { type: 'button', class: 'caderno-virar caderno-virar-proxima', 'aria-label': 'Próxima página', disabled: true }, icone('seta', 'icone'));
-    const fechar = h('button', { type: 'button', class: 'caderno-fechar', 'aria-label': 'Fechar o caderno' }, icone('fechar', 'icone'));
+    const fechar = h('button', { type: 'button', class: 'caderno-botao', 'aria-label': 'Fechar o caderno' }, icone('fechar', 'icone'));
+    const buscar = h('button', { type: 'button', class: 'caderno-botao', 'aria-label': 'Procurar no caderno', disabled: true }, icone('lupa', 'icone'));
     const tituloAno = h('span', { class: 'caderno-titulo-ano' });
 
     const tela = h('div', { class: 'tela tela-caderno', 'data-sem-puxar': '' },
         h('header', { class: 'caderno-topo' },
             fechar,
             h('h1', { class: 'caderno-titulo', tabindex: -1 }, 'Caderno do Louvor', tituloAno),
-            h('span', { class: 'caderno-topo-vazio', 'aria-hidden': 'true' })),
+            buscar),
         h('main', { id: 'conteudo', class: 'caderno-mesa' },
             livro,
             h('nav', { class: 'caderno-controles', 'aria-label': 'Folhear' }, anterior, contador, proxima)));
 
-    let paginas = [];   // { el, rotulo }
-    let atual = 0;
-    let alvo = null;   // para onde está indo (vários toques seguidos somam)
+    let paginas = [];       // { el, rotulo, culto? }
+    let atual = 0;          // a página na mesa (a base)
+    let destino = 0;        // para onde está indo (toques seguidos somam)
+    let viradas = 0;        // folhas no ar
+    let camada = 0;
     let ano = null;
     let todos = [];
 
@@ -121,47 +183,46 @@ export function telaCaderno() {
 
     fechar.addEventListener('click', () => {
         if (!capa.isConnected || reduzir) { location.hash = '#/repertorios'; return; }
-        // Fecha a capa e só então volta (a capa encolhe de volta para a capinha)
+        // Fecha a capa e só então volta (o caderno encolhe de volta ao lugar dele)
         capa.classList.remove('abrindo', 'aberta');
         capa.classList.add('fechando');
-        folhas.scrollTo({ left: 0, behavior: 'instant' });
         capa.addEventListener('animationend', () => { location.hash = '#/repertorios'; }, { once: true });
     });
-    anterior.addEventListener('click', () => irPara((alvo ?? atual) - 1));
-    proxima.addEventListener('click', () => irPara((alvo ?? atual) + 1));
+    buscar.addEventListener('click', abrirBusca);
+    anterior.addEventListener('click', () => irPara(destino - 1));
+    proxima.addEventListener('click', () => irPara(destino + 1));
     const teclas = (e) => {
         if (!tela.isConnected) { removeEventListener('keydown', teclas); return; }
-        if (e.target.closest?.('input, textarea')) return;
-        if (e.key === 'ArrowRight') { e.preventDefault(); irPara((alvo ?? atual) + 1); }
-        if (e.key === 'ArrowLeft') { e.preventDefault(); irPara((alvo ?? atual) - 1); }
+        if (e.target.closest?.('input, textarea, dialog')) return;
+        if (e.key === 'ArrowRight') { e.preventDefault(); irPara(destino + 1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); irPara(destino - 1); }
         if (e.key === 'Escape') fechar.click();
     };
     addEventListener('keydown', teclas);
-
-    // Página atual: a mais perto do começo da área visível
-    let quadro = 0;
-    folhas.addEventListener('scroll', () => {
-        cancelAnimationFrame(quadro);
-        quadro = requestAnimationFrame(() => marcarAtual(false));
-    }, { passive: true });
-    folhas.addEventListener('scrollend', () => { alvo = null; marcarAtual(true); });
+    ligarArrasto();
 
     carregar();
     return tela;
 
     async function carregar() {
         const { cultos, erro } = await buscarCultosDoCaderno();
-        folhas.removeAttribute('aria-busy');
+        miolo.removeAttribute('aria-busy');
         if (erro) {
             console.error(erro);
-            folhas.replaceChildren(folha('pag-aviso', h('div', { class: 'papel-centro' },
+            mostrarNaMesa(folha('pag-aviso', h('div', { class: 'papel-centro' },
                 h('p', { class: 'papel-titulo' }, 'Não deu para abrir o caderno.'),
                 h('p', { class: 'papel-texto' }, mensagemDoBanco(erro)))));
             return;
         }
         todos = cultos;
         const anos = [...new Set(cultos.map((c) => Number(c.data.slice(0, 4))))];
-        montar(anos.at(-1) ?? new Date().getFullYear(), anos);
+        let abrirEm = null;
+        try { abrirEm = sessionStorage.getItem(CHAVE_ABRIR_EM); sessionStorage.removeItem(CHAVE_ABRIR_EM); } catch { /* segue */ }
+        const doPedido = abrirEm && cultos.find((c) => c.id === abrirEm);
+        montar(doPedido ? Number(doPedido.data.slice(0, 4)) : (anos.at(-1) ?? new Date().getFullYear()), anos);
+        buscar.disabled = !cultos.length;
+        // Veio da busca: a capa abre e as folhas correm até o culto
+        if (doPedido) setTimeout(() => irPara(doPedido.pagina), reduzir ? 0 : (veioCrescendo ? 1300 : 1050));
     }
 
     function montar(anoEscolhido, anos) {
@@ -178,61 +239,239 @@ export function telaCaderno() {
             meses.at(-1).cultos.push(c);
         }
 
-        paginas = [];
-        const adicionar = (el, rotulo) => { paginas.push({ el, rotulo }); return paginas.length - 1; };
-        // Sumário primeiro (as páginas dos meses ainda não têm número: depois)
-        const sumario = { el: null };
-        adicionar(null, 'Sumário');
+        paginas = [{ el: null, rotulo: 'Sumário' }];
         for (const mes of meses) {
-            mes.pagina = adicionar(null, `Divisória de ${mes.nome}`);
+            mes.pagina = paginas.push({ el: null, rotulo: `Divisória de ${mes.nome}` }) - 1;
             for (const c of mes.cultos) {
-                c.pagina = adicionar(paginaDoCulto(c, notas.get(c.id)), `${semana(c.data)}, ${DIA_MES.format(dataUTC(c.data))}`);
+                c.pagina = paginas.push({ el: paginaDoCulto(c, notas.get(c.id)), rotulo: `${semana(c.data)}, ${DIA_MES.format(dataUTC(c.data))}`, culto: c }) - 1;
             }
         }
-        sumario.el = paginaDoSumario(meses, anos, doAno);
-        paginas[0].el = sumario.el;
+        paginas[0].el = paginaDoSumario(meses, anos, doAno);
         for (const mes of meses) paginas[mes.pagina].el = paginaDoMes(mes);
         if (!doAno.length) paginas.push({ el: paginaEmBranco(), rotulo: 'Página em branco' });
-
-        // Cada folha fica por cima da seguinte (a de cima sai, a de baixo espera)
         paginas.forEach((p, i) => {
-            p.el.style.setProperty('--camada', String(paginas.length - i));
             p.el.setAttribute('aria-label', `${p.rotulo}, página ${i + 1} de ${paginas.length}`);
             const numero = p.el.querySelector('.papel-numero');
             if (numero) numero.textContent = i + 1;
         });
-        folhas.replaceChildren(...paginas.map((p) => p.el));
-        folhas.scrollTo({ left: 0, behavior: 'instant' });
-        atual = 0;
-        marcarAtual(true);
+        atual = destino = 0;
+        mostrarNaMesa(paginas[0].el);
+        atualizarControles(true);
     }
 
+    function mostrarNaMesa(el) {
+        miolo.querySelector(':scope > .pag')?.remove();
+        miolo.prepend(el);
+        const r = el.querySelector('.papel-rolagem');
+        if (r) r.scrollTop = 0;
+        if (!reduzir) for (const c of el.querySelectorAll('.carimbo')) {
+            c.classList.remove('batendo');
+            void c.offsetWidth;   // recomeça a animação
+            c.classList.add('batendo');
+        }
+    }
+
+    function atualizarControles(anunciar) {
+        anterior.disabled = destino <= 0;
+        proxima.disabled = destino >= paginas.length - 1;
+        if (anunciar && paginas.length) contador.textContent = `Página ${destino + 1} de ${paginas.length}`;
+    }
+
+    // --- Virar ------------------------------------------------------------------
+
+    // Vai até a página i virando folhas. Longe: as folhas do meio passam
+    // rápido, umas atrás das outras (só algumas: não precisa mostrar todas).
     function irPara(i) {
         if (!paginas.length) return;
-        const destino = Math.max(0, Math.min(paginas.length - 1, i));
-        alvo = destino;
-        const largura = folhas.clientWidth;
-        // Longe demais: chega perto num salto e passa as últimas folhas rolando
-        if (Math.abs(destino - atual) > 6) {
-            folhas.scrollTo({ left: (destino + (destino > atual ? -4 : 4)) * largura, behavior: 'instant' });
-        }
-        folhas.scrollTo({ left: destino * largura, behavior: reduzir ? 'instant' : 'smooth' });
-        if (reduzir) marcarAtual(true);
+        const para = Math.max(0, Math.min(paginas.length - 1, i));
+        if (para === destino) return;
+        const de = destino;
+        destino = para;
+        atualizarControles(false);
+        if (reduzir) { atual = para; mostrarNaMesa(paginas[para].el); atualizarControles(true); return; }
+
+        const frente = para > de;
+        let folhas = frente ? intervalo(de, para - 1) : intervalo(para, de - 1).reverse();
+        if (folhas.length > 5) folhas = [...folhas.slice(0, 2), ...folhas.slice(-3)];
+        const rapido = folhas.length > 1;
+        if (frente) { atual = para; mostrarNaMesa(paginas[para].el); }
+        folhas.forEach((idx, k) => {
+            const ultima = k === folhas.length - 1;
+            setTimeout(() => {
+                const v = novaVirada(idx, frente);
+                animar(v, frente ? 0 : 180, frente ? 180 : 0, rapido ? 520 : 760, suave, () => {
+                    v.remover();
+                    viradas--;
+                    if (!frente && ultima && destino === para) { atual = para; mostrarNaMesa(paginas[para].el); }
+                    if (ultima) atualizarControles(true);
+                });
+            }, k * 95);
+        });
     }
 
-    function marcarAtual(anunciar) {
-        const largura = folhas.clientWidth || 1;
-        atual = Math.max(0, Math.min(paginas.length - 1, Math.round(folhas.scrollLeft / largura)));
-        anterior.disabled = atual === 0;
-        proxima.disabled = atual >= paginas.length - 1;
-        if (!paginas.length) return;
-        const texto = `Página ${atual + 1} de ${paginas.length}`;
-        // A região viva só fala quando a folha parou (não a cada pixel)
-        if (anunciar && contador.textContent !== texto) contador.textContent = texto;
-        paginas.forEach((p, i) => p.el.toggleAttribute('inert', Math.abs(i - atual) > 0 && anunciar));
+    function novaVirada(idx, frente) {
+        const largura = miolo.clientWidth;
+        const altura = miolo.clientHeight;
+        const naMesa = idx === atual && paginas[idx].el.isConnected;
+        const rolagem = naMesa ? paginas[idx].el.querySelector('.papel-rolagem')?.scrollTop ?? 0 : 0;
+        const v = criarFolha(paginas[idx].el, largura, altura, rolagem);
+        // Virando para a frente, a primeira folha fica por cima das seguintes;
+        // voltando, cada folha que volta deita por cima da anterior
+        const z = frente ? 1000 - (++camada % 500) * 2 : 1000 + (++camada % 500) * 2;
+        v.el.style.zIndex = z;
+        v.sombra.style.zIndex = z - 1;
+        v.borda.style.zIndex = z - 1;
+        miolo.append(v.sombra, v.borda, v.el);
+        v.ajustarRolagem();
+        v.pose(frente ? 0 : 180);
+        viradas++;
+        return v;
     }
 
-    // --- Páginas -------------------------------------------------------------
+    function animar(v, de, para, duracao, curva, fim) {
+        const t0 = performance.now();
+        const passo = (agora) => {
+            const t = Math.min(1, (agora - t0) / duracao);
+            v.pose(de + (para - de) * curva(t));
+            if (t < 1) requestAnimationFrame(passo);
+            else fim();
+        };
+        requestAnimationFrame(passo);
+    }
+
+    // Arrastar com o dedo (ou o mouse): a folha segue o dedo. Soltou depois
+    // da metade (ou num gesto rápido) ela termina de virar; senão volta.
+    function ligarArrasto() {
+        let toque = null;
+        let v = null;
+        let andou = false;
+        miolo.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 || viradas || !paginas.length) return;
+            toque = { x: e.clientX, y: e.clientY, id: e.pointerId, hist: [{ x: e.clientX, t: e.timeStamp }] };
+            andou = false;
+        });
+        miolo.addEventListener('pointermove', (e) => {
+            if (!toque || e.pointerId !== toque.id) return;
+            const dx = e.clientX - toque.x;
+            const dy = e.clientY - toque.y;
+            toque.hist.push({ x: e.clientX, t: e.timeStamp });
+            if (toque.hist.length > 6) toque.hist.shift();
+            if (!v) {
+                if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) {
+                    if (Math.abs(dy) > 12) toque = null;   // é rolagem da página
+                    return;
+                }
+                const frente = dx < 0;
+                if (reduzir || (frente ? atual >= paginas.length - 1 : atual <= 0)) { toque = null; return; }
+                toque.frente = frente;
+                toque.largura = miolo.clientWidth;
+                miolo.setPointerCapture(e.pointerId);
+                if (frente) {
+                    v = novaVirada(atual, true);
+                    destino = atual + 1;
+                    atual = destino;
+                    mostrarNaMesa(paginas[atual].el);
+                } else {
+                    v = novaVirada(atual - 1, false);
+                }
+                andou = true;
+            }
+            // A ponta da folha acompanha o dedo: onde ela "cai" na mesa
+            // (largura × cosseno do ângulo) anda um pouco mais que o dedo
+            const W = toque.largura;
+            const ponta = Math.max(-W, Math.min(W, (toque.frente ? W : -W) + dx * 1.2));
+            toque.A = Math.acos(ponta / W) / RAD;
+            v.pose(toque.A);
+        });
+        const soltar = (e) => {
+            if (!toque || e.pointerId !== toque.id) return;
+            const t = toque;
+            toque = null;
+            if (!v) return;
+            const folha = v;
+            v = null;
+            const h0 = t.hist[0];
+            const h1 = t.hist.at(-1);
+            const vel = (h1.x - h0.x) / Math.max(1, h1.t - h0.t);   // px/ms, negativo = para a esquerda
+            const A = t.A ?? (t.frente ? 0 : 180);
+            const segue = t.frente ? (A > 70 || vel < -0.35) && vel < 0.25 : (A < 110 || vel > 0.35) && vel > -0.25;
+            const alvo = t.frente ? (segue ? 180 : 0) : (segue ? 0 : 180);
+            const falta = Math.abs(alvo - A) / 180;
+            animar(folha, A, alvo, 160 + 420 * falta, solta, () => {
+                folha.remover();
+                viradas--;
+                if (t.frente && !segue) { atual = destino = atual - 1; mostrarNaMesa(paginas[atual].el); }
+                if (!t.frente && segue) { atual = destino = atual - 1; mostrarNaMesa(paginas[atual].el); }
+                atualizarControles(true);
+            });
+        };
+        miolo.addEventListener('pointerup', soltar);
+        miolo.addEventListener('pointercancel', soltar);
+        // Arrastar não pode virar toque num botão da página
+        miolo.addEventListener('click', (e) => { if (andou) { e.preventDefault(); e.stopPropagation(); andou = false; } }, true);
+    }
+
+    // --- Procurar ---------------------------------------------------------------
+
+    function abrirBusca() {
+        const campo = h('input', { type: 'search', class: 'busca-musica', placeholder: 'Música, artista ou data (ex.: 22 nov)', 'aria-label': 'Procurar no caderno', autocomplete: 'off', enterkeyhint: 'search' });
+        const resultados = h('div', { class: 'caderno-resultados', 'aria-live': 'polite' });
+        const folhaBusca = abrirFolha({
+            titulo: 'Procurar no caderno',
+            conteudo: h('div', { class: 'caderno-busca' },
+                h('div', { class: 'historico-busca' }, icone('lupa', 'icone icone-p'), campo),
+                resultados),
+        });
+        const ir = (culto) => {
+            folhaBusca.fechar();
+            const abrir = () => irPara(culto.pagina);
+            if (Number(culto.data.slice(0, 4)) !== ano) {
+                montar(Number(culto.data.slice(0, 4)), [...new Set(todos.map((c) => Number(c.data.slice(0, 4))))]);
+            }
+            setTimeout(abrir, 320);
+        };
+        const desenhar = () => {
+            const t = normalizar(campo.value.trim());
+            if (!t) { resultados.replaceChildren(h('p', { class: 'caderno-busca-dica' }, 'Toque num resultado para o caderno abrir na página.')); return; }
+            // Músicas: cada uma com as datas em que foi tocada
+            const porMusica = new Map();
+            for (const c of todos) for (const i of c.repertorio_item) {
+                if (!normalizar(`${i.musica.titulo} ${i.musica.artista ?? ''}`).includes(t)) continue;
+                const r = porMusica.get(i.musica.id) ?? { musica: i.musica, cultos: [] };
+                if (!r.cultos.includes(c)) r.cultos.push(c);
+                porMusica.set(i.musica.id, r);
+            }
+            // Datas e nomes de culto ("22 nov", "novembro", "ceia")
+            const cultos = todos.filter((c) => normalizar(`${diaCurto(c.data)} ${DIA_MES.format(dataUTC(c.data))} ${c.nome} ${c.rotulo ?? ''}`).includes(t));
+            const blocos = [];
+            for (const r of [...porMusica.values()].slice(0, 8)) {
+                blocos.push(h('section', { class: 'busca-musica-bloco' },
+                    h('p', { class: 'busca-musica-nome' }, r.musica.titulo,
+                        h('span', null, ` · ${r.cultos.length === 1 ? 'tocada 1 vez' : `tocada ${r.cultos.length} vezes`}`)),
+                    h('div', { class: 'busca-datas' }, [...r.cultos].reverse().map((c) => {
+                        const b = h('button', { type: 'button', class: 'busca-data' }, diaCurto(c.data), h('span', { class: 'sr-only' }, `, ${c.nome}`));
+                        b.addEventListener('click', () => ir(c));
+                        return b;
+                    }))));
+            }
+            if (cultos.length) {
+                blocos.push(h('section', { class: 'busca-musica-bloco' },
+                    h('p', { class: 'busca-musica-nome' }, 'Cultos'),
+                    h('div', { class: 'busca-datas' }, [...cultos].reverse().slice(0, 12).map((c) => {
+                        const b = h('button', { type: 'button', class: 'busca-data' }, `${diaCurto(c.data)} · ${c.nome}`);
+                        b.addEventListener('click', () => ir(c));
+                        return b;
+                    }))));
+            }
+            resultados.replaceChildren(...(blocos.length ? blocos : [h('p', { class: 'caderno-busca-dica' }, 'Nada encontrado no caderno.')]));
+        };
+        let espera = null;
+        campo.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(desenhar, 120); });
+        desenhar();
+        setTimeout(() => campo.focus(), 350);
+    }
+
+    // --- Páginas ----------------------------------------------------------------
 
     function paginaDoSumario(meses, anos, doAno) {
         const musicas = new Set(doAno.flatMap((c) => c.repertorio_item.map((i) => i.musica.id)));
@@ -285,6 +524,8 @@ export function telaCaderno() {
             h('p', { class: 'papel-texto' }, 'Os cultos entram no caderno depois que acontecem.')));
     }
 }
+
+const intervalo = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 function paginaDoCulto(culto, notas = new Map()) {
     const grupos = culto.escala.flatMap((e) => e.escala_grupo.map((g) => g.grupo?.nome)).filter(Boolean);
