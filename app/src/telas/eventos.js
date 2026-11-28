@@ -51,7 +51,7 @@ export function telaEventos(conta) {
             const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
             botao.addEventListener('click', () => comCarregando(botao, carregar));
             area.replaceChildren(h('div', { class: 'estado-vazio' },
-                h('p', { class: 'estado-vazio-titulo' }, 'Não deu para carregar os eventos.'),
+                h('p', { class: 'estado-vazio-titulo' }, 'Não foi possível carregar os eventos.'),
                 h('p', { class: 'estado-vazio-texto' }, mensagemDoBanco(error)), botao));
             return;
         }
@@ -158,7 +158,7 @@ function abrirEvento(evento, aoMudar) {
     const entradaImagem = h('input', { type: 'file', accept: 'image/*', class: 'sr-only', tabindex: -1, 'aria-hidden': 'true' });
     const miniatura = h('div', { class: 'evento-imagem' });
     const botaoImagem = h('button', { type: 'button', class: 'botao-secundario botao-pequeno' }, icone('imagem'), 'Escolher imagem');
-    const tirar = h('button', { type: 'button', class: 'link-discreto' }, 'Tirar imagem');
+    const tirar = h('button', { type: 'button', class: 'link-discreto' }, 'Remover imagem');
     botaoImagem.addEventListener('click', () => entradaImagem.click());
     const blocoImagem = h('fieldset', { class: 'campo' },
         h('legend', null, 'Imagem para o Google (opcional)'),
@@ -176,7 +176,7 @@ function abrirEvento(evento, aoMudar) {
             tirarImagem = false;
             desenharImagem();
         } catch (erro) {
-            aviso.mostrar(erro.message || 'Não deu para usar essa imagem.');
+            aviso.mostrar(erro.message || 'Não foi possível usar essa imagem.');
         } finally {
             botaoImagem.classList.remove('carregando');
         }
@@ -273,7 +273,7 @@ function abrirEvento(evento, aoMudar) {
             subida = `${crypto.randomUUID()}.${imagemNova.type === 'image/webp' ? 'webp' : 'jpg'}`;
             const { error } = await supabase.storage.from('eventos')
                 .upload(subida, imagemNova, { contentType: imagemNova.type, cacheControl: UM_ANO, upsert: false });
-            if (error) return aviso.mostrar(mensagemDoBanco(error, 'Não deu para subir a imagem.'));
+            if (error) return aviso.mostrar(mensagemDoBanco(error, 'Não foi possível subir a imagem.'));
         }
         dados.imagem = subida ?? (tirarImagem ? null : imagemAtual);
 

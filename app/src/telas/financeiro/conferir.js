@@ -32,7 +32,7 @@ export function blocoConferir(conta) {
         confere.addEventListener('click', () => comCarregando(confere, async () => {
             const { error } = await supabase.rpc('decidir_contagem', { p_contagem: c.id, p_confere: true });
             if (error) return avisar(mensagemDoBanco(error));
-            comemorar('Contagem conferida!', 'O valor já entrou no caixa da igreja.');
+            comemorar('Contagem conferida.', 'O valor já entrou no caixa da igreja.');
             carregar();
         }));
         naoBateu.addEventListener('click', () => folhaNaoBateu(c, carregar));

@@ -40,7 +40,7 @@ export function telaTrocarSenha(conta) {
     );
 
     return molduraEntrada({
-        titulo: `Oi, ${nomeCurto(conta.pessoa, 'tudo bem')}!`,
+        titulo: `Olá, ${nomeCurto(conta.pessoa, 'tudo bem')}!`,
         subtitulo: 'Sua senha atual é temporária. Crie uma só sua para continuar.',
         conteudo: form,
     });

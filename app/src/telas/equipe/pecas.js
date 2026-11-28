@@ -132,7 +132,7 @@ export function gerarSenhaTemporaria() {
 
 // Mensagem pronta para mandar no WhatsApp com o acesso
 export function mensagemDeAcesso(email, senha) {
-    return `Seu acesso ao IEJB Hub (escalas do Louvor):\n${location.origin}\n\nE-mail: ${email}\nSenha temporária: ${senha}\n\nNo primeiro acesso o app pede pra você criar a sua senha.`;
+    return `Seu acesso ao IEJB Hub (escalas do Louvor):\n${location.origin}\n\nE-mail: ${email}\nSenha temporária: ${senha}\n\nNo primeiro acesso, o app pede para você criar a sua senha.`;
 }
 
 // Foto de perfil dentro da folha: o círculo grande + escolher/tirar.
@@ -142,7 +142,7 @@ export function blocoFoto(pessoa, aoMudar, destino = null) {
     const lugar = h('div', { class: 'foto-lugar' }, avatar(pessoa, 'pessoa-avatar avatar-grande'));
     const entrada = h('input', { type: 'file', accept: 'image/*', class: 'sr-only', tabindex: -1, 'aria-hidden': 'true' });
     const escolher = h('button', { type: 'button', class: 'botao-secundario botao-pequeno' }, pessoa.foto ? 'Trocar foto' : 'Pôr foto');
-    const tirar = h('button', { type: 'button', class: 'link-discreto', hidden: !pessoa.foto }, 'Tirar foto');
+    const tirar = h('button', { type: 'button', class: 'link-discreto', hidden: !pessoa.foto }, 'Remover foto');
 
     escolher.addEventListener('click', () => entrada.click());
     entrada.addEventListener('change', async () => {
@@ -154,7 +154,7 @@ export function blocoFoto(pessoa, aoMudar, destino = null) {
         try {
             imagem = await carregar(arquivo);
         } catch {
-            avisar('Não deu para abrir essa imagem. Tente outra.');
+            avisar('Não foi possível abrir essa imagem. Tente outra.');
             return;
         }
         const recorte = await recortarFoto(arquivo, imagem);
@@ -179,7 +179,7 @@ export function blocoFoto(pessoa, aoMudar, destino = null) {
                 aoMudar?.(caminho);
             } catch (erro) {
                 console.error(erro);
-                avisar(/size|large|grande/i.test(erro?.message ?? '') ? 'A foto ficou grande demais. Tente outra.' : 'Não deu para trocar a foto. Tente de novo.');
+                avisar(/size|large|grande/i.test(erro?.message ?? '') ? 'A foto ficou grande demais. Tente outra.' : 'Não foi possível trocar a foto. Tente de novo.');
             }
         });
     }

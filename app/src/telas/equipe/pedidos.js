@@ -35,7 +35,7 @@ function cartaoPedido(pedido, indice, dados, ctx) {
     recusar?.addEventListener('click', async () => {
         const ok = await confirmar({
             titulo: 'Recusar pedido?',
-            texto: `${pedido.nome_informado || pedido.login} não vai ter acesso ao Hub. Dá para aprovar depois, se mudar de ideia.`,
+            texto: `${pedido.nome_informado || pedido.login} não vai ter acesso ao Hub. É possível aprovar depois.`,
             botao: 'Recusar', perigo: true,
         });
         if (!ok) return;

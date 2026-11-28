@@ -35,7 +35,7 @@ export function telaOracao(conta) {
 
     function desenhar() {
         if (ePastor(conta)) {
-            const secoes = [['caixa', 'Pra você'], ['pedir', 'Pedir']];
+            const secoes = [['caixa', 'Para você'], ['pedir', 'Pedir']];
             abas.style.setProperty('--ativo', secoes.findIndex(([id]) => id === atual));
             abas.replaceChildren(...secoes.map(([id, nome]) => {
                 const b = h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === atual) }, nome);
@@ -64,7 +64,7 @@ function pedir(conta, recarregar) {
             console.error(pastores.error || meus.error);
             const tentar = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
             tentar.addEventListener('click', () => { lugar.replaceChildren(h('div', { class: 'esqueleto oracao-esqueleto' })); carregar(); });
-            lugar.replaceChildren(h('div', { class: 'estado-vazio' }, h('p', null, 'Não deu para carregar.'), tentar));
+            lugar.replaceChildren(h('div', { class: 'estado-vazio' }, h('p', null, 'Não foi possível carregar.'), tentar));
             return;
         }
         // O próprio pastor não pede oração a si mesmo
@@ -78,7 +78,7 @@ function pedir(conta, recarregar) {
         }
         const escolhidos = new Set(pastores.length === 1 ? [pastores[0].id] : []);
         const aviso = caixaDeAviso();
-        const texto = h('textarea', { id: 'oracao-texto', class: 'campo-texto', rows: 5, maxlength: 1000, placeholder: 'Pelo que você quer que a gente ore?' });
+        const texto = h('textarea', { id: 'oracao-texto', class: 'campo-texto', rows: 5, maxlength: 1000, placeholder: 'Qual é o seu pedido de oração?' });
         let anonimo = false;
         const chave = interruptor({ rotulo: 'Não mostrar meu nome', descricao: 'O pastor lê o pedido, mas não sabe quem mandou.', ligado: false,
             aoMudar: (v) => { anonimo = v; return true; } });
@@ -160,7 +160,7 @@ function caixaDoPastor() {
         const { data, error } = await supabase.rpc('pedidos_de_oracao_para_mim');
         if (error) {
             console.error(error);
-            lugar.replaceChildren(h('div', { class: 'estado-vazio' }, h('p', null, 'Não deu para carregar os pedidos.')));
+            lugar.replaceChildren(h('div', { class: 'estado-vazio' }, h('p', null, 'Não foi possível carregar os pedidos.')));
             return;
         }
         if (!data.length) {

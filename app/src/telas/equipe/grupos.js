@@ -219,17 +219,17 @@ function folhaMembro(grupo, membro, dados, ctx) {
             },
         }));
 
-    const tirar = h('button', { type: 'button', class: 'botao-texto-perigo' }, `Tirar do ${grupo.nome}`);
+    const tirar = h('button', { type: 'button', class: 'botao-texto-perigo' }, `Remover do ${grupo.nome}`);
     tirar.addEventListener('click', async () => {
         if (eLider && !dados.papeis.gerePessoas) {
             return avisar('Para sair o líder, peça ao líder de louvor para escolher outro antes.');
         }
         const ok = await confirmar({
-            titulo: `Tirar ${nome} do ${grupo.nome}?`,
+            titulo: `Remover ${nome} do ${grupo.nome}?`,
             texto: eLider
                 ? `${nome} é o líder do grupo: o ${grupo.nome} vai ficar sem líder. Escalas já montadas não mudam.`
-                : 'Escalas já montadas não mudam. Dá para adicionar de novo depois.',
-            botao: 'Tirar do grupo', perigo: true,
+                : 'Escalas já montadas não mudam. É possível adicionar de novo depois.',
+            botao: 'Remover do grupo', perigo: true,
         });
         if (!ok) return;
         await comCarregando(tirar, async () => {

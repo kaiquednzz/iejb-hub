@@ -77,7 +77,7 @@ export function telaEscala(conta) {
                 return;
             }
             faixaOffline.replaceChildren();
-            lista.replaceChildren(estadoVazio('Não deu para carregar a escala.', 'Confira sua internet e tente de novo.',
+            lista.replaceChildren(estadoVazio('Não foi possível carregar a escala.', 'Confira sua internet e tente de novo.',
                 botaoAcao('Tentar de novo', carregar)));
             return;
         }
@@ -147,7 +147,7 @@ export function telaEscala(conta) {
         const { error } = await supabase.rpc('gerar_cultos', { p_ate: ate });
         if (error) {
             console.error(error);
-            alertaInline(lista, 'Não deu para gerar os cultos. Só administrador e líder de louvor podem fazer isso.');
+            alertaInline(lista, 'Não foi possível gerar os cultos. Só administrador e líder de louvor podem fazer isso.');
             return;
         }
         await carregar();
@@ -413,7 +413,7 @@ function blocoPresenca(culto, escala, meuItem, recarregar) {
         await comCarregando(botao, async () => {
             const { error } = await supabase.rpc('marcar_presenca', { p_escala: escala.id, p_vai: saiu });
             if (error) return avisar(mensagemDoBanco(error));
-            avisar(saiu ? 'Que bom! Os líderes foram avisados.' : 'Os líderes foram avisados.');
+            avisar(saiu ? 'Os líderes foram avisados.' : 'Os líderes foram avisados.');
             await recarregar();
         });
     });
@@ -490,7 +490,7 @@ function cartaoAvisos() {
             if (resposta === 'default') return; // fechou a pergunta: o cartão fica
             if (resposta === 'granted') {
                 cartao.replaceChildren(h('div', { class: 'cartao-avisos-icone ok', 'aria-hidden': 'true' }, icone('certo')),
-                    h('div', { class: 'cartao-avisos-textos', role: 'status' }, h('strong', null, 'Avisos ativados!'),
+                    h('div', { class: 'cartao-avisos-textos', role: 'status' }, h('strong', null, 'Avisos ativados.'),
                         h('span', null, 'Você vai saber das mudanças na hora.')));
                 setTimeout(sumir, 2500);
             } else {
@@ -500,7 +500,7 @@ function cartaoAvisos() {
             }
         } catch (erro) {
             console.error(erro);
-            cartao.querySelector('.cartao-avisos-textos span').textContent = 'Não deu para ativar agora. Tente de novo.';
+            cartao.querySelector('.cartao-avisos-textos span').textContent = 'Não foi possível ativar agora. Tente de novo.';
         }
     }));
     if (sessionStorage.getItem('iejb-hub-avisos-depois')) return null;

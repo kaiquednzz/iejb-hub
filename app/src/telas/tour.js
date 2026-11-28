@@ -44,8 +44,8 @@ function boasVindas(conta) {
     const depois = h('button', { type: 'button', class: 'botao-texto' }, 'Agora não');
     const dialogo = h('dialog', { class: 'boas-vindas', 'aria-labelledby': 'bv-titulo' },
         h('img', { class: 'boas-vindas-logo', src: '/icone-192.png', alt: '', width: 72, height: 72 }),
-        h('h2', { id: 'bv-titulo', class: 'boas-vindas-titulo' }, nome ? `Que bom te ver, ${nome}!` : 'Que bom te ver!'),
-        h('p', { class: 'boas-vindas-texto' }, 'Este é o app da IEJB. Em poucos toques eu te mostro onde fica cada coisa.'),
+        h('h2', { id: 'bv-titulo', class: 'boas-vindas-titulo' }, nome ? `Boas-vindas, ${nome}!` : 'Boas-vindas!'),
+        h('p', { class: 'boas-vindas-texto' }, 'Este é o app da IEJB. Em poucos passos, veja onde fica cada coisa.'),
         h('div', { class: 'boas-vindas-acoes' }, mostrar, depois));
     document.body.append(dialogo);
     const fechar = (depoisDeFechar) => {
@@ -68,7 +68,7 @@ function passos(conta) {
         { alvo: aba('#/inicio'), titulo: 'Início', texto: serve ? 'O que importa hoje: sua próxima escala e os avisos da igreja.' : 'O que importa hoje: os avisos da igreja.' },
         // O primeiro cartão (não o mural inteiro, que pode ser mais alto que a tela)
         { alvo: ['.mural-lista > li:first-child .mural-cartao', '.mural-secao:not([hidden])'], titulo: 'Mural', texto: 'Avisos, fotos e palavras da igreja. Gostou? Toque em Amém ou no coração.', rolar: true },
-        { alvo: ['.cabecalho-oracao', '.lateral a[href="#/oracao"]'], titulo: 'Oração', texto: 'Peça oração a um pastor. Só ele lê, e dá para mandar sem o nome.' },
+        { alvo: ['.cabecalho-oracao', '.lateral a[href="#/oracao"]'], titulo: 'Oração', texto: 'Peça oração a um pastor. Só ele lê, e você pode enviar sem o nome.' },
         { alvo: aba('#/agenda'), titulo: 'Agenda', texto: serve ? 'Seus próximos cultos e os eventos da igreja.' : 'Os eventos da igreja.' },
         { alvo: aba('#/ministerios'), titulo: 'Ministérios', texto: serve ? 'A casa de cada ministério: escala, repertórios e equipe.' : 'Os ministérios da igreja.' },
         { alvo: aba('#/voce'), titulo: 'Você', texto: 'Seus dados e este tour de novo, se precisar.' },

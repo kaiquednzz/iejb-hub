@@ -88,7 +88,7 @@ function folhaPerfil(conta) {
     const form = h('form', { class: 'form', novalidate: true },
         blocoFoto(pessoa, (caminho) => { pessoa.foto = caminho; mudou = true; }),
         h('div', { class: 'campo' }, h('label', { for: 'perfil-nome' }, 'Nome completo'), nome),
-        h('div', { class: 'campo' }, h('label', { for: 'perfil-apelido' }, 'Como te chamam (opcional)'), apelido,
+        h('div', { class: 'campo' }, h('label', { for: 'perfil-apelido' }, 'Como prefere ser chamado (opcional)'), apelido,
             h('p', { class: 'campo-dica' }, 'É o nome que aparece na escala, no mural e na saudação.')),
         aviso.elemento, salvar);
     // Ao fechar, a tela se redesenha com a foto/nome novos (carteirinha e topo)
@@ -180,7 +180,7 @@ export function telaVoce(conta) {
             conta.login && h('p', { class: 'voce-login' }, `Você entra com ${conta.login}`),
             h('h2', { class: 'rotulo-secao' }, 'Você na igreja'),
             h('ul', { class: 'grupo-lista' },
-                conta.pessoa && linhaBotao({ nome: 'Seu perfil', texto: 'Foto e como te chamam', nomeIcone: 'pessoa',
+                conta.pessoa && linhaBotao({ nome: 'Seu perfil', texto: 'Foto e nome', nomeIcone: 'pessoa',
                     aoTocar: () => folhaPerfil(conta) }),
                 conta.pessoa && linhaBotao({ nome: 'Aniversário', texto: textoAniversario(conta.pessoa) ?? 'Adicionar', nomeIcone: 'presente',
                     aoTocar: (b) => folhaAniversario(conta, () => { b.querySelector('.item-apoio').textContent = textoAniversario(conta.pessoa) ?? 'Adicionar'; }) }),

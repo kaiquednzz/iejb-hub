@@ -55,7 +55,7 @@ export async function comprimirFoto(arquivo, recorte = null, imagemPronta = null
 
     let blob = await paraBlob(tela, 'image/webp', 0.82);
     if (blob?.type !== 'image/webp') blob = await paraBlob(tela, 'image/jpeg', 0.82);
-    if (!blob) throw new Error('Não deu para processar a foto.');
+    if (!blob) throw new Error('Não foi possível processar a foto.');
     return blob;
 }
 

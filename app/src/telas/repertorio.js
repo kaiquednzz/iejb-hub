@@ -88,7 +88,7 @@ function botaoRepetir(culto, anterior, doAnterior, aoMudar) {
                 culto_id: culto.id, ministerio_id: ministerio.id, musica_id: i.musica.id, tom: i.tom, posicao: k + 1,
             })));
         if (error) return avisar(mensagemDoBanco(error));
-        avisar(`Repertório de ${dia} repetido. Dá para tirar ou pôr música em "Editar repertório".`);
+        avisar(`Repertório de ${dia} repetido. Você pode remover ou incluir músicas em "Editar repertório".`);
         await aoMudar?.();
     }));
     return b;
@@ -292,7 +292,7 @@ export async function abrirEditor(culto, aoMudar) {
         }));
         const editarMusica = h('button', { type: 'button', class: 'botao-secundario botao-largo' }, 'Editar música (nome, artista, link)');
         editarMusica.addEventListener('click', () => { sub.fechar(); folhaMusica(item.musica); });
-        const tirar = h('button', { type: 'button', class: 'botao-texto-perigo' }, 'Tirar do repertório');
+        const tirar = h('button', { type: 'button', class: 'botao-texto-perigo' }, 'Remover do repertório');
         tirar.addEventListener('click', () => comCarregando(tirar, async () => {
             if (await fazer(() => supabase.from('repertorio_item').delete().eq('id', item.id), 'Tirada.')) sub.fechar();
         }));

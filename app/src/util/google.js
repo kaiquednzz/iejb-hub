@@ -49,5 +49,5 @@ export function erroDoGoogle() {
     sessionStorage.removeItem(ERRO_GUARDADO);
     if (!erro) return null;
     if (/cancel|denied/i.test(erro)) return 'Login com Google cancelado.';
-    return 'Não deu para entrar com Google. Tente de novo ou use e-mail e senha.';
+    return 'Não foi possível entrar com Google. Tente de novo ou use e-mail e senha.';
 }

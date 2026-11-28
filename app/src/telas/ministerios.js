@@ -148,13 +148,13 @@ export function telaMinisterio(conta, id) {
 
     function folhaOpcoes(m) {
         const renomear = h('button', { type: 'button', class: 'botao-secundario botao-largo' }, 'Renomear');
-        const tirar = h('button', { type: 'button', class: 'botao-perigo botao-largo' }, 'Tirar da lista');
+        const tirar = h('button', { type: 'button', class: 'botao-perigo botao-largo' }, 'Remover da lista');
         const folha = abrirFolha({ titulo: m.nome, conteudo: h('div', { class: 'form' }, renomear, tirar,
-            h('p', { class: 'campo-dica' }, 'Tirar da lista não apaga ninguém: o ministério só some dos lugares em que aparece.')) });
+            h('p', { class: 'campo-dica' }, 'Remover da lista não apaga ninguém: o ministério só deixa de aparecer.')) });
         renomear.addEventListener('click', () => { folha.fechar(); folhaMinisterio(m, carregar); });
         tirar.addEventListener('click', async () => {
             folha.fechar();
-            if (!await confirmar({ titulo: `Tirar ${m.nome} da lista?`, texto: 'Dá para voltar depois pelo banco, se precisar.', botao: 'Tirar', perigo: true })) return;
+            if (!await confirmar({ titulo: `Remover ${m.nome} da lista?`, texto: 'Só o suporte consegue trazer de volta.', botao: 'Remover', perigo: true })) return;
             const { error } = await supabase.from('ministerio').update({ ativo: false }).eq('id', m.id);
             if (error) return avisar(mensagemDoBanco(error));
             avisar(`${m.nome} saiu da lista.`);

@@ -136,14 +136,14 @@ export function abrirCulto(cultoId, ctx) {
             const publicar = h('button', { type: 'button', class: 'botao-principal botao-largo' }, 'Publicar só este culto');
             publicar.addEventListener('click', () => comCarregando(publicar, () =>
                 fazer(() => supabase.from('escala').update({ estado: 'publicada' }).eq('id', culto.escala.id))
-                    .then((ok) => ok && comemorar('Culto publicado!', 'Quem foi escalado já recebe o aviso.'))));
+                    .then((ok) => ok && comemorar('Culto publicado.', 'Quem foi escalado já recebe o aviso.'))));
             finais.push(publicar);
         }
         const cancelar = h('button', { type: 'button', class: 'botao-texto-perigo' }, 'Cancelar este culto');
         cancelar.addEventListener('click', async () => {
             const ok = await confirmar({
                 titulo: 'Cancelar o culto?',
-                texto: publicada ? 'Quem está escalado vai ser avisado do cancelamento.' : 'Ele sai da escala do mês. Dá para reativar.',
+                texto: publicada ? 'Quem está escalado vai ser avisado do cancelamento.' : 'Ele sai da escala do mês. É possível reativar.',
                 botao: 'Cancelar culto', perigo: true,
             });
             if (ok) fazer(() => supabase.from('culto').update({ estado: 'cancelado' }).eq('id', culto.id), 'Culto cancelado.');
@@ -164,7 +164,7 @@ export function folhaItem(item, culto, fazer) {
         rotulo: 'Neste culto toca',
     });
     const salvar = h('button', { type: 'button', class: 'botao-principal botao-largo' }, 'Salvar');
-    const tirar = h('button', { type: 'button', class: 'botao-texto-perigo' }, 'Tirar deste culto');
+    const tirar = h('button', { type: 'button', class: 'botao-texto-perigo' }, 'Remover deste culto');
 
     const folha = abrirFolha({
         titulo: nomeCurto(item.pessoa),
@@ -384,7 +384,7 @@ function folhaCultoDoTipo(tipo, dados, ctx) {
             h('fieldset', { class: 'campo' }, h('legend', null, datas.length ? `Qual ${DIAS[tipo.dia_semana]}?` : 'Dia'),
                 datas.length ? fichas : h('p', { class: 'campo-dica' }, `Não sobrou nenhum ${DIAS[tipo.dia_semana]} neste mês. Troque o mês no topo.`)),
             horario,
-            grupo && h('p', { class: 'folha-texto folha-texto-pequeno' }, `Já vem com o ${grupo.nome}${grupoVazio(grupo) ? ' (que ainda não tem ninguém cadastrado)' : ''}. Dá para trocar depois.`),
+            grupo && h('p', { class: 'folha-texto folha-texto-pequeno' }, `Já vem com o ${grupo.nome}${grupoVazio(grupo) ? ' (que ainda não tem ninguém cadastrado)' : ''}. É possível trocar depois.`),
             aviso.elemento,
             criar,
         ),

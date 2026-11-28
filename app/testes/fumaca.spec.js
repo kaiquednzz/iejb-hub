@@ -439,7 +439,7 @@ test('Você: a pessoa corrige o nome e diz como gosta de ser chamada', async ({ 
     await page.getByRole('button', { name: /Seu perfil/ }).click();
     await expect(page.getByRole('button', { name: 'Pôr foto' })).toBeVisible();
     await page.getByLabel('Nome completo').fill('Ana Paula  Souza');
-    await page.getByLabel(/Como te chamam/).fill('Aninha');
+    await page.getByLabel(/Como prefere ser chamado/).fill('Aninha');
     await page.getByRole('button', { name: 'Salvar' }).click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'atualizar_meu_nome')?.args)
         .toEqual({ p_nome: 'Ana Paula  Souza', p_apelido: 'Aninha' });

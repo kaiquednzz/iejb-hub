@@ -54,7 +54,7 @@ function privacidade() {
         s('Por quanto tempo',
             p('Enquanto você fizer parte da igreja. Quem sai tem a conta desativada: o nome continua nas escalas e no caixa já passados, para o histórico fazer sentido, mas a pessoa deixa de aparecer nas listas e não entra mais. Se pedir, apagamos foto, contato e e-mail de login; os registros financeiros são mantidos pelo tempo que a prestação de contas exigir.')),
         s('Seus direitos',
-            p('Pela LGPD você pode pedir para ver, corrigir ou apagar os seus dados, saber com quem são compartilhados e retirar um consentimento. Contato e foto você mesmo muda na tela Equipe (tocando no seu nome); para o resto, fale com a liderança ou escreva para ', email(), '.')),
+            p('Pela LGPD você pode pedir para ver, corrigir ou apagar os seus dados, saber com quem são compartilhados e retirar um consentimento. Nome e foto você mesmo muda em Você → Seu perfil; para o resto, fale com a liderança ou escreva para ', email(), '.')),
     ];
 }
 

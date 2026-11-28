@@ -47,7 +47,7 @@ export function abrirCedulas(titulo, aoUsar) {
 
     const peca = (item, tipo) => {
         const n = h('span', { class: 'cedula-n', 'aria-hidden': 'true' });
-        const menos = h('button', { type: 'button', class: 'cedula-menos', 'aria-label': `Tirar uma de R$ ${item.rotulo}`, hidden: true }, '−');
+        const menos = h('button', { type: 'button', class: 'cedula-menos', 'aria-label': `Remover uma de R$ ${item.rotulo}`, hidden: true }, '−');
         const botao = h('button', { type: 'button', class: `cedula cedula-${tipo}`, style: item.cor ? { '--cor': item.cor } : null, 'aria-label': `Mais uma de R$ ${item.rotulo}` },
             h('span', { class: 'cedula-rs' }, 'R$'), h('span', { class: 'cedula-valor' }, item.rotulo), n);
         const mudar = (passo) => {

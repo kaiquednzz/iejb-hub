@@ -48,7 +48,7 @@ export function folhaAniversario(conta, aoSalvar) {
     const campos = camposAniversario(conta.pessoa);
     const aviso = caixaDeAviso();
     const salvar = h('button', { type: 'submit', class: 'botao-principal botao-largo' }, 'Salvar');
-    const tirar = conta.pessoa?.aniversario_dia && h('button', { type: 'button', class: 'botao-texto' }, 'Tirar meu aniversário');
+    const tirar = conta.pessoa?.aniversario_dia && h('button', { type: 'button', class: 'botao-texto' }, 'Remover meu aniversário');
     const form = h('form', { class: 'form', novalidate: true },
         h('fieldset', { class: 'campo' }, h('legend', null, 'Quando é seu aniversário?'), campos.elemento,
             h('p', { class: 'campo-dica' }, 'A igreja recebe um aviso na véspera. Não precisa dizer o ano.')),
@@ -61,7 +61,7 @@ export function folhaAniversario(conta, aoSalvar) {
         conta.pessoa.aniversario_dia = valor?.dia ?? null;
         conta.pessoa.aniversario_mes = valor?.mes ?? null;
         folha.fechar();
-        avisar(valor ? 'Aniversário salvo.' : 'Aniversário tirado.');
+        avisar(valor ? 'Aniversário salvo.' : 'Aniversário removido.');
         aoSalvar?.();
     };
     form.addEventListener('submit', (e) => {

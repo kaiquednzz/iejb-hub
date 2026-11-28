@@ -44,7 +44,7 @@ async function abrir(aoAssinar) {
     const { data: token, error } = await supabase.rpc('meu_link_da_agenda');
     if (error) {
         console.error(error);
-        avisar('Não deu para criar o link agora. Tente de novo.');
+        avisar('Não foi possível criar o link agora. Tente de novo.');
         return;
     }
     let link = enderecos(token);
@@ -65,7 +65,7 @@ async function abrir(aoAssinar) {
             await navigator.clipboard.writeText(link.https);
             marcarCopiado(copiar); anunciar('Link copiado.');
         } catch {
-            avisar('Não deu para copiar neste aparelho.');
+            avisar('Não foi possível copiar neste aparelho.');
         }
     });
     trocar.addEventListener('click', async () => {
@@ -76,7 +76,7 @@ async function abrir(aoAssinar) {
         });
         if (!sim) return;
         const novo = await supabase.rpc('meu_link_da_agenda', { p_trocar: true });
-        if (novo.error) return avisar('Não deu para trocar agora.');
+        if (novo.error) return avisar('Não foi possível trocar agora.');
         link = enderecos(novo.data);
         apple.href = link.webcal;
         google.href = link.google;

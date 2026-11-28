@@ -9,7 +9,7 @@ export function telaEntrar() {
     const aviso = caixaDeAviso();
     const botao = h('button', { type: 'submit', class: 'botao-principal botao-largo' }, 'Entrar');
     const ajuda = h('p', { class: 'ajuda-senha', hidden: true },
-        'O Hub não manda e-mail. Fale com o administrador: ele redefine sua senha e te passa uma temporária.');
+        'O Hub não envia e-mail. Fale com o administrador: ele redefine a sua senha e passa uma senha temporária.');
 
     const form = h('form', {
         class: 'form', novalidate: true,

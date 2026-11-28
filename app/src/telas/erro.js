@@ -8,7 +8,7 @@ export function telaErro(erro, tentarDeNovo) {
     const botao = h('button', { type: 'button', class: 'botao-principal botao-largo' }, 'Tentar de novo');
     botao.addEventListener('click', () => comCarregando(botao, tentarDeNovo));
     return molduraEntrada({
-        titulo: 'Não deu para abrir',
+        titulo: 'Não foi possível abrir',
         subtitulo: mensagemDeErro(erro),
         conteudo: h('div', { class: 'form' },
             botao,

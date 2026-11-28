@@ -75,7 +75,7 @@ export function telaRepertorios(conta) {
         if (error) {
             console.error(error);
             lista.replaceChildren(h('div', { class: 'estado-vazio' },
-                h('p', { class: 'estado-vazio-titulo' }, 'Não deu para carregar os repertórios.'),
+                h('p', { class: 'estado-vazio-titulo' }, 'Não foi possível carregar os repertórios.'),
                 h('p', { class: 'estado-vazio-texto' }, mensagemDoBanco(error))));
             return;
         }

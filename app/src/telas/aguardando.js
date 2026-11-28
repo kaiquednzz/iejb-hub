@@ -89,7 +89,7 @@ function telaApresentar(conta, depois) {
                 p_cargos: escolhidas.filter((f) => !f.startsWith('m:')),
                 p_instrumentos: ministerios.includes(louvorId) ? instrumentos.valores() : [],
             });
-            if (error) return avisar('Não deu para salvar. Tente de novo.');
+            if (error) return avisar('Não foi possível salvar. Tente de novo.');
             await depois();
         });
     });
@@ -98,7 +98,7 @@ function telaApresentar(conta, depois) {
     // igreja, não como quem preenche cadastro. A chama acende no título.
     return molduraEntrada({
         titulo: [chama('chama-boas-vindas'), 'Que bom que você chegou'],
-        subtitulo: 'Conta pra gente quem é você. A liderança confere e libera o seu acesso.',
+        subtitulo: 'Conte quem você é. A liderança confere e libera o seu acesso.',
         conteudo: form,
     });
 }

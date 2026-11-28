@@ -7,7 +7,7 @@ import { eErroDeRede } from '../offline.js';
 
 const NOSSAS = new Set(['P0001', '23514', '42501', '22023']); // raise exception, check_violation, insufficient_privilege, valor inválido (nossos)
 
-export function mensagemDoBanco(erro, reserva = 'Não deu certo. Tente de novo.') {
+export function mensagemDoBanco(erro, reserva = 'Algo deu errado. Tente de novo.') {
     if (!erro) return reserva;
     if (eErroDeRede(erro)) return 'Sem conexão. Confira sua internet e tente de novo.';
     if (NOSSAS.has(erro.code) && erro.message) return erro.message;
@@ -24,5 +24,5 @@ export async function mensagemDaFuncao(erro) {
         if (corpo?.erro) return corpo.erro;
     } catch { /* corpo não era JSON */ }
     if (/fetch|network/i.test(erro?.message ?? '')) return 'Sem conexão. Confira sua internet e tente de novo.';
-    return 'Não deu certo. Tente de novo.';
+    return 'Algo deu errado. Tente de novo.';
 }

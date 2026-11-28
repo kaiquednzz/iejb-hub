@@ -224,7 +224,7 @@ export function blocoGoogle(texto, aviso) {
             await entrarComGoogle(); // sai do app; volta logado
         } catch (erro) {
             console.error(erro);
-            aviso?.mostrar('Não deu para abrir o Google. Tente de novo.');
+            aviso?.mostrar('Não foi possível abrir o Google. Tente de novo.');
             botao.disabled = false;
             botao.classList.remove('carregando');
         }

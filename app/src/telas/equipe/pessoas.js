@@ -349,7 +349,7 @@ function blocoAcesso(pessoa, dados, ctx, pegarFolha) {
 
     caixa.append(interruptor({
         rotulo: 'Administrador do Hub',
-        descricao: souEu ? 'Para deixar de ser admin, outro admin precisa tirar.' : 'Aprova acessos e cuida de tudo.',
+        descricao: souEu ? 'Para deixar de ser administrador, outro administrador precisa remover.' : 'Aprova acessos e cuida de tudo.',
         ligado: conta.e_administrador,
         aoMudar: async (valor) => {
             const { error } = await supabase.rpc('definir_administrador', { p_conta: conta.id, p_valor: valor });
@@ -387,7 +387,7 @@ function blocoAcesso(pessoa, dados, ctx, pegarFolha) {
         desligar.addEventListener('click', async () => {
             const ok = await confirmar({
                 titulo: 'Desligar o acesso?',
-                texto: `${pessoa.apelido || pessoa.nome} não vai mais conseguir entrar no Hub. Continua no cadastro e nas escalas. Dá para ligar de novo depois.`,
+                texto: `${pessoa.apelido || pessoa.nome} não vai mais conseguir entrar no Hub. Continua no cadastro e nas escalas. É possível reativar depois.`,
                 botao: 'Desligar acesso', perigo: true,
             });
             if (!ok) return;
@@ -428,7 +428,7 @@ function folhaCriarAcesso(pessoa, ctx, folhaPessoa) {
             if (error) return aviso.mostrar(await mensagemDaFuncao(error));
             folhaPessoa.fechar();
             ctx.recarregar();
-            folha.trocarConteudo(resultadoDoAcesso(email, senha, 'Acesso criado!', folha));
+            folha.trocarConteudo(resultadoDoAcesso(email, senha, 'Acesso criado.', folha));
         });
     });
     const folha = abrirFolha({ titulo: 'Criar acesso', conteudo: form });
@@ -455,7 +455,7 @@ function folhaRedefinirSenha(pessoa, ctx, folhaPessoa) {
             if (error) return aviso.mostrar(await mensagemDaFuncao(error));
             folhaPessoa.fechar();
             ctx.recarregar();
-            folha.trocarConteudo(resultadoDoAcesso(pessoa.conta.login, senha, 'Senha redefinida!', folha));
+            folha.trocarConteudo(resultadoDoAcesso(pessoa.conta.login, senha, 'Senha redefinida.', folha));
         });
     });
     const folha = abrirFolha({ titulo: 'Redefinir senha', conteudo: form });
@@ -481,7 +481,7 @@ function resultadoDoAcesso(email, senha, titulo, folha) {
             await navigator.clipboard.writeText(texto);
             marcarCopiado(copiar); anunciar('Mensagem copiada.');
         } catch {
-            avisar('Não deu para copiar. Selecione o texto acima.');
+            avisar('Não foi possível copiar. Selecione o texto acima.');
         }
     });
     const pronto = h('button', { type: 'button', class: 'link-discreto' }, 'Pronto');
@@ -543,7 +543,7 @@ function blocoAtivar(pessoa, ctx, pegarFolha) {
         if (pessoa.ativa) {
             const ok = await confirmar({
                 titulo: `Desativar ${nome}?`,
-                texto: 'Não entra mais em escalas novas e perde o acesso ao Hub. As escalas já montadas continuam mostrando o nome. Dá para reativar depois.',
+                texto: 'Não entra mais em escalas novas e perde o acesso ao Hub. As escalas já montadas continuam mostrando o nome. É possível reativar depois.',
                 botao: 'Desativar', perigo: true,
             });
             if (!ok) return;

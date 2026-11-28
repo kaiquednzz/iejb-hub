@@ -235,13 +235,13 @@ export function blocoMural(conta, { aoCarregar } = {}) {
                     });
                     if (error) throw error;
                     folha.fechar();
-                    avisar('Compartilhado no mural!');
+                    avisar('Compartilhado no mural.');
                     carregar();
                 } catch (erro) {
                     console.error(erro);
                     if (subidas.length) supabase.storage.from('mural').remove(subidas);
                     postar.textContent = 'Compartilhar';
-                    aviso.mostrar(mensagemDoBanco(erro, 'Não deu para compartilhar. Tente de novo.'));
+                    aviso.mostrar(mensagemDoBanco(erro, 'Não foi possível compartilhar. Tente de novo.'));
                 }
             });
         });
@@ -337,7 +337,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
                 else p.mural_reacao.push({ pessoa_id: meuId, tipo, pessoa: conta.pessoa });
                 pintar();
                 p.aoMudarReacao?.();
-                avisar('Não deu certo. Confira a internet.');
+                avisar('Algo deu errado. Confira a internet.');
             }
         });
         return b;
@@ -405,7 +405,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         const data = h('input', { type: 'date', id: 'mural-fixar-ate', min: hoje, value: p.fixado_ate && p.fixado_ate >= hoje ? p.fixado_ate : somarDias(hoje, 7) });
         const fixar = h('button', { type: 'button', class: 'botao-principal botao-largo' }, icone('pino', 'icone icone-p'), fixado ? 'Mudar a data' : 'Fixar no topo');
         // null (e não false) quando não tem: false?.addEventListener quebra
-        const soltar = fixado ? h('button', { type: 'button', class: 'botao-secundario botao-largo' }, 'Tirar do topo') : null;
+        const soltar = fixado ? h('button', { type: 'button', class: 'botao-secundario botao-largo' }, 'Soltar do topo') : null;
         const editar = h('button', { type: 'button', class: 'botao-secundario botao-largo' }, p.de_membro && p.tipo === 'fotos' ? 'Editar a legenda' : 'Editar o texto');
         const apagar = h('button', { type: 'button', class: 'botao-perigo botao-largo' }, icone('lixeira', 'icone icone-p'), 'Apagar');
         const guardar = publica && p.de_membro ? h('button', { type: 'button', class: 'botao-secundario botao-largo' },
@@ -443,7 +443,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
             folha.fechar();
             const ok = await confirmar({
                 titulo: 'Apagar do mural?',
-                texto: 'Some para a igreja toda, com as fotos e as reações. Não dá para desfazer.',
+                texto: 'Some para a igreja toda, com as fotos e as reações. Isso não pode ser desfeito.',
                 botao: 'Apagar', perigo: true,
             });
             if (!ok) return;
@@ -692,7 +692,7 @@ function folhaPublicar(conta, aoPublicar) {
 
     function desenharFotos() {
         grade.replaceChildren(...fotos.map((f, i) => {
-            const tirar = h('button', { type: 'button', class: 'mural-escolhida-tirar', 'aria-label': `Tirar a foto ${i + 1}` }, icone('fechar', 'icone icone-p'));
+            const tirar = h('button', { type: 'button', class: 'mural-escolhida-tirar', 'aria-label': `Remover a foto ${i + 1}` }, icone('fechar', 'icone icone-p'));
             tirar.addEventListener('click', () => { URL.revokeObjectURL(f.url); fotos.splice(i, 1); desenharFotos(); });
             return h('li', { class: 'mural-escolhida' }, h('img', { src: f.url, alt: '' }), tirar);
         }));
@@ -760,7 +760,7 @@ function folhaPublicar(conta, aoPublicar) {
             console.error(erro);
             if (subidas.length) supabase.storage.from('mural').remove(subidas);
             enviar.textContent = 'Publicar';
-            aviso.mostrar(mensagemDoBanco(erro, erro?.message?.startsWith('A imagem') ? erro.message : 'Não deu para publicar. Tente de novo.'));
+            aviso.mostrar(mensagemDoBanco(erro, erro?.message?.startsWith('A imagem') ? erro.message : 'Não foi possível publicar. Tente de novo.'));
         }
     }
 }

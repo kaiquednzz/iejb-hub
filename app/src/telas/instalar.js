@@ -119,7 +119,7 @@ export function telaAbrirNoApp() {
             h('section', { class: 'entrada-cartao', 'aria-labelledby': 'titulo-tela' },
                 h('h1', { id: 'titulo-tela', tabindex: -1 }, 'Abra pelo app'),
                 h('p', { class: 'entrada-subtitulo' },
-                    `Links do WhatsApp abrem aqui no navegador, e não no app. Pra ver ${doMural ? 'este aviso' : 'este culto'}:`),
+                    `Links do WhatsApp abrem aqui no navegador, e não no app. Para ver ${doMural ? 'este aviso' : 'este culto'}:`),
                 h('ol', { class: 'abrir-no-app-passos' },
                     h('li', null, 'Feche esta página'),
                     h('li', null, 'Toque no ícone do ', h('strong', null, 'IEJB Hub'), ' na tela de início'),

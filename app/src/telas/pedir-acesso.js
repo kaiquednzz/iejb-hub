@@ -22,7 +22,7 @@ export function telaPedirAcesso() {
             const email = String(dados.get('email')).trim();
             const senha = String(dados.get('senha'));
 
-            if (nome.length < 2) return aviso.mostrar('Escreva seu nome, para o administrador te reconhecer.');
+            if (nome.length < 2) return aviso.mostrar('Escreva seu nome para a liderança reconhecer você.');
             if (!email.includes('@')) return aviso.mostrar('Confira o e-mail.');
             if (senha.length < SENHA_MINIMA) return aviso.mostrar(`A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`);
 

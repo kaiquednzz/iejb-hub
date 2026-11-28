@@ -46,7 +46,7 @@ export function telaEquipe(conta, { area = 'louvor' } = {}) {
             console.error(resultado.erro);
             const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
             botao.addEventListener('click', () => { lugar.setAttribute('aria-busy', 'true'); lugar.replaceChildren(esqueleto()); carregar(); });
-            lugar.replaceChildren(vazio('Não deu para carregar a equipe.', mensagemDoBanco(resultado.erro), botao));
+            lugar.replaceChildren(vazio('Não foi possível carregar a equipe.', mensagemDoBanco(resultado.erro), botao));
             return;
         }
         dados = resultado.dados;

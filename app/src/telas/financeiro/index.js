@@ -131,7 +131,7 @@ export function telaFinanceiro(conta) {
             const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
             botao.addEventListener('click', () => comCarregando(botao, carregar));
             area.replaceChildren(h('div', { class: 'estado-vazio' },
-                h('p', { class: 'estado-vazio-titulo' }, 'Não deu para carregar o financeiro.'),
+                h('p', { class: 'estado-vazio-titulo' }, 'Não foi possível carregar o financeiro.'),
                 h('p', { class: 'estado-vazio-texto' }, mensagemDoBanco(erro)), botao));
             conteudoMes.replaceChildren();
             return;

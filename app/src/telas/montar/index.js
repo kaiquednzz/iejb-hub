@@ -102,7 +102,7 @@ export function telaMontar(conta) {
             const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
             botao.addEventListener('click', () => comCarregando(botao, carregar));
             area.replaceChildren(h('div', { class: 'estado-vazio' },
-                h('p', { class: 'estado-vazio-titulo' }, 'Não deu para carregar o mês.'),
+                h('p', { class: 'estado-vazio-titulo' }, 'Não foi possível carregar o mês.'),
                 h('p', { class: 'estado-vazio-texto' }, mensagemDoBanco(resultado.erro)), botao));
             return;
         }
@@ -150,7 +150,7 @@ export function telaMontar(conta) {
             const { error } = await supabase.from('escala').update({ estado: 'publicada' })
                 .in('id', rascunhos.map((c) => c.escala.id));
             if (error) return avisar(mensagemDoBanco(error));
-            comemorar('Escala publicada!', 'Todo o Louvor já vê a escala, e quem foi escalado recebe o aviso.');
+            comemorar('Escala publicada.', 'Todo o Louvor já vê a escala, e quem foi escalado recebe o aviso.');
             await carregar();
         }));
         barraAcoes.replaceChildren(publicar);
@@ -343,7 +343,7 @@ function folhaWhatsApp(dados, emRascunho) {
     }));
     const copiar = h('button', { type: 'button', class: 'botao-secundario botao-largo' }, icone('copiar'), 'Copiar');
     copiar.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(texto); marcarCopiado(copiar); anunciar('Escala copiada.'); } catch { avisar('Não deu para copiar.'); }
+        try { await navigator.clipboard.writeText(texto); marcarCopiado(copiar); anunciar('Escala copiada.'); } catch { avisar('Não foi possível copiar.'); }
     });
     abrirFolha({
         titulo: 'Mandar a escala',

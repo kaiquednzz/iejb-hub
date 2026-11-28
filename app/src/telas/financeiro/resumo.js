@@ -37,7 +37,7 @@ export function blocoResumo(dados, mes, irParaMes) {
         lugar.removeAttribute('aria-busy');
         if (error) {
             console.error(error);
-            lugar.replaceChildren(h('p', { class: 'fin-vazio' }, 'Não deu para montar o resumo agora. Tente de novo daqui a pouco.'));
+            lugar.replaceChildren(h('p', { class: 'fin-vazio' }, 'Não foi possível montar o resumo agora. Tente de novo em instantes.'));
             return;
         }
         lugar.replaceChildren(...montar(calcular(data, mes, dados), dados, irParaMes).filter(Boolean));

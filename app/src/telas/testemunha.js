@@ -59,7 +59,7 @@ export function telaTestemunha(token) {
             if (d + o === 0) return aviso.mostrar('Digite quanto você contou.');
             comCarregando(botao, async () => {
                 const { data, error } = await supabase.rpc('testemunha_conferir', { p_token: token, p_nome: n, p_dizimos: d, p_ofertas: o });
-                if (error) return aviso.mostrar('Não deu para conferir agora. Confira a internet e tente de novo.');
+                if (error) return aviso.mostrar('Não foi possível conferir agora. Confira a internet e tente de novo.');
                 if (data.situacao === 'bateu') {
                     comemorar('Bateu!', 'Obrigado pela ajuda!');
                     return fim('Conferido', 'Obrigado! Pode fechar esta página.');
