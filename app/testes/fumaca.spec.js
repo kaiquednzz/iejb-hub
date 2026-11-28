@@ -144,7 +144,7 @@ test('mostra quem reagiu', async ({ page, simular }) => {
 
 test('primeira vez: boas-vindas e tour, uma vez só', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta(), {}, { primeiraVez: true });
-    await page.getByRole('button', { name: 'Me mostra' }).click();
+    await page.getByRole('button', { name: 'Começar' }).click();
     const proximo = page.locator('.tour-proximo');
     await expect(page.locator('.tour-titulo')).toHaveText('Início');
     while (await proximo.textContent() !== 'Entendi') await proximo.click();
@@ -152,13 +152,13 @@ test('primeira vez: boas-vindas e tour, uma vez só', async ({ page, simular }) 
     await expect(page.locator('dialog.tour')).toHaveCount(0);
     await expect(page.locator('dialog')).toHaveCount(0); // nada de pergunta extra no fim
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Me mostra' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Começar' })).toHaveCount(0);
 });
 
 test('o balão do tour nunca sai da tela, nem rolando', async ({ page, simular }) => {
     const longo = { ...PUBLICACAO, texto: 'Texto comprido. '.repeat(60) };
     await simular.abrir('#/inicio', umaConta(), { mural_publicacao: [longo, { ...PUBLICACAO, id: 'pub-2' }] }, { primeiraVez: true });
-    await page.getByRole('button', { name: 'Me mostra' }).click();
+    await page.getByRole('button', { name: 'Começar' }).click();
     await page.locator('.tour-proximo').click();
     await expect(page.locator('.tour-titulo')).toHaveText('Mural');
     await page.waitForTimeout(700);
@@ -444,4 +444,17 @@ test('Você: a pessoa corrige o nome e diz como gosta de ser chamada', async ({ 
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'atualizar_meu_nome')?.args)
         .toEqual({ p_nome: 'Ana Paula  Souza', p_apelido: 'Aninha' });
     await expect(page.locator('.carteirinha-nome')).toHaveText('Aninha');
+});
+
+// --- Primeiros passos (D86) ----------------------------------------------------
+test('conta nova vê os primeiros passos; ocultar não volta', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta());
+    const cartao = page.locator('.primeiros-passos');
+    await expect(cartao).toContainText('Pôr sua foto');
+    await expect(cartao).toContainText('Informar seu aniversário');
+    await cartao.getByRole('button', { name: 'Ocultar' }).click();
+    await expect(cartao).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('.inicio-ola')).toBeVisible();
+    await expect(page.locator('.primeiros-passos')).toHaveCount(0);
 });

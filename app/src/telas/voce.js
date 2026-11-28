@@ -77,7 +77,7 @@ function secaoAparencia() {
 
 // Seu perfil (D83): a pessoa troca a própria foto, corrige o nome e diz como
 // gosta de ser chamada. Título, ministérios e permissões continuam com o admin.
-function folhaPerfil(conta) {
+export function folhaPerfil(conta) {
     const pessoa = conta.pessoa;
     let mudou = false;
     const nome = h('input', { id: 'perfil-nome', value: pessoa.nome ?? '', maxlength: 60, autocomplete: 'name', required: true });
@@ -93,7 +93,11 @@ function folhaPerfil(conta) {
         aviso.elemento, salvar);
     // Ao fechar, a tela se redesenha com a foto/nome novos (carteirinha e topo)
     const folha = abrirFolha({ titulo: 'Seu perfil', conteudo: form,
-        aoFechar: () => { if (mudou) window.dispatchEvent(new HashChangeEvent('hashchange')); } });
+        aoFechar: () => {
+            if (!mudou) return;
+            dispatchEvent(new Event('iejb-perfil-mudou')); // Primeiros passos se atualiza
+            if (location.hash === '#/voce') dispatchEvent(new HashChangeEvent('hashchange'));
+        } });
     form.addEventListener('submit', (e) => {
         e.preventDefault();
         aviso.limpar();

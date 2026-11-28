@@ -1732,3 +1732,45 @@ html[data-tema="escuro"] .segmentos::before { background: #342D2B; box-shadow: n
 }
 .epoca-sexta-santa { color: var(--cor-texto-2); }
 .ep-ramo { transform-box: fill-box; transform-origin: 50% 100%; animation: epBrota 0.9s calc(0.2s + var(--i, 0) * 0.18s) var(--mola) backwards; }
+
+/* --- Primeiros passos (D86) ---------------------------------------------------- */
+.primeiros-passos {
+    margin-top: var(--esp-3);
+    padding: var(--esp-4);
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio-3);
+    background: var(--cor-superficie);
+    animation: subir 0.35s var(--ease-out) backwards;
+    transition: opacity 0.35s ease, transform 0.35s var(--ease-ios);
+}
+.primeiros-passos.saindo { opacity: 0; transform: scale(0.97); }
+.passos-topo { display: flex; align-items: baseline; justify-content: space-between; }
+.passos-titulo { font: 600 20px/1.2 var(--fonte-titulo); color: var(--cor-titulo); }
+.passos-contagem { font-size: 14px; font-weight: 600; color: var(--cor-texto-2); }
+.passos-barra { height: 6px; margin: 10px 0 6px; border-radius: 3px; background: var(--cor-superficie-rebaixada); overflow: hidden; }
+.passos-barra span {
+    display: block; height: 100%; border-radius: inherit;
+    background: var(--verde);
+    transform-origin: left; transform: scaleX(var(--progresso, 0));
+    transition: transform 0.6s var(--mola);
+}
+.passos-lista { display: grid; list-style: none; margin: 0; padding: 0; }
+.passo {
+    display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px;
+    width: 100%; min-height: 52px; padding: 6px 0;
+    border: 0; border-bottom: 1px solid var(--cor-borda); background: none;
+    font: 500 17px var(--fonte-texto); color: var(--cor-texto); text-align: left;
+    cursor: pointer;
+}
+.passos-lista li:last-child .passo { border-bottom: 0; }
+.passo-marca {
+    display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid var(--cor-borda-forte); color: #fff;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+.passo.feito { cursor: default; color: var(--cor-texto-3); }
+.passo.feito .passo-nome { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.passo.feito .passo-marca { background: var(--verde); border-color: var(--verde); animation: marcaFeita 0.5s var(--mola); }
+@keyframes marcaFeita { from { transform: scale(0.4); } }
+.passo-seta { color: var(--cor-texto-3); }
+.passos-rodape { display: flex; justify-content: flex-end; margin-top: 4px; }

@@ -11,7 +11,8 @@
 // Por que um <dialog>? Ele já prende o foco, deixa o resto da tela inerte
 // para o leitor de tela e fecha no Esc, sem a gente reinventar nada disso.
 import { h } from '../util/dom.js';
-import { serveNoLouvor } from '../sessao.js';
+import { serveNoLouvor, eLiderDeLouvor, veFinanceiro } from '../sessao.js';
+import { publicaNoMural } from './mural.js';
 
 // v2: tour corrigido (o balão saía da tela no passo do Mural); quem já viu
 // a versão 1 vê de novo uma vez
@@ -40,7 +41,7 @@ export function mostrarBoasVindasSePrimeiraVez(conta) {
 
 function boasVindas(conta) {
     const nome = conta.pessoa?.apelido?.trim() || (conta.pessoa?.nome ?? '').split(' ')[0];
-    const mostrar = h('button', { type: 'button', class: 'botao-principal botao-largo', autofocus: true }, 'Me mostra');
+    const mostrar = h('button', { type: 'button', class: 'botao-principal botao-largo', autofocus: true }, 'Começar');
     const depois = h('button', { type: 'button', class: 'botao-texto' }, 'Agora não');
     const dialogo = h('dialog', { class: 'boas-vindas', 'aria-labelledby': 'bv-titulo' },
         h('img', { class: 'boas-vindas-logo', src: '/icone-192.png', alt: '', width: 72, height: 72 }),
@@ -61,17 +62,30 @@ function boasVindas(conta) {
 // --- O tour ------------------------------------------------------------------
 // Cada passo procura o alvo visível (barra de abas no celular, barra lateral
 // no computador). Passo sem alvo na tela é pulado.
+// O texto muda com o papel da pessoa (D86): quem lidera ouve onde monta a
+// escala, quem publica ouve onde publica, a Tesouraria ouve do caixa.
 function passos(conta) {
     const serve = serveNoLouvor(conta); // tem escala
+    const lidera = eLiderDeLouvor(conta);
+    const publica = publicaNoMural(conta);
+    const caixa = veFinanceiro(conta);
     const aba = (rota) => [`.barra-abas a[href="${rota}"]`, `.barra-lateral a[href="${rota}"]`];
+    const ministerios = [
+        serve ? 'Cada ministério tem a sua página: escala, repertórios e equipe.' : 'Os ministérios da igreja e quem serve em cada um.',
+        lidera ? 'Em Louvor → Montar, você escolhe o grupo de cada semana.' : null,
+        caixa ? 'O Financeiro também fica aqui.' : null,
+    ].filter(Boolean).join(' ');
     return [
-        { alvo: aba('#/inicio'), titulo: 'Início', texto: serve ? 'O que importa hoje: sua próxima escala e os avisos da igreja.' : 'O que importa hoje: os avisos da igreja.' },
+        { alvo: aba('#/inicio'), titulo: 'Início', texto: serve ? 'O que importa hoje: sua próxima escala, os cultos e os avisos da igreja.' : 'O que importa hoje: o próximo culto e os avisos da igreja.' },
         // O primeiro cartão (não o mural inteiro, que pode ser mais alto que a tela)
-        { alvo: ['.mural-lista > li:first-child .mural-cartao', '.mural-secao:not([hidden])'], titulo: 'Mural', texto: 'Avisos, fotos e palavras da igreja. Gostou? Toque em Amém ou no coração.', rolar: true },
-        { alvo: ['.cabecalho-oracao', '.lateral a[href="#/oracao"]'], titulo: 'Oração', texto: 'Peça oração a um pastor. Só ele lê, e você pode enviar sem o nome.' },
-        { alvo: aba('#/agenda'), titulo: 'Agenda', texto: serve ? 'Seus próximos cultos e os eventos da igreja.' : 'Os eventos da igreja.' },
-        { alvo: aba('#/ministerios'), titulo: 'Ministérios', texto: serve ? 'A casa de cada ministério: escala, repertórios e equipe.' : 'Os ministérios da igreja.' },
-        { alvo: aba('#/voce'), titulo: 'Você', texto: 'Seus dados e este tour de novo, se precisar.' },
+        { alvo: ['.mural-lista > li:first-child .mural-cartao', '.mural-secao:not([hidden])'], titulo: 'Mural', rolar: true,
+            texto: publica ? 'Avisos, fotos e palavras da igreja. Para publicar, toque em Publicar no topo do mural.' : 'Avisos, fotos e palavras da igreja. Toque em Amém ou no coração para reagir.' },
+        { alvo: ['.cabecalho-oracao', '.lateral a[href="#/oracao"]'], titulo: 'Oração', texto: 'Envie um pedido de oração a um pastor. Só ele lê, e você pode enviar sem o nome.' },
+        { alvo: aba('#/agenda'), titulo: 'Agenda', texto: serve ? 'Os cultos em que você serve e os eventos da igreja, mês a mês.' : 'Os cultos e os eventos da igreja, mês a mês.' },
+        { alvo: aba('#/ministerios'), titulo: 'Ministérios', texto: ministerios },
+        { alvo: aba('#/voce'), titulo: 'Você', texto: 'Sua foto e seu nome, aparência do app e este tutorial, quando quiser rever.' },
+        // Termina onde a pessoa começa (D86): só aparece para conta nova
+        { alvo: ['.primeiros-passos'], titulo: 'Comece por aqui', texto: 'Sua foto, seu aniversário e os avisos no celular. Leva um minuto.', rolar: true },
     ];
 }
 

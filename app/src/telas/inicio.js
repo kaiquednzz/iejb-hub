@@ -25,6 +25,7 @@ import { blocoMural } from './mural.js';
 import { blocoAniversarios } from './aniversarios.js';
 import { pedidosSemResposta } from './oracao.js';
 import { mostrarBoasVindasSePrimeiraVez } from './tour.js';
+import { blocoPrimeirosPassos } from './primeiros-passos.js';
 import { filaDoYoutube } from '../util/musica.js';
 import { chama, marcarEscalado } from '../util/chama.js';
 import { botaoWhatsRepertorio } from '../util/compartilhar.js';
@@ -60,6 +61,7 @@ export function telaInicio(conta) {
             h('div', { class: 'inicio-ola-area' },
                 h('p', { class: 'inicio-data' }, dataDeHoje()),
                 h('h1', { tabindex: -1, class: 'titulo-tela inicio-ola' }, `${saudacaoDaEpoca() ?? saudacao()}${primeiroNome ? `, ${primeiroNome}` : ''}`)),
+            blocoPrimeirosPassos(conta), // conta nova: foto, aniversário, avisos (D86)
             blocoEpoca(), // datas especiais (D79): Natal, Páscoa, Pentecostes...
             conferir,
             avisosAdmin,
