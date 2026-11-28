@@ -2,13 +2,16 @@
 // o que antes ficava espalhado entre o cabeçalho (Sair, selo "Admin"), a
 // barra lateral e o rodapé do Início. As "suas áreas" seguem exatamente as
 // mesmas regras de quem vê o quê (sessao.js); o banco continua conferindo.
-import { h, icone } from '../util/dom.js';
-import { cabecalhoApp, avatar, papelPrincipal, sair } from './moldura.js';
+import { h, icone, comCarregando } from '../util/dom.js';
+import { cabecalhoApp, avatar, papelPrincipal, sair, caixaDeAviso } from './moldura.js';
 import { textoAniversario, folhaAniversario } from './aniversarios.js';
 import { abrirTour } from './tour.js';
 import { nomeDoTitulo } from '../util/titulos.js';
 import { definirPreferenciaTema, preferenciaTema } from '../util/tema.js';
-import { interruptor } from './equipe/pecas.js';
+import { interruptor, blocoFoto } from './equipe/pecas.js';
+import { abrirFolha, avisar } from '../util/folha.js';
+import { mensagemDoBanco } from '../util/erros.js';
+import { supabase } from '../supabase.js';
 import { enfeitesLigados, ligarEnfeites } from '../util/epocas.js';
 
 // Linha de lista: ícone, nome, texto de apoio e seta. Toda a linha é o link.
@@ -70,6 +73,41 @@ function secaoAparencia() {
         h('div', { class: 'grupo-lista aparencia-cartao aparencia-enfeites' },
             interruptor({ rotulo: 'Enfeites das datas especiais', descricao: 'Natal, Páscoa, Pentecostes e outras, no Início',
                 ligado: enfeitesLigados(), aoMudar: (v) => { ligarEnfeites(v); return true; } })));
+}
+
+// Seu perfil (D83): a pessoa troca a própria foto, corrige o nome e diz como
+// gosta de ser chamada. Título, ministérios e permissões continuam com o admin.
+function folhaPerfil(conta) {
+    const pessoa = conta.pessoa;
+    let mudou = false;
+    const nome = h('input', { id: 'perfil-nome', value: pessoa.nome ?? '', maxlength: 60, autocomplete: 'name', required: true });
+    const apelido = h('input', { id: 'perfil-apelido', value: pessoa.apelido ?? '', maxlength: 20, autocomplete: 'nickname',
+        placeholder: (pessoa.nome ?? '').split(' ')[0] });
+    const aviso = caixaDeAviso();
+    const salvar = h('button', { type: 'submit', class: 'botao-principal botao-largo' }, 'Salvar');
+    const form = h('form', { class: 'form', novalidate: true },
+        blocoFoto(pessoa, (caminho) => { pessoa.foto = caminho; mudou = true; }),
+        h('div', { class: 'campo' }, h('label', { for: 'perfil-nome' }, 'Nome completo'), nome),
+        h('div', { class: 'campo' }, h('label', { for: 'perfil-apelido' }, 'Como te chamam (opcional)'), apelido,
+            h('p', { class: 'campo-dica' }, 'É o nome que aparece na escala, no mural e na saudação.')),
+        aviso.elemento, salvar);
+    // Ao fechar, a tela se redesenha com a foto/nome novos (carteirinha e topo)
+    const folha = abrirFolha({ titulo: 'Seu perfil', conteudo: form,
+        aoFechar: () => { if (mudou) window.dispatchEvent(new HashChangeEvent('hashchange')); } });
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        aviso.limpar();
+        if (nome.value.trim().length < 3) return aviso.mostrar('Escreva seu nome completo.');
+        comCarregando(salvar, async () => {
+            const { error } = await supabase.rpc('atualizar_meu_nome', { p_nome: nome.value, p_apelido: apelido.value || null });
+            if (error) return aviso.mostrar(mensagemDoBanco(error));
+            pessoa.nome = nome.value.trim().replace(/\s+/g, ' ');
+            pessoa.apelido = apelido.value.trim().replace(/\s+/g, ' ') || null;
+            mudou = true;
+            folha.fechar();
+            avisar('Perfil salvo.');
+        });
+    });
 }
 
 // Carteirinha digital (redesign v2, fase 3): o cartão da pessoa no Hub, com
@@ -142,6 +180,8 @@ export function telaVoce(conta) {
             conta.login && h('p', { class: 'voce-login' }, `Você entra com ${conta.login}`),
             h('h2', { class: 'rotulo-secao' }, 'Você na igreja'),
             h('ul', { class: 'grupo-lista' },
+                conta.pessoa && linhaBotao({ nome: 'Seu perfil', texto: 'Foto e como te chamam', nomeIcone: 'pessoa',
+                    aoTocar: () => folhaPerfil(conta) }),
                 conta.pessoa && linhaBotao({ nome: 'Aniversário', texto: textoAniversario(conta.pessoa) ?? 'Adicionar', nomeIcone: 'presente',
                     aoTocar: (b) => folhaAniversario(conta, () => { b.querySelector('.item-apoio').textContent = textoAniversario(conta.pessoa) ?? 'Adicionar'; }) }),
                 linhaLista({ href: '#/oracao', nome: 'Pedidos de oração', nomeIcone: 'coracao' }),

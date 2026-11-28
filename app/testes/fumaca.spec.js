@@ -432,3 +432,16 @@ test('Montar: o grupo da semana escala domingo e terça de uma vez', async ({ pa
     await page.locator('.folha-curta').getByRole('button', { name: /G2/ }).click();
     await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'definir_grupos_do_culto').map((c) => c.args.p_culto).sort()).toEqual(['c3', 'c4']);
 });
+
+// --- Seu perfil (D83) -----------------------------------------------------------
+test('Você: a pessoa corrige o nome e diz como gosta de ser chamada', async ({ page, simular }) => {
+    await simular.abrir('#/voce', umaConta(), { rpc: { atualizar_meu_nome: null } });
+    await page.getByRole('button', { name: /Seu perfil/ }).click();
+    await expect(page.getByRole('button', { name: 'Pôr foto' })).toBeVisible();
+    await page.getByLabel('Nome completo').fill('Ana Paula  Souza');
+    await page.getByLabel(/Como te chamam/).fill('Aninha');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'atualizar_meu_nome')?.args)
+        .toEqual({ p_nome: 'Ana Paula  Souza', p_apelido: 'Aninha' });
+    await expect(page.locator('.carteirinha-nome')).toHaveText('Aninha');
+});
