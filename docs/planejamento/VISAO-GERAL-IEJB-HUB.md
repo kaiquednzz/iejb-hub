@@ -6,7 +6,7 @@
 | **Instituição** | IEJB, Igreja Evangélica do Jardim Brasil |
 | **Responsável pelo projeto e desenvolvimento** | Kaique |
 | **Status** | Em desenvolvimento (etapa 4): banco, login, escala, PWA gestão de pessoas e acessos, montagem da escala, repertório com botões de streaming, fotos de perfil, avisos por push e ajuste da escala pelo líder de grupo prontos (todas as regras do piloto têm tela); app publicado em `app.iejb.com.br`. Sem aprovação institucional definitiva. |
-| **Versão deste documento** | 3.25 (Monitor de erros, CSP valendo) |
+| **Versão deste documento** | 3.26 (Louvor para quem não serve nele) |
 | **Última atualização** | 28/11/2026 |
 
 > Este documento registra a visão atual do IEJB Hub para que ela possa evoluir depois.
@@ -497,6 +497,7 @@ A mensalidade contemplaria: utilização, hospedagem, manutenção, correções,
 | D87 | **Tamanho do texto** (28/11/2026). Em Você → Aparência: Normal, Grande (112%) e Muito grande (125%), pensado no pessoal mais velho (no app instalado o zoom do navegador quase nunca funciona). Usa `zoom` no `html`, como o "Zoom da tela" do iPhone: letras, botões e espaços crescem juntos e as telas se reorganizam, nada fica cortado. Aplicado antes da primeira pintura (script do `index.html`), sem pulo. |
 | D88 | **Acabamentos de app** (28/11/2026). (1) **Faixa de conexão**: sem internet, uma cápsula discreta embaixo do topo diz "Sem internet. Mostrando o que já estava salvo."; quando volta, "Conectado de novo." e some (`util/conexao.js`). (2) **O que há de novo**: folha curta com até 3 novidades na primeira abertura do Início depois de uma versão anunciada (lista no topo de `util/novidades.js`), uma vez por aparelho; conta nova não vê (o tour já mostra tudo). (3) **Voltar arrastando** da borda esquerda, como no iPhone, só no app instalado (no Safari o navegador já tem o gesto) e só em telas com o botão de voltar: a tela acompanha o dedo e volta passando de um terço ou num gesto rápido; senão, retorna com mola (`util/voltar-arrastando.js`). |
 | D89 | **Monitor de erros e CSP valendo** (28/11/2026). Erros de JavaScript no celular das pessoas vão para o log da função `erro-do-app` (mensagem, onde, pilha, tela, versão e navegador; **sem nome, e-mail ou conta**; no máximo 5 por abertura, sem repetir; queda de internet não conta; nada é enviado em desenvolvimento nem nos testes). A privacidade cita o relatório. A CSP passou a **valer** (`CSP_VALENDO = true`): o log da função `csp` só tinha avisos de `style-src-attr` vindos do Safari, então o atributo `style` foi liberado (não executa código); o resto continua fechado, e os bloqueios seguem indo para o log. |
+| D90 | **Louvor para quem não serve nele** (28/11/2026). A escala é do time: só quem serve no Louvor, o pastor e o admin veem a aba Escala. Os outros membros entram no Louvor e caem em **Repertórios**, com a aba **Equipe** (só leitura) para ver quem serve. `#/escala` e links de culto levam esses membros aos Repertórios. É restrição de tela: o banco continua deixando membro ler escala (não é dado sensível). |
 | D39 | **Histórico de repertórios.** Depois que o culto começa, o repertório dele é de todo o ministério (antes, só de quem é do culto, D36). Tela "Repertórios" no Louvor: por mês, busca por música ("tocada 3 vezes · última em ..."), filtro por grupo. Culto cancelado não entra. |
 | D40 | **Início e módulos.** O app abre no Início: saudação, próximo compromisso, pedidos de acesso (admin) e a grade de módulos. Cada módulo declara quem vê e para onde vai; Pregações, Kids e Financeiro aparecem como "Em breve" (decisão de Kaique: mostrar para onde o Hub vai). Dentro do Louvor ficam as abas Escala, Montar, Repertórios e Equipe; Eventos do site é módulo próprio do admin. O cabeçalho dos módulos tem "‹ Início". |
 | D38 | ~~Cifras integradas~~ **Revogada em 15/11/2026.** Foi feita (colar do Cifra Club, ChordPro, transpor para o tom do culto, offline), mas o Cifra Club não tem API e bloqueia leitura automática por servidor (403, testado), e colar a cifra pelo celular ficou trabalhoso para líderes leigos. Pela diretriz principal, saiu. O código está no git (commit bb2f9d6). |
@@ -726,6 +727,7 @@ Precisam ser respondidas, de preferência com o líder de louvor, antes de defin
 | 1.2 | 13/11/2026 | Decisões técnicas: Supabase, planos gratuitos e front-end com Vite e JavaScript puro (D20 a D22). Registro de decisões técnicas criado. |
 | 1.3 | 13/11/2026 | Aprovadas as recomendações de login, hospedagem e push (D23 a D25). Stack do piloto fechada. |
 | 3.25 | 28/11/2026 | Monitor de erros e CSP valendo (D89). |
+| 3.26 | 28/11/2026 | Louvor para quem não serve nele (D90). |
 | 3.24 | 28/11/2026 | Acabamentos de app (D88). |
 | 3.23 | 28/11/2026 | Tamanho do texto (D87). |
 | 3.22 | 28/11/2026 | Voz do app (D85); tutorial por papel e Primeiros passos (D86). |

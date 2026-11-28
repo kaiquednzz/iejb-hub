@@ -490,3 +490,19 @@ test('sem internet aparece a faixa, e some quando volta', async ({ page, simular
     await expect(page.locator('.faixa-conexao')).toContainText('Conectado de novo');
     await expect(page.locator('.faixa-conexao.visivel')).toHaveCount(0, { timeout: 5000 });
 });
+
+test('quem não é do Louvor vê repertórios e equipe, sem a escala (D90)', async ({ page, simular }) => {
+    await simular.abrir('#/escala', umaConta(), { culto: [] });
+    const subnav = page.getByRole('navigation', { name: 'Partes do Louvor' });
+    await expect(subnav.getByRole('link', { name: 'Repertórios' })).toHaveAttribute('aria-current', 'page');
+    await expect(subnav.getByRole('link', { name: 'Equipe' })).toBeVisible();
+    await expect(subnav.getByRole('link', { name: 'Escala' })).toHaveCount(0);
+    await page.goto('/#/ministerios');
+    await expect(page.locator('.capa-louvor')).toHaveAttribute('href', '#/repertorios');
+    await expect(page.locator('.capa-louvor')).toContainText('Repertórios e quem serve');
+});
+
+test('quem serve no Louvor continua vendo a escala (D90)', async ({ page, simular }) => {
+    await simular.abrir('#/ministerios', umaConta({ louvor: true }));
+    await expect(page.locator('.capa-louvor')).toHaveAttribute('href', '#/escala');
+});

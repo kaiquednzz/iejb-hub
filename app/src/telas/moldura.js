@@ -2,7 +2,7 @@
 import { acenderNoAvatar } from '../util/chama.js';
 import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
-import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, temCargo, ePastor } from '../sessao.js';
+import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, temCargo, ePastor, veEscalaDoLouvor } from '../sessao.js';
 import { nomeDoTitulo } from '../util/titulos.js';
 import { avatar } from '../util/foto.js';
 import { removerAparelho } from '../util/push.js';
@@ -99,7 +99,7 @@ export function barraLateral(conta, atual) {
             item('#/oracao', 'Oração', 'maos'),
             h('p', { class: 'lateral-grupo', 'aria-hidden': 'true' }, 'Louvor'),
             h('ul', { 'aria-label': 'Louvor' },
-                [item('#/escala', 'Escala', 'calendario'),
+                [veEscalaDoLouvor(conta) ? item('#/escala', 'Escala', 'calendario') : null,
                     eLiderDeLouvor(conta) ? item('#/montar', 'Montar escala', 'montar') : null,
                     item('#/repertorios', 'Repertórios', 'musica'),
                     equipe].filter(Boolean).map((a) => h('li', null, a))),
@@ -201,7 +201,7 @@ export function navLouvor(conta, atual, ...acoes) {
                 h('h1', { class: 'casa-nome', tabindex: -1 }, 'Louvor', h('span', { class: 'sr-only' }, `, ${NOME_DA_ABA[atual]}`))),
             acoes.length ? h('div', { class: 'casa-acoes' }, acoes) : null),
         h('nav', { class: 'subnav', 'aria-label': 'Partes do Louvor' },
-            lado('#/escala', 'Escala'),
+            veEscalaDoLouvor(conta) ? lado('#/escala', 'Escala') : null,
             eLiderDeLouvor(conta) ? lado('#/montar', 'Montar') : null,
             lado('#/repertorios', 'Repertórios'),
             lado('#/equipe', 'Equipe')));

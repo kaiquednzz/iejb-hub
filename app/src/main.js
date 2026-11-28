@@ -37,7 +37,7 @@ import { telaEventos } from './telas/eventos.js';
 import { telaInicio } from './telas/inicio.js';
 import { telaRepertorios } from './telas/repertorios.js';
 import { telaFinanceiro } from './telas/financeiro/index.js';
-import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos } from './sessao.js';
+import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, veEscalaDoLouvor } from './sessao.js';
 import { sincronizarPush } from './util/push.js';
 import { limparRetornoDoGoogle } from './util/google.js';
 import { telaErro } from './telas/erro.js';
@@ -71,7 +71,7 @@ let contaPronta = null;  // conta ativa e sem senha temporária: pode navegar pe
 // para os outros cai na escala
 const ROTAS_DA_CONTA = {
     '#/inicio': telaInicio,
-    '#/escala': telaEscala,
+    '#/escala': (conta) => (veEscalaDoLouvor(conta) ? telaEscala(conta) : telaRepertorios(conta)),
     '#/repertorios': telaRepertorios,
     '#/equipe': telaEquipe,
     '#/montar': (conta) => (eLiderDeLouvor(conta) ? telaMontar(conta) : telaEscala(conta)),
@@ -97,7 +97,8 @@ const linkCompartilhado = (hash) => LINK_DE_CULTO.test(hash) || LINK_DO_MURAL.te
 const PAGINA_DE_MINISTERIO = /^#\/ministerio\/([\w-]+)$/;
 function rotaAberta(conta) {
     const h = location.hash;
-    if (LINK_DE_CULTO.test(h)) return '#/escala';
+    if (LINK_DE_CULTO.test(h)) return veEscalaDoLouvor(conta) ? '#/escala' : '#/repertorios';
+    if (h === '#/escala' && !veEscalaDoLouvor(conta)) return '#/repertorios';
     if (LINK_DO_MURAL.test(h)) return '#/inicio';
     if (PAGINA_DE_MINISTERIO.test(h)) return h;
     if (h === '#/montar' && !eLiderDeLouvor(conta)) return '#/escala';

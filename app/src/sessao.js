@@ -47,6 +47,9 @@ export const serveNoLouvor = (conta) =>
     !!conta?.pessoa?.membro_ministerio?.some((m) => m.ativo && (m.ministerio?.nome ?? 'Louvor') === 'Louvor');
 // Pastor é título (D71), não permissão: recebe oração e publica no mural
 export const ePastor = (conta) => conta?.pessoa?.titulo === 'pastor' || conta?.pessoa?.titulo === 'pastora';
+// Escala do Louvor (D90): quem serve no Louvor, o pastor e o admin. Os
+// outros membros veem só os repertórios e quem serve (a escala é do time).
+export const veEscalaDoLouvor = (conta) => serveNoLouvor(conta) || ePastor(conta) || !!conta?.e_administrador;
 
 // Permissões no app (D45, D71): tesouraria, ve_financeiro, comunicacao.
 // A tela só esconde o que não é da pessoa; quem barra de verdade é o banco.

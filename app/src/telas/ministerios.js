@@ -6,7 +6,7 @@ import { h, icone, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { cabecalhoApp, contadorDePedidos, avatar, campo, caixaDeAviso } from './moldura.js';
 import { linhaLista } from './voce.js';
-import { veFinanceiro, cuidaDosEventos, eLiderDeLouvor, nomeCurto } from '../sessao.js';
+import { veFinanceiro, cuidaDosEventos, eLiderDeLouvor, nomeCurto, veEscalaDoLouvor } from '../sessao.js';
 import { abrirFolha, avisar, confirmar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { nomeDoTitulo } from '../util/titulos.js';
@@ -34,11 +34,12 @@ export function telaMinisterios(conta) {
             h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Ministérios'),
             h('h2', { class: 'rotulo-secao' }, 'Ministérios'),
             // Capa do Louvor: a casa inteira é o link
-            h('a', { class: 'capa-ministerio capa-louvor', href: '#/escala' },
+            h('a', { class: 'capa-ministerio capa-louvor', href: veEscalaDoLouvor(conta) ? '#/escala' : '#/repertorios' },
                 h('span', { class: 'capa-marca', 'aria-hidden': 'true' }, icone('musica')),
                 h('span', { class: 'capa-sobre' }, 'Ministério de'),
                 h('span', { class: 'capa-nome' }, 'Louvor'),
-                h('span', { class: 'capa-texto' }, eLiderDeLouvor(conta) ? 'Escala, montar, repertórios e equipe' : 'Escala, repertórios e equipe'),
+                h('span', { class: 'capa-texto' }, eLiderDeLouvor(conta) ? 'Escala, montar, repertórios e equipe'
+                    : veEscalaDoLouvor(conta) ? 'Escala, repertórios e equipe' : 'Repertórios e quem serve'),
                 h('span', { class: 'capa-acao' }, 'Entrar', icone('seta', 'icone icone-p'))),
             outros,
             linhas.length ? h('h2', { class: 'rotulo-secao' }, 'Administração') : null,
@@ -119,7 +120,7 @@ export function telaMinisterio(conta, id) {
                 h('a', { class: 'botao-secundario', href: '#/ministerios' }, 'Voltar')));
             return;
         }
-        if (m.nome === 'Louvor') { location.hash = '#/escala'; return; }
+        if (m.nome === 'Louvor') { location.hash = veEscalaDoLouvor(conta) ? '#/escala' : '#/repertorios'; return; }
         titulo.textContent = m.nome;
         const vinculos = m.membro_ministerio.filter((v) => v.ativo && v.pessoa?.ativa);
         const lideres = vinculos.filter((v) => v.e_lider).map((v) => v.pessoa);
