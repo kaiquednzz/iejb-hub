@@ -68,15 +68,19 @@ export async function buscarCultosDoCaderno() {
 export function cadernoFechado() {
     return h('a', { class: 'caderno-fechado', href: '#/caderno', 'aria-label': 'Abrir o Caderno do Louvor' },
         h('span', { class: 'fechado-livro', 'aria-hidden': 'true' },
+            h('span', { class: 'caderno-fita' }),
             h('span', { class: 'fechado-folhas' }),
             h('span', { class: 'fechado-capa' }, capaDesenhada(new Date().getFullYear()))));
 }
 
 function capaDesenhada(ano) {
     return [
+        h('span', { class: 'capa-costura' }),
         h('span', { class: 'capa-etiqueta' },
             h('span', { class: 'capa-nome' }, 'Caderno', h('br'), 'do Louvor'),
             h('span', { class: 'capa-ano' }, ano)),
+        // A chama da IEJB em baixo-relevo
+        h('img', { class: 'capa-marca', src: '/simbolo-fogo-iejb.png', alt: '', width: 77, height: 152, decoding: 'async' }),
         h('span', { class: 'capa-elastico' }),
     ];
 }
@@ -148,7 +152,11 @@ export function telaCaderno() {
 
     const miolo = h('div', { class: 'caderno-miolo', role: 'region', 'aria-label': 'Páginas do caderno', 'aria-busy': 'true' });
     const capa = h('div', { class: 'caderno-capa', 'aria-hidden': 'true' }, capaDesenhada(new Date().getFullYear()));
-    const livro = h('div', { class: 'caderno-livro' }, miolo, capa);
+    // Fita marcadora: fica no último culto (tocar leva até ele)
+    const fita = h('button', { type: 'button', class: 'caderno-fita', 'aria-label': 'Ir para o último culto', hidden: true });
+    // Abas das divisórias, saindo da borda do caderno: uma por mês
+    const abas = h('nav', { class: 'caderno-abas', 'aria-label': 'Meses' });
+    const livro = h('div', { class: 'caderno-livro' }, fita, miolo, abas, capa);
     const contador = h('p', { class: 'caderno-contador', 'aria-live': 'polite' }, ' ');
     const anterior = h('button', { type: 'button', class: 'caderno-virar', 'aria-label': 'Página anterior', disabled: true }, icone('seta', 'icone'));
     const proxima = h('button', { type: 'button', class: 'caderno-virar caderno-virar-proxima', 'aria-label': 'Próxima página', disabled: true }, icone('seta', 'icone'));
@@ -172,6 +180,7 @@ export function telaCaderno() {
     let camada = 0;
     let ano = null;
     let todos = [];
+    let mesesAtuais = [];
 
     // Capa: abre girando na lombada. Com "reduzir movimento", nem aparece.
     if (reduzir) capa.remove();
@@ -239,6 +248,7 @@ export function telaCaderno() {
             meses.at(-1).cultos.push(c);
         }
 
+        meses.forEach((m, i) => { m.cor = i % 4; });
         paginas = [{ el: null, rotulo: 'Sumário' }];
         for (const mes of meses) {
             mes.pagina = paginas.push({ el: null, rotulo: `Divisória de ${mes.nome}` }) - 1;
@@ -254,9 +264,28 @@ export function telaCaderno() {
             const numero = p.el.querySelector('.papel-numero');
             if (numero) numero.textContent = i + 1;
         });
+        // Abas (no máximo 12, uma por mês) e a fita no último culto
+        abas.replaceChildren(...meses.map((m, i) => {
+            const b = h('button', { type: 'button', class: `caderno-aba aba-cor-${i % 4}`, 'aria-label': m.nome, style: { '--n': i, '--total': meses.length } },
+                h('span', { 'aria-hidden': 'true' }, m.nome.slice(0, 3)));
+            b.addEventListener('click', () => irPara(m.pagina));
+            m.aba = b;
+            return b;
+        }));
+        mesesAtuais = meses;
+        const ultimo = doAno.at(-1);
+        fita.hidden = !ultimo;
+        fita.onclick = () => { if (ultimo) { balancarFita(); irPara(ultimo.pagina); } };
         atual = destino = 0;
         mostrarNaMesa(paginas[0].el);
         atualizarControles(true);
+    }
+
+    function balancarFita() {
+        if (reduzir) return;
+        fita.classList.remove('balancando');
+        void fita.offsetWidth;
+        fita.classList.add('balancando');
     }
 
     function mostrarNaMesa(el) {
@@ -275,6 +304,10 @@ export function telaCaderno() {
         anterior.disabled = destino <= 0;
         proxima.disabled = destino >= paginas.length - 1;
         if (anunciar && paginas.length) contador.textContent = `Página ${destino + 1} de ${paginas.length}`;
+        // A aba do mês em que a página está fica puxada para fora
+        let mes = null;
+        for (const m of mesesAtuais) if (m.pagina <= destino) mes = m;
+        for (const m of mesesAtuais) m.aba?.classList.toggle('aba-atual', m === mes);
     }
 
     // --- Virar ------------------------------------------------------------------
@@ -409,6 +442,14 @@ export function telaCaderno() {
         miolo.addEventListener('pointercancel', soltar);
         // Arrastar não pode virar toque num botão da página
         miolo.addEventListener('click', (e) => { if (andou) { e.preventDefault(); e.stopPropagation(); andou = false; } }, true);
+        // Tocar na beirada da folha vira, como num livro (fora dos botões)
+        miolo.addEventListener('click', (e) => {
+            if (e.defaultPrevented || e.target.closest('button, a, input')) return;
+            const caixa = miolo.getBoundingClientRect();
+            const x = (e.clientX - caixa.left) / caixa.width;
+            if (x > 0.78) irPara(destino + 1);
+            else if (x < 0.16) irPara(destino - 1);
+        });
     }
 
     // --- Procurar ---------------------------------------------------------------
@@ -476,7 +517,7 @@ export function telaCaderno() {
     function paginaDoSumario(meses, anos, doAno) {
         const musicas = new Set(doAno.flatMap((c) => c.repertorio_item.map((i) => i.musica.id)));
         const ultimo = doAno.at(-1);
-        const irUltimo = ultimo && h('button', { type: 'button', class: 'papel-botao' }, 'Ir para o último culto', icone('seta', 'icone icone-p'));
+        const irUltimo = ultimo && h('button', { type: 'button', class: 'papel-link papel-manuscrito' }, 'ir para o último culto →');
         irUltimo?.addEventListener('click', () => irPara(ultimo.pagina));
         const anosEl = anos.length > 1 && h('div', { class: 'papel-anos', role: 'group', 'aria-label': 'Ano do caderno' },
             anos.map((a) => {
@@ -503,8 +544,8 @@ export function telaCaderno() {
 
     function paginaDoMes(mes) {
         const musicas = new Set(mes.cultos.flatMap((c) => c.repertorio_item.map((i) => i.musica.id)));
-        return folha('pag-mes',
-            h('div', { class: 'mes-aba', 'aria-hidden': 'true' }, mes.nome.slice(0, 3).toUpperCase()),
+        return folha(`pag-mes aba-cor-${mes.cor}`,
+            h('span', { class: 'mes-durex', 'aria-hidden': 'true' }),
             h('p', { class: 'papel-rotulo' }, ano),
             h('h2', { class: 'mes-nome' }, mes.nome),
             h('p', { class: 'papel-texto' }, `${mes.cultos.length} ${mes.cultos.length === 1 ? 'culto' : 'cultos'} · ${musicas.size} ${musicas.size === 1 ? 'música' : 'músicas'}`),

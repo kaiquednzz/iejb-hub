@@ -48,6 +48,17 @@ A primeira versão (D91) deslizava a página com rolagem nativa; o Kaique achou 
 - **Reduzir movimento:** a página só troca.
 - Só transform e opacity mudam a cada quadro (JS em requestAnimationFrame só durante a virada).
 
+## Detalhes de caderno de verdade (D92, segunda rodada)
+
+- **Capa:** textura de couro (ruído SVG fixo), costura tracejada, chama da IEJB em baixo-relevo, elástico com volume.
+- **Fita marcadora** saindo de baixo do caderno: marca o último culto; tocar leva até ele (a fita balança).
+- **Abas das divisórias** saindo da borda direita, uma cor por mês (rodízio de 4); a aba do mês atual fica puxada para fora; tocar vai para a divisória.
+- **Divisórias** em papel na cor da aba, com um pedaço de durex segurando o nome do mês.
+- **Papel** com textura; **orelha** no canto de baixo (onde se pega para virar); data escrita levemente torta.
+- **Folha que passa da lombada some** (o miolo recorta): no celular só cabe uma página, e a folha em pé na lombada parecia defeito.
+- O caderno aberto tem a **mesma proporção** do fechado: abre sem esticar.
+- **Navegação:** além de arrastar, tocar na beirada direita ou esquerda da folha vira (como em livro); botões ‹ › mais discretos; "Página 3 de 13" à mão.
+
 ## Navegação e acessibilidade
 
 - Botões grandes ‹ › embaixo e "23 de 41" no meio, pra quem não sabe que pode arrastar. No computador, setas do teclado.

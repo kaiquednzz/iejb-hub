@@ -20,6 +20,15 @@
     --capa-letra: #FBEDE6;
     --mesa: var(--creme-100);
     --linha: 30px;                         /* a pauta: tudo anda de 30 em 30 */
+    /* Texturas: ruído fixo em SVG (desenhado uma vez, não anima) */
+    --textura-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .25 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --textura-couro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    /* Cores das abas das divisórias (uma por mês, em rodízio) */
+    --aba-0: #C79A2E;
+    --aba-1: #4F7CAC;
+    --aba-2: #6E9A72;
+    --aba-3: #C0695B;
+    --fita: #C79A2E;
     --pauta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='30'%3E%3Crect y='29' width='8' height='1' fill='%235A78A8' fill-opacity='.2'/%3E%3C/svg%3E");
     --margem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='8'%3E%3Crect width='1.5' height='8' fill='%23BF262B' fill-opacity='.42'/%3E%3C/svg%3E");
 }
@@ -35,6 +44,11 @@ html[data-tema="escuro"] .caderno-fechado {
     --carimbo-2: #7FC4AE;
     --capa-escura: #3A0B09;
     --mesa: #0C0A0A;
+    --aba-0: #9C7A2A;
+    --aba-1: #3D6188;
+    --aba-2: #557A58;
+    --aba-3: #9A5246;
+    --fita: #B08A2C;
     --pauta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='30'%3E%3Crect y='29' width='8' height='1' fill='%23FFFFFF' fill-opacity='.07'/%3E%3C/svg%3E");
     --margem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='8'%3E%3Crect width='1.5' height='8' fill='%23F0574C' fill-opacity='.35'/%3E%3C/svg%3E");
 }
@@ -48,7 +62,7 @@ html[data-tema="escuro"] .caderno-fechado {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--capa);
+    background: var(--textura-couro), var(--capa);
     color: var(--capa-letra);
     border-radius: inherit;
     overflow: hidden;
@@ -69,6 +83,24 @@ html[data-tema="escuro"] .caderno-fechado {
 }
 .capa-nome { font: italic 700 30px/1.08 var(--fonte-titulo); }
 .capa-ano { font: 600 30px/1 'Caveat', var(--fonte-titulo); color: var(--tinta-caneta); }
+/* Costura em volta da capa e a chama da IEJB em baixo-relevo */
+.capa-costura {
+    position: absolute;
+    inset: 10px 12px 10px 24px;
+    border: 1.5px dashed rgb(255 235 225 / 0.28);
+    border-radius: 9px;
+    pointer-events: none;
+}
+.capa-marca {
+    position: absolute;
+    bottom: 9%;
+    left: 50%;
+    width: auto;
+    height: 9%;
+    translate: -50% 0;
+    opacity: 0.16;
+    filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.5));
+}
 /* Elástico que segura o caderno fechado */
 .capa-elastico {
     position: absolute;
@@ -76,15 +108,44 @@ html[data-tema="escuro"] .caderno-fechado {
     bottom: 0;
     right: 12%;
     width: 10px;
-    background: rgb(0 0 0 / 0.3);
+    background: rgb(0 0 0 / 0.32);
+    box-shadow: inset 2px 0 0 rgb(255 255 255 / 0.1), 2px 0 3px rgb(0 0 0 / 0.25);
+}
+
+/* Fita marcadora: sai de baixo do caderno, com a ponta em V */
+.caderno-fita {
+    position: absolute;
+    bottom: -30px;
+    left: 64%;
+    z-index: 0;
+    width: 14px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: var(--fita);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+    box-shadow: inset -3px 0 0 rgb(0 0 0 / 0.12);
+    transform-origin: top center;
+    rotate: 3deg;
+}
+button.caderno-fita { cursor: pointer; }
+/* Alvo maior que a fita (dedo de quem não enxerga bem) */
+button.caderno-fita::after { content: ''; position: absolute; inset: -6px -16px -10px; }
+.caderno-fita.balancando { animation: fita-balanca 0.9s cubic-bezier(0.3, 0, 0.2, 1); }
+@keyframes fita-balanca {
+    0% { rotate: 3deg; }
+    25% { rotate: -9deg; }
+    50% { rotate: 6deg; }
+    75% { rotate: -2deg; }
+    100% { rotate: 3deg; }
 }
 
 /* --- O caderno fechado, nos Repertórios ----------------------------------- */
 
 .caderno-fechado {
     display: block;
-    width: min(100%, 380px);
-    margin: 8px auto 28px;
+    width: min(100% - 18px, 360px);
+    margin: 8px auto 52px;
     -webkit-tap-highlight-color: transparent;
     perspective: 1400px;
     perspective-origin: 0% 50%;
@@ -114,7 +175,7 @@ html[data-tema="escuro"] .caderno-fechado {
     position: absolute;
     inset: 5px 9px 5px 14px;
     border-radius: 3px 10px 10px 3px;
-    background: var(--papel) var(--pauta);
+    background: var(--textura-papel), var(--pauta), var(--papel);
     box-shadow: 1.5px 0 0 var(--papel-pilha), 3px 0 0 var(--papel), 4.5px 0 0 var(--papel-pilha), 6px 0 0 var(--papel);
 }
 .fechado-capa {
@@ -179,15 +240,17 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 16px;
+    gap: 10px;
     padding: 6px 16px 14px;
 }
 .caderno-livro {
     position: relative;
-    flex: 0 1 auto;
-    height: min(100%, 700px);
+    flex: none;
+    /* A mesma proporção do caderno fechado (abre sem esticar), cabendo na
+       altura da tela; sobra espaço à direita para as abas e embaixo para a fita */
+    width: min(100% - 20px, 470px, (100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 210px) * 4 / 6.3);
     aspect-ratio: 4 / 6.3;
-    max-width: min(100%, 470px);
+    margin: 0 20px 22px 0;
     padding: 5px 9px 5px 14px;
     border-radius: 6px 16px 16px 6px;
     background: var(--capa);
@@ -214,6 +277,8 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     box-shadow: 1.5px 0 0 var(--papel-pilha), 3px 0 0 var(--papel), 4.5px 0 0 var(--papel-pilha), 6px 0 0 var(--papel);
     /* O dedo de lado vira a folha; de pé, rola a página */
     touch-action: pan-y;
+    /* A folha que passa da lombada some (no celular só cabe uma página) */
+    overflow: hidden;
     perspective: 2600px;
     perspective-origin: 50% 50%;
     user-select: none;
@@ -259,6 +324,45 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     to   { transform: rotateY(0deg); }
 }
 
+/* --- Abas das divisórias, saindo da borda ----------------------------------- */
+
+.caderno-abas {
+    position: absolute;
+    top: 8%;
+    bottom: 14%;
+    right: -19px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 22px;
+    z-index: 0;
+}
+.caderno-aba {
+    flex: 0 1 46px;
+    min-height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 7px 7px 0;
+    background: var(--cor-aba);
+    color: rgb(255 255 255 / 0.92);
+    font: 700 9px/1 var(--fonte-texto);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+    box-shadow: inset 3px 0 0 rgb(0 0 0 / 0.12);
+    translate: -5px 0;
+    transition: translate 0.4s var(--mola);
+}
+/* Alvo de toque maior que a aba */
+.caderno-aba { position: relative; }
+.caderno-aba::after { content: ''; position: absolute; inset: -2px -14px -2px -4px; }
+.caderno-aba.aba-atual { translate: 0 0; }
+.caderno-aba span { display: block; overflow: hidden; max-height: 100%; }
+.aba-cor-0 { --cor-aba: var(--aba-0); }
+.aba-cor-1 { --cor-aba: var(--aba-1); }
+.aba-cor-2 { --cor-aba: var(--aba-2); }
+.aba-cor-3 { --cor-aba: var(--aba-3); }
+
 /* --- A página na mesa ----------------------------------------------------- */
 
 .pag {
@@ -269,10 +373,37 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     position: absolute;
     inset: 0;
     border-radius: 3px 10px 10px 3px;
-    background: var(--papel);
+    background: var(--textura-papel), var(--papel);
     overflow: hidden;
 }
-.pag-mes .pag-papel { background: var(--papel-divisoria); }
+/* Divisória: papel encorpado na cor da aba do mês */
+.pag-mes .pag-papel { background: var(--textura-papel), color-mix(in srgb, var(--cor-aba) 20%, var(--papel)); }
+/* Orelha: a ponta de baixo da folha dobrada (onde o dedo pega pra virar) */
+.pag-papel::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 26px;
+    height: 26px;
+    background: color-mix(in srgb, var(--papel) 82%, #000);
+    clip-path: polygon(0 0, 0 100%, 100% 0);
+    box-shadow: -2px -2px 4px rgb(0 0 0 / 0.15);
+    border-radius: 0 0 0 3px;
+    z-index: 2;
+}
+.pag-papel::before {
+    /* o "buraco" que a orelha deixou: a cor da folha de baixo */
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 26px;
+    height: 26px;
+    background: var(--papel-pilha);
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    z-index: 1;
+}
 .papel-rolagem {
     height: 100%;
     overflow-x: hidden;
@@ -297,7 +428,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 .pag-mes .papel-conteudo { padding-left: 28px; padding-right: 28px; }
 .papel-numero {
     position: absolute;
-    right: 16px;
+    right: 38px;
     bottom: 8px;
     z-index: 1;
     font: 600 18px/1 'Caveat', var(--fonte-titulo);
@@ -333,8 +464,8 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 .tira-frente { background: var(--papel); }
 .tira-verso {
     transform: rotateY(180deg);
-    background: var(--papel) var(--pauta);
-    background-position: 0 8px;
+    background: var(--textura-papel), var(--pauta), var(--papel);
+    background-position: 0 0, 0 8px, 0 0;
 }
 .tira-primeira > .tira-face { border-radius: 3px 0 0 3px; }
 .tira-ultima > .tira-face { border-radius: 0 10px 10px 0; }
@@ -478,18 +609,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 .sumario-qtd { font: 600 22px/1 'Caveat', var(--fonte-titulo); color: var(--tinta-caneta); }
 
 /* Divisória do mês: papel mais encorpado, aba na borda */
-.mes-aba {
-    position: absolute;
-    top: 60px;
-    right: 0;
-    padding: 12px 6px;
-    border-radius: 6px 0 0 6px;
-    background: var(--capa);
-    color: var(--capa-letra);
-    font: 700 11px/1 var(--fonte-texto);
-    letter-spacing: 0.16em;
-    writing-mode: vertical-rl;
-}
+
 .pag-mes .papel-conteudo { padding-top: calc(var(--linha) * 2); }
 .pag-mes .papel-rotulo { margin: 0; }
 .mes-nome { margin: 0 0 6px; font: italic 700 48px/60px var(--fonte-titulo); color: var(--cor-marca); }
@@ -513,11 +633,38 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 .indice-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .indice-pagina { font: 400 13px/1 var(--fonte-texto); color: var(--papel-tinta-2); }
 
+/* Durex segurando o nome do mês */
+.mes-durex {
+    position: absolute;
+    top: 46px;
+    left: 34%;
+    width: 112px;
+    height: 26px;
+    background: color-mix(in srgb, var(--cor-aba) 45%, rgb(255 255 255 / 0.4));
+    opacity: 0.75;
+    rotate: -5deg;
+    clip-path: polygon(3% 0, 97% 4%, 100% 30%, 97% 55%, 100% 82%, 96% 100%, 4% 96%, 0 70%, 3% 45%, 0 18%);
+}
+.folha-virando .mes-durex { opacity: 0.75; }
+.mes-nome { position: relative; }
+.papel-link {
+    display: inline-block;
+    margin-top: var(--linha);
+    padding: 6px 2px;
+    border: 0;
+    background: none;
+    font-size: 24px;
+    line-height: 1.2;
+    text-decoration: underline wavy rgb(var(--marca-rgb) / 0.5) 1.5px;
+    text-underline-offset: 6px;
+    cursor: pointer;
+}
+
 /* Página do culto */
 .culto-cabeca { position: relative; }
 .culto-cabeca:has(.carimbos) :is(.culto-semana, .culto-data) { padding-right: 84px; }
 .culto-semana { margin: 0; font-size: 24px; line-height: var(--linha); }
-.culto-data { margin: 0; font-size: 42px; line-height: 45px; letter-spacing: -0.01em; }
+.culto-data { margin: 0; font-size: 42px; line-height: 45px; letter-spacing: -0.01em; rotate: -1.5deg; transform-origin: left; }
 .culto-sub { margin: 0; padding-top: 15px; font: 400 14px/var(--linha) var(--fonte-texto); color: var(--papel-tinta-2); }
 .carimbos {
     position: absolute;
@@ -603,13 +750,12 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 .caderno-virar {
     display: grid;
     place-items: center;
-    width: 54px;
-    height: 54px;
+    width: 52px;
+    height: 52px;
     border: 0;
     border-radius: 50%;
-    background: var(--cor-superficie);
+    background: rgb(var(--tinta-rgb) / 0.06);
     color: var(--cor-texto);
-    box-shadow: var(--elev-1);
     transition: scale 0.35s var(--mola), opacity 0.2s;
 }
 .caderno-virar .icone { rotate: 180deg; }
@@ -617,9 +763,9 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 .caderno-virar:active:not(:disabled) { scale: 0.9; transition-duration: 0.12s; }
 .caderno-virar:disabled { opacity: 0.35; }
 .caderno-contador {
-    min-width: 140px;
+    min-width: 120px;
     margin: 0;
-    font: 600 15px/1 var(--fonte-texto);
+    font: 600 22px/1 'Caveat', var(--fonte-titulo);
     color: var(--cor-texto-2);
     text-align: center;
     font-variant-numeric: tabular-nums;

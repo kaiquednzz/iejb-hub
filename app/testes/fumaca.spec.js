@@ -532,9 +532,14 @@ test('o caderno abre pela capinha, folheia e fecha (D91)', async ({ page, simula
     await expect(page.getByRole('heading', { name: 'Sumário' })).toBeVisible();
     await expect(page.locator('.caderno-contador')).toHaveText('Página 1 de 4');
     // Sumário › divisória de novembro › 1º culto › 2º culto
-    await page.getByRole('button', { name: 'Ir para o último culto' }).click();
+    await page.getByRole('button', { name: 'Ir para o último culto', exact: true }).click();   // a fita marcadora
     await expect(page.locator('.caderno-contador')).toHaveText('Página 4 de 4');
     await page.getByRole('button', { name: 'Página anterior' }).click();
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 4');
+    // As abas dos meses na borda levam à divisória
+    await page.getByRole('button', { name: 'Novembro', exact: true }).click();
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 2 de 4');
+    await page.getByRole('button', { name: 'Próxima página' }).click();
     await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 4');
     const culto = page.locator('.pag-culto').first();
     await expect(culto).toContainText('1 de novembro');
