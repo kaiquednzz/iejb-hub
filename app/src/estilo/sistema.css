@@ -1779,3 +1779,35 @@ html[data-tema="escuro"] .segmentos::before { background: #342D2B; box-shadow: n
 .aparencia-rotulo { font-weight: 600; color: var(--cor-texto); margin-bottom: 10px; }
 .texto-opcao { display: grid; justify-items: center; gap: 2px; padding-block: 10px; }
 .texto-aa { font-family: var(--fonte-titulo); font-weight: 700; line-height: 1; }
+
+/* --- Faixa de conexão (D88) ---------------------------------------------------- */
+.faixa-conexao {
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 62px); z-index: 1200;
+    display: flex; align-items: center; gap: 8px;
+    max-width: calc(100vw - 32px); padding: 8px 14px;
+    border-radius: var(--raio-capsula);
+    background: #2C2726; color: #F4EEE8;
+    font-size: 14px; font-weight: 600;
+    box-shadow: var(--elev-2);
+    transform: translate(-50%, -12px); opacity: 0;
+    transition: transform 0.45s var(--mola), opacity 0.25s ease;
+    pointer-events: none;
+}
+.faixa-conexao.visivel { transform: translate(-50%, 0); opacity: 1; }
+.faixa-conexao.offline .icone { color: #F2C66D; }
+.faixa-conexao.online .icone { color: #5FD08B; }
+
+/* --- O que há de novo (D88) ---------------------------------------------------- */
+.novidades { display: grid; gap: 20px; }
+.novidades-lista { display: grid; gap: 16px; list-style: none; margin: 0; padding: 0; }
+.novidade { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start;
+    animation: subir 0.4s calc(0.15s + var(--i, 0) * 0.08s) var(--ease-out) backwards; }
+.novidade-icone { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+    background: var(--cor-marca-sutil); color: var(--cor-marca); }
+.novidade strong { display: block; font-size: 17px; color: var(--cor-texto); }
+.novidade-texto { display: block; margin-top: 2px; font-size: 15px; color: var(--cor-texto-2); }
+
+/* --- Voltar arrastando (D88) --------------------------------------------------- */
+.tela.arrastando-voltar { transition: none; box-shadow: -12px 0 32px rgba(0, 0, 0, 0.12); }
+.tela.voltando-lugar { transition: transform 0.45s var(--mola); }
+.tela.saindo-voltar { transition: transform 0.22s var(--ease-ios); }

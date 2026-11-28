@@ -55,6 +55,8 @@ import { precisaInstalar, registrarServiceWorker } from './pwa.js';
 import { apagarCopiasLocais } from './offline.js';
 import { ligarToques } from './util/toques.js';
 import { ligarDetalhes } from './util/detalhes.js';
+import { vigiarConexao } from './util/conexao.js';
+import { ligarVoltarArrastando } from './util/voltar-arrastando.js';
 
 ligarToques();
 ligarDetalhes();
@@ -208,7 +210,10 @@ function mostrar(tela) {
         tela.querySelector('h1')?.focus({ preventScroll: true });
         window.scrollTo(0, 0);
     };
-    const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Depois do gesto de voltar (D88) a tela já saiu deslizando: sem transição
+    const depoisDoGesto = Boolean(document.documentElement.dataset.semTransicao);
+    delete document.documentElement.dataset.semTransicao;
+    const semMovimento = depoisDoGesto || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const para = location.hash;
     document.documentElement.dataset.troca = tipoDeTroca(rotaAnterior, para);
     rotaAnterior = para;
@@ -246,3 +251,6 @@ registrarServiceWorker();
 // Puxar para atualizar (só no app instalado: no Safari a página já faz isso)
 ligarPuxarParaAtualizar(() => { if (contaPronta) mostrar(telaDaConta(contaPronta)); });
 decidirTela();
+
+vigiarConexao();
+ligarVoltarArrastando();

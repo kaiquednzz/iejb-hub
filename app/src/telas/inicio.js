@@ -26,6 +26,7 @@ import { blocoAniversarios } from './aniversarios.js';
 import { pedidosSemResposta } from './oracao.js';
 import { mostrarBoasVindasSePrimeiraVez } from './tour.js';
 import { blocoPrimeirosPassos } from './primeiros-passos.js';
+import { mostrarNovidadesSeHouver } from '../util/novidades.js';
 import { filaDoYoutube } from '../util/musica.js';
 import { chama, marcarEscalado } from '../util/chama.js';
 import { botaoWhatsRepertorio } from '../util/compartilhar.js';
@@ -75,7 +76,8 @@ export function telaInicio(conta) {
     carregarCompromisso(conta, destaque).then(avisarEventoDoCartao, () => avisarEventoDoCartao(null));
     if (conta.e_administrador) carregarPedidos(avisosAdmin);
     carregarOracao(conta, avisosAdmin);
-    mostrarBoasVindasSePrimeiraVez(conta);
+    // Conta nova vê o tour; quem já usa vê as novidades da versão (D88)
+    if (!mostrarBoasVindasSePrimeiraVez(conta)) mostrarNovidadesSeHouver();
     return tela;
 }
 

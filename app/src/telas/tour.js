@@ -32,11 +32,14 @@ function aoTerminarSaida(el, fim, ms = 400) {
 
 export function mostrarBoasVindasSePrimeiraVez(conta) {
     try {
-        if (localStorage.getItem(chaveVisto(conta))) return;
+        if (localStorage.getItem(chaveVisto(conta))) return false;
         localStorage.setItem(chaveVisto(conta), new Date().toISOString());
-    } catch { return; } // sem armazenamento (modo privado): não insiste
+    } catch { return false; } // sem armazenamento (modo privado): não insiste
     // Espera o Início assentar (as abas entram com animação)
     setTimeout(() => boasVindas(conta), reduzir() ? 0 : 700);
+    // Conta nova: as novidades da versão não fazem sentido (o tour mostra tudo)
+    try { localStorage.setItem('iejb-novidades-vistas', '9999'); } catch { /* ok */ }
+    return true;
 }
 
 function boasVindas(conta) {

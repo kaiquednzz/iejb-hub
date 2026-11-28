@@ -108,6 +108,7 @@ export const test = base.extend({
                     localStorage.setItem('iejb-agenda-assinada', '1');
                     sessionStorage.setItem('iejb-abriu', '1');
                     if (!tour) localStorage.setItem(`iejb-tour-v2-visto-${contaId}`, 'x');
+                    if (!localStorage.getItem('iejb-novidades-vistas')) localStorage.setItem('iejb-novidades-vistas', '9999'); // a folha atrapalharia os testes
                 }, [`sb-${PROJETO}-auth-token`, JSON.stringify(sessao(conta.id)), conta.id, primeiraVez]);
                 await page.goto(`/${hash}`);
             },

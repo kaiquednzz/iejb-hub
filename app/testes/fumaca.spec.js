@@ -468,3 +468,25 @@ test('Tamanho do texto: escolher Muito grande aumenta o app e fica salvo', async
     await page.getByRole('button', { name: /Normal/ }).click();
     await expect(page.locator('html')).not.toHaveAttribute('data-texto', /.+/);
 });
+
+// --- Novidades e conexão (D88) ---------------------------------------------------
+test('quem já usa vê as novidades da versão uma vez', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta());
+    await page.evaluate(() => localStorage.setItem('iejb-novidades-vistas', '2026-01-01'));
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'O que há de novo' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await page.reload();
+    await expect(page.locator('.inicio-ola')).toBeVisible();
+    await page.waitForTimeout(1200);
+    await expect(page.getByRole('heading', { name: 'O que há de novo' })).toHaveCount(0);
+});
+
+test('sem internet aparece a faixa, e some quando volta', async ({ page, simular, context }) => {
+    await simular.abrir('#/inicio', umaConta());
+    await context.setOffline(true);
+    await expect(page.locator('.faixa-conexao.visivel')).toContainText('Sem internet');
+    await context.setOffline(false);
+    await expect(page.locator('.faixa-conexao')).toContainText('Conectado de novo');
+    await expect(page.locator('.faixa-conexao.visivel')).toHaveCount(0, { timeout: 5000 });
+});
