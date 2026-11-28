@@ -418,15 +418,17 @@ test('Montar: o mês é um calendário com o grupo de cada semana', async ({ pag
     await expect(page.locator('.cal-dia[data-estado="vazio"]')).toHaveCount(2);
     // O dia vazio já pede o grupo; escolher escala só aquele culto
     await page.getByRole('button', { name: /domingo 13/i }).click();
-    await expect(page.locator('.painel-dia')).toContainText('Ninguém escalado');
-    await page.locator('.painel-dia').getByRole('button', { name: /G3/ }).click();
+    await expect(page.locator('.folha-curta')).toContainText('Culto da Família');
+    await expect(page.locator('.folha-curta [aria-pressed="true"]')).toHaveCount(0); // ninguém escalado
+    await page.locator('.folha-curta').getByRole('button', { name: /G3/ }).click();
+    await expect(page.locator('.folha-curta')).toHaveCount(0); // escolheu, a folha fecha
     await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'definir_grupos_do_culto').map((c) => c.args.p_culto)).toEqual(['c3']);
 });
 
 test('Montar: o grupo da semana escala domingo e terça de uma vez', async ({ page, simular }) => {
     await simular.abrir('#/montar', umaConta({ louvor: true, lider: true }), DADOS_MONTAR);
     await page.locator('.cal-semana').nth(1).locator('.cal-grupo').click();
-    await expect(page.locator('.painel-grupo')).toContainText('O grupo entra no');
-    await page.locator('.painel-grupo').getByRole('button', { name: /G2/ }).click();
+    await expect(page.locator('.folha-curta')).toContainText('Vale para domingo e terça');
+    await page.locator('.folha-curta').getByRole('button', { name: /G2/ }).click();
     await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'definir_grupos_do_culto').map((c) => c.args.p_culto).sort()).toEqual(['c3', 'c4']);
 });

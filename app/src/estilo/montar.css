@@ -598,8 +598,8 @@
    8 colunas: o grupo da semana + os 7 dias. A cor do dia é o estado do culto
    e sempre vem com um sinal (✓ • !), para quem não diferencia as cores. */
 .cal { display: grid; gap: 4px; }
-.montar-area[data-direcao="frente"] .cal { animation: mesEntraDireita 0.45s var(--ease-out); }
-.montar-area[data-direcao="tras"] .cal { animation: mesEntraEsquerda 0.45s var(--ease-out); }
+.montar-area[data-direcao="frente"] .cal-entrando { animation: mesEntraDireita 0.45s var(--ease-out); }
+.montar-area[data-direcao="tras"] .cal-entrando { animation: mesEntraEsquerda 0.45s var(--ease-out); }
 .cal-linha {
     display: grid;
     grid-template-columns: 52px repeat(7, minmax(0, 1fr));
@@ -608,7 +608,7 @@
 }
 .cal-cabeca { font-size: 12px; font-weight: 700; color: var(--cor-texto-3); text-align: center; padding-bottom: 2px; }
 .cal-grupo-rotulo { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; text-align: left; }
-.cal-semana { animation: subir 0.5s calc(0.05s + var(--i, 0) * 0.05s) var(--ease-out) backwards; }
+.cal-entrando .cal-semana { animation: subir 0.5s calc(0.05s + var(--i, 0) * 0.05s) var(--ease-out) backwards; }
 
 .cal-dia {
     position: relative;
@@ -648,7 +648,7 @@ button.cal-dia:active { transform: scale(0.88); transition-duration: 0.1s; }
     background: #E2A93B;
     clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 78%, 20% 100%, 30% 60%, 0 38%, 38% 35%);
 }
-.cal-dia[aria-expanded="true"] {
+.cal-dia.escolhido {
     transform: scale(1.06);
     box-shadow: 0 0 0 2px var(--cor-superficie), 0 0 0 4px currentColor;
     animation: diaEscolhido 0.45s var(--mola);
@@ -672,57 +672,27 @@ button.cal-dia:active { transform: scale(0.88); transition-duration: 0.1s; }
 .cal-grupo:active { transform: scale(0.9); transition-duration: 0.1s; }
 .cal-grupo.estado-falta { border-style: dashed; border-color: rgb(var(--marca-rgb) / 0.5); color: var(--cor-marca); background: rgb(var(--marca-rgb) / 0.06); }
 .cal-grupo.estado-misto { font: 600 12px/1 var(--fonte-texto); }
-.cal-grupo[aria-expanded="true"] { background: var(--cor-marca-fundo); border-color: transparent; color: #fff; }
+.cal-grupo.escolhido { background: var(--cor-marca-fundo); border-color: transparent; color: #fff; }
 .cal-grupo.vazio-semana { border: 0; background: none; cursor: default; }
 
-/* Painel que abre embaixo da semana: altura animada com grid 0fr → 1fr */
-.cal-painel {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows 0.42s var(--ease-ios);
+/* Folha curta do dia/semana (D81): só o culto, o grupo e "Mais detalhes" */
+.folha-curta { display: grid; gap: 18px; padding-bottom: 6px; }
+.folha-curta-culto { display: grid; gap: 12px; }
+.folha-curta-culto + .folha-curta-culto { border-top: 1px solid var(--cor-borda); padding-top: 18px; }
+.folha-curta-nome { font: 600 20px/1.25 var(--fonte-titulo); color: var(--cor-titulo); }
+.folha-curta-nome span { font: 500 16px var(--fonte-texto); color: var(--cor-texto-2); }
+.folha-curta-dica { font-size: 15px; color: var(--cor-texto-2); }
+.folha-curta-aviso { font-size: 14px; font-weight: 600; color: var(--ambar); }
+.folha-curta-evento { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 17px; color: var(--cor-texto); }
+.folha-curta-evento .icone { color: #E2A93B; }
+.folha-curta-mais {
+    justify-self: start;
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 6px 0; border: 0; background: none;
+    font: 600 15px var(--fonte-texto); color: var(--cor-marca);
+    cursor: pointer;
 }
-.cal-painel.aberto { grid-template-rows: 1fr; }
-.cal-painel-dentro { overflow: hidden; min-height: 0; }
-.cal-painel.aberto .cal-painel-dentro > * { animation: painelEntra 0.45s 0.08s var(--ease-out) backwards; }
-@keyframes painelEntra { from { opacity: 0; translate: 0 -8px; } }
-.painel-dia, .painel-grupo {
-    display: grid; gap: 10px;
-    margin: 6px 0 10px;
-    padding: 14px;
-    border: 1px solid var(--cor-borda);
-    border-radius: var(--raio-3);
-    background: var(--cor-superficie);
-}
-.painel-titulo { font: var(--texto-rotulo); letter-spacing: var(--rotulo-espaco); text-transform: uppercase; color: var(--cor-texto-3); }
-.painel-dica { font-size: 14px; color: var(--cor-texto-2); }
-.painel-culto { display: grid; gap: 10px; }
-.painel-culto + .painel-culto { border-top: 1px solid var(--cor-borda); padding-top: 12px; }
-.painel-culto-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.painel-culto-nome { font-weight: 700; font-size: 16px; color: var(--cor-texto); }
-.painel-hora { font-weight: 500; color: var(--cor-texto-2); }
-.painel-evento { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ambar); }
-.painel-evento .icone { color: #E2A93B; }
-.painel-escalados { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 12px; }
-.painel-grupo-nome { font: 700 28px/1 var(--fonte-titulo); color: var(--texto-vinho); }
-.painel-rostos { display: flex; }
-.rosto {
-    display: grid; place-items: center;
-    width: 30px; height: 30px; margin-left: -6px;
-    border-radius: 50%;
-    border: 2px solid var(--cor-superficie);
-    background: var(--secondary);
-    color: var(--texto-vinho);
-    font-size: 11px; font-weight: 700;
-    animation: rostoEntra 0.45s calc(0.12s + var(--i, 0) * 0.05s) var(--mola) backwards;
-}
-.rosto:first-child { margin-left: 0; }
-.rosto-mais { background: var(--cor-superficie-rebaixada); color: var(--cor-texto-2); }
-@keyframes rostoEntra { from { scale: 0.4; opacity: 0; } }
-.painel-mesa { grid-column: 1 / -1; font-size: 14px; color: var(--cor-texto-2); }
-.painel-mesa.sem-mesa { color: var(--ambar); font-weight: 600; }
-.painel-falta { font-size: 15px; font-weight: 600; color: var(--cor-marca); margin-bottom: 8px; }
-.painel-escalar .chips-grupo { flex-wrap: wrap; }
-.painel-abrir { justify-self: start; }
+.folha-curta .chips-grupo-grande .chip-grupo { min-height: 56px; font-size: 22px; }
 .estado-pill.pill-publicada { background: rgba(31, 122, 77, 0.1); color: var(--verde); }
 .estado-pill.pill-rascunho { background: rgba(154, 91, 0, 0.12); color: var(--ambar); }
 .estado-pill.pill-vazio { background: rgb(var(--marca-rgb) / 0.1); color: var(--cor-marca); }
@@ -737,4 +707,3 @@ button.cal-dia:active { transform: scale(0.88); transition-duration: 0.1s; }
 .legenda-estrela { width: 11px; height: 11px; background: #E2A93B;
     clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 78%, 20% 100%, 30% 60%, 0 38%, 38% 35%); }
 .cal-esqueleto .cal-dia { min-height: 40px; border-radius: 12px; }
-@media (prefers-reduced-motion: reduce) { .cal-painel { transition: none; } }

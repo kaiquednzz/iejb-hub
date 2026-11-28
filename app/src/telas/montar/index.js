@@ -15,9 +15,8 @@ import { abrirFolha, avisar, anunciar } from '../../util/folha.js';
 import { comemorar } from '../../util/comemorar.js';
 import { mensagemDoBanco } from '../../util/erros.js';
 import { formatarHorario, somarDias, hojeEmBrasilia } from '../../util/datas.js';
-import { nomeCurto } from '../../sessao.js';
 import { cabecalhoApp, navLouvor } from '../moldura.js';
-import { carregarMontagem, somarMes, nomeDoMes, mesSugerido, nomesDosGrupos, textoDoMes, linhasDaImagem } from './dados.js';
+import { carregarMontagem, somarMes, nomeDoMes, mesSugerido, textoDoMes, linhasDaImagem } from './dados.js';
 import { desenharEscalaDoMes, compartilharImagem } from '../../util/imagem-escala.js';
 import { abrirCulto, folhaAdicionarCulto, grupoVazio, avisarGrupoVazio } from './culto.js';
 import { proximosEventos, eventoDoCulto } from '../../util/eventos.js';
@@ -35,10 +34,10 @@ export function telaMontar(conta) {
     let mes = sessionStorage.getItem(LEMBRAR) || mesSugerido();
     let dados = null;
     let eventos = [];
-    // O que está aberto no calendário (D81): um dia ou o grupo de uma semana.
-    // Sobrevive ao recarregar, para o painel não fechar depois de escalar.
-    let aberto = null; // { tipo: 'dia', data } | { tipo: 'semana', domingo }
     let semanaQueMudou = null; // as casas dessa semana "acendem" no próximo desenho
+    // As semanas entram em cascata só na 1ª vez e ao trocar de mês; depois de
+    // escalar, o calendário se atualiza parado (redesenhar tudo piscava)
+    let entrar = true;
 
     const tituloMes = h('h2', { class: 'mes-nome', 'aria-live': 'polite' });
     const anterior = h('button', { type: 'button', class: 'botao-icone mes-seta', 'aria-label': 'Mês anterior' }, icone('seta', 'icone seta-esquerda'));
@@ -85,6 +84,7 @@ export function telaMontar(conta) {
         sessionStorage.setItem(LEMBRAR, mes);
         area.setAttribute('aria-busy', 'true');
         area.dataset.direcao = passo > 0 ? 'frente' : 'tras';
+        entrar = true;
         area.replaceChildren(esqueleto());
         barraAcoes.replaceChildren();
         carregar();
@@ -140,6 +140,7 @@ export function telaMontar(conta) {
 
         area.replaceChildren(calendario(), legenda(), especial);
         semanaQueMudou = null;
+        entrar = false;
 
         // O botão de publicar só aparece quando tem o que publicar
         if (!rascunhos.length) { barraAcoes.replaceChildren(); return; }
@@ -167,13 +168,11 @@ export function telaMontar(conta) {
             h('span', { class: 'cal-grupo-rotulo' }, 'Grupo'),
             ...['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d) => h('span', null, d)));
         const semanas = dados.semanas.map((semana, i) => {
-            const linha = h('div', { class: 'cal-linha cal-semana', style: { '--i': Math.min(i, 6) } },
+            return h('div', { class: 'cal-linha cal-semana', style: { '--i': Math.min(i, 6) } },
                 botaoGrupoDaSemana(semana),
                 ...Array.from({ length: 7 }, (_, k) => casaDoDia(somarDias(semana.domingo, k), hoje, semana, k)));
-            const painel = painelDaSemana(semana);
-            return h('div', { class: 'cal-bloco' }, linha, painel);
         });
-        return h('div', { class: 'cal' }, cabeca, ...semanas);
+        return h('div', { class: `cal${entrar ? ' cal-entrando' : ''}` }, cabeca, ...semanas);
     }
 
     function fixosDa(semana) { return semana.cultos.filter((c) => c.fixo && c.ativo && !c.passou); }
@@ -190,12 +189,11 @@ export function telaMontar(conta) {
         const g = grupoDaSemana(semana);
         if (g.estado === 'nenhum') return h('span', { class: 'cal-grupo vazio-semana', 'aria-hidden': 'true' });
         const nome = g.estado === 'um' ? dados.grupoPorId.get(g.id)?.nome : g.estado === 'misto' ? 'Vários' : '?';
-        const estaAberto = aberto?.tipo === 'semana' && aberto.domingo === semana.domingo;
         const b = h('button', {
-            type: 'button', class: `cal-grupo estado-${g.estado}`, 'aria-expanded': String(estaAberto),
+            type: 'button', class: `cal-grupo estado-${g.estado}`, 'aria-haspopup': 'dialog',
             'aria-label': `Grupo da semana de ${diaMes(semana.domingo)}: ${g.estado === 'falta' ? 'falta escolher' : nome}`,
         }, nome);
-        b.addEventListener('click', () => alternar({ tipo: 'semana', domingo: semana.domingo }));
+        b.addEventListener('click', () => folhaDaSemana(semana, b));
         return b;
     }
 
@@ -220,36 +218,27 @@ export function telaMontar(conta) {
         // (data-estado, não classe: "estado-vazio" é o nome do estado vazio de tela)
         if (evento) classes.push('com-evento');
         if (semanaQueMudou === semana.domingo) classes.push('acendeu');
-        const estaAberto = aberto?.tipo === 'dia' && aberto.data === data;
         const descricao = cultos.length
             ? cultos.map((c) => `${c.nome}, ${NOME_DO_ESTADO[estadoDe(c)]}`).join('; ')
             : `${evento.titulo}, evento sem culto com louvor`;
         const b = h('button', {
-            type: 'button', class: classes.join(' '), 'aria-expanded': String(estaAberto), 'data-estado': estado,
+            type: 'button', class: classes.join(' '), 'aria-haspopup': 'dialog', 'data-estado': estado,
             'aria-label': `${diaDaSemana(data)} ${numero}: ${descricao}`, style: { '--k': k },
         },
             h('span', { class: 'cal-num' }, numero),
             cultos.length ? h('span', { class: 'cal-sinal', 'aria-hidden': 'true' }, SINAL[estado]) : null,
             cultos.length > 1 ? h('span', { class: 'cal-varios', 'aria-hidden': 'true' }, cultos.length) : null);
-        b.addEventListener('click', () => alternar({ tipo: 'dia', data }));
+        b.addEventListener('click', () => folhaDoDia(data, b));
         return b;
     }
 
-    function alternar(alvo) {
-        const mesmo = aberto && aberto.tipo === alvo.tipo && (aberto.data ?? aberto.domingo) === (alvo.data ?? alvo.domingo);
-        aberto = mesmo ? null : alvo;
-        // Redesenha só o calendário (sem recarregar do banco)
-        const antigo = area.querySelector('.cal');
-        if (antigo) antigo.replaceWith(calendario());
-    }
-
-    // Painel que abre embaixo da semana: o dia (com seus cultos) ou o grupo
-    function painelDaSemana(semana) {
-        const fim = somarDias(semana.domingo, 6);
-        let conteudo = null;
-        if (aberto?.tipo === 'semana' && aberto.domingo === semana.domingo) conteudo = painelGrupo(semana);
-        if (aberto?.tipo === 'dia' && aberto.data >= semana.domingo && aberto.data <= fim) conteudo = painelDia(aberto.data);
-        return h('div', { class: `cal-painel${conteudo ? ' aberto' : ''}` }, h('div', { class: 'cal-painel-dentro' }, conteudo));
+    // Tocar no dia ou no grupo abre uma folha curta por cima (o calendário
+    // fica parado atrás). Só o essencial: o culto, o grupo e "Mais detalhes".
+    // Escolher o grupo fecha a folha e os dias da semana acendem no calendário.
+    function abrirCurta(alvo, titulo, conteudo) {
+        alvo.classList.add('escolhido');
+        const folha = abrirFolha({ titulo, conteudo, aoFechar: () => alvo.classList.remove('escolhido') });
+        return folha;
     }
 
     function chipsDeGrupo(selecionado, aoEscolher) {
@@ -262,70 +251,55 @@ export function telaMontar(conta) {
             }));
     }
 
-    function painelGrupo(semana) {
+    function folhaDaSemana(semana, alvo) {
         const g = grupoDaSemana(semana);
         const dias = g.fixos.map((c) => diaDaSemana(c.data).toLowerCase()).join(' e ');
-        return h('div', { class: 'painel-grupo' },
-            h('p', { class: 'painel-titulo' }, `Semana de ${diaMes(semana.domingo)} a ${diaMes(somarDias(semana.domingo, 6))}`),
-            chipsDeGrupo(g.id, (grupo, chip) => escolherGrupo(g.fixos, grupo, chip, semana.domingo)),
-            h('p', { class: 'painel-dica' }, `O grupo entra no ${dias}. Para mudar um culto só, toque no dia.`));
+        let folha;
+        const conteudo = h('div', { class: 'folha-curta' },
+            chipsDeGrupo(g.id, async (grupo, chip) => {
+                await escolherGrupo(g.fixos, grupo, chip, semana.domingo, () => folha.fechar());
+            }),
+            h('p', { class: 'folha-curta-dica' }, `Vale para ${dias}.`));
+        folha = abrirCurta(alvo, `Semana de ${diaMes(semana.domingo)}`, conteudo);
     }
 
-    function painelDia(data) {
+    function folhaDoDia(data, alvo) {
         const cultos = dados.cultos.filter((c) => c.data === data);
-        const titulo = h('p', { class: 'painel-titulo' }, `${diaDaSemana(data)}, ${Number(data.slice(8))}/${data.slice(5, 7)}`);
+        const titulo = `${diaDaSemana(data)}, ${Number(data.slice(8))}/${data.slice(5, 7)}`;
+        let folha;
         if (!cultos.length) {
-            // Dia só com evento do site (ex.: sábado da Confraternização)
             const evento = eventos.find((e) => e.data === data);
-            const adicionar = h('button', { type: 'button', class: 'botao-secundario' }, icone('mais'), 'Adicionar culto');
-            adicionar.addEventListener('click', () => folhaAdicionarCulto(dados, ctx));
-            return h('div', { class: 'painel-dia' }, titulo,
-                h('div', { class: 'painel-culto' },
-                    h('p', { class: 'painel-evento' }, icone('estrela', 'icone icone-p'), `${evento.titulo} · ${formatarHorario(evento.horario)}`),
-                    h('p', { class: 'painel-dica' }, 'Evento do site, ainda sem culto com louvor.'),
-                    adicionar));
+            const adicionar = h('button', { type: 'button', class: 'botao-secundario botao-largo' }, icone('mais'), 'Adicionar culto');
+            adicionar.addEventListener('click', () => { folha.fechar(); folhaAdicionarCulto(dados, ctx); });
+            folha = abrirCurta(alvo, titulo, h('div', { class: 'folha-curta' },
+                h('p', { class: 'folha-curta-evento' }, icone('estrela', 'icone icone-p'), `${evento.titulo} · ${formatarHorario(evento.horario)}`),
+                h('p', { class: 'folha-curta-dica' }, 'Evento do site, ainda sem culto com louvor.'),
+                adicionar));
+            return;
         }
-        return h('div', { class: 'painel-dia' }, titulo, ...cultos.map(painelCulto));
-    }
-
-    function painelCulto(culto) {
-        const estado = estadoDe(culto);
-        const evento = eventoDoCulto(culto, eventos);
-        const grupos = nomesDosGrupos(culto, dados);
-        const abrir = h('button', { type: 'button', class: 'botao-secundario painel-abrir' }, 'Abrir o culto', icone('seta', 'icone icone-p'));
-        abrir.addEventListener('click', () => abrirCulto(culto.id, ctx));
-        const pessoas = culto.itens.filter((i) => !i.saiu_em).map((i) => dados.porId.get(i.pessoa_id)).filter(Boolean);
-        const unicos = [...new Map(pessoas.map((x) => [x.id, x])).values()];
-
-        let escalados;
-        if (!culto.ativo) escalados = h('p', { class: 'painel-dica' }, 'Culto cancelado.');
-        else if (culto.itens.length === 0 && !culto.passou) {
-            // O ponto da tela: sem ninguém, o painel já pede para escalar
-            escalados = h('div', { class: 'painel-escalar' },
-                h('p', { class: 'painel-falta' }, 'Ninguém escalado. Qual grupo?'),
-                chipsDeGrupo(null, (grupo, chip) => escolherGrupo([culto], grupo, chip, semanaDe(culto.data))));
-        } else {
-            escalados = h('div', { class: 'painel-escalados' },
-                h('span', { class: 'painel-grupo-nome' }, grupos.length ? grupos.join(' + ') : `${unicos.length} ${unicos.length === 1 ? 'pessoa' : 'pessoas'}`),
-                h('span', { class: 'painel-rostos', 'aria-label': unicos.map((x) => nomeCurto(x)).join(', ') },
-                    ...unicos.slice(0, 6).map((x, i) => h('span', { class: 'rosto', style: { '--i': i }, 'aria-hidden': 'true' }, iniciais(x))),
-                    unicos.length > 6 ? h('span', { class: 'rosto rosto-mais', 'aria-hidden': 'true' }, `+${unicos.length - 6}`) : null),
-                h('span', { class: `painel-mesa${culto.mesa.length ? '' : ' sem-mesa'}` },
-                    culto.mesa.length ? `Mesa: ${culto.mesa.map((x) => nomeCurto(x)).join(', ')}` : 'Sem mesa de som'));
-        }
-        return h('div', { class: 'painel-culto' },
-            h('div', { class: 'painel-culto-topo' },
-                h('span', { class: 'painel-culto-nome' }, culto.nome, culto.rotulo ? h('span', { class: 'rotulo-culto' }, culto.rotulo) : null,
-                    h('span', { class: 'painel-hora' }, ` · ${formatarHorario(culto.horario)}`)),
-                h('span', { class: `estado-pill pill-${estado}` }, NOME_DO_ESTADO[estado].replace(/^./, (l) => l.toUpperCase()))),
-            evento ? h('p', { class: 'painel-evento' }, icone('estrela', 'icone icone-p'), evento.titulo) : null,
-            escalados,
-            abrir);
+        const blocos = cultos.map((culto) => {
+            const evento = eventoDoCulto(culto, eventos);
+            const mais = h('button', { type: 'button', class: 'folha-curta-mais' }, 'Mais detalhes', icone('seta', 'icone icone-p'));
+            mais.addEventListener('click', () => { folha.fechar(); abrirCulto(culto.id, ctx); });
+            const podeEscalar = culto.ativo && !culto.passou;
+            return h('section', { class: 'folha-curta-culto' },
+                h('p', { class: 'folha-curta-nome' }, evento ? evento.titulo : culto.nome,
+                    h('span', null, ` · ${formatarHorario(culto.horario)}`)),
+                podeEscalar
+                    ? chipsDeGrupo(culto.gruposIds.length === 1 ? culto.gruposIds[0] : null, async (grupo, chip) => {
+                        await escolherGrupo([culto], grupo, chip, semanaDe(culto.data), () => folha.fechar());
+                    })
+                    : h('p', { class: 'folha-curta-dica' }, culto.ativo ? 'Esse culto já passou.' : 'Culto cancelado.'),
+                podeEscalar && culto.itens.length && !culto.mesa.length
+                    ? h('p', { class: 'folha-curta-aviso' }, 'Ainda sem ninguém na mesa de som.') : null,
+                mais);
+        });
+        folha = abrirCurta(alvo, titulo, h('div', { class: 'folha-curta' }, ...blocos));
     }
 
     function semanaDe(data) { return dados.semanas.find((s) => data >= s.domingo && data <= somarDias(s.domingo, 6))?.domingo ?? null; }
 
-    async function escolherGrupo(cultos, grupo, chip, domingo) {
+    async function escolherGrupo(cultos, grupo, chip, domingo, fecharFolha) {
         if (!cultos.length) return;
         // Tocar no grupo que já está escolhido recarrega: traz quem entrou no
         // grupo depois (antes não acontecia nada e parecia defeito)
@@ -342,13 +316,11 @@ export function telaMontar(conta) {
         else if (mudar.some((c) => c.escala?.estado === 'publicada')) avisar(`${grupo.nome} escalado. Quem mudou vai ser avisado.`);
         else anunciar(`${grupo.nome} escalado.`);
         semanaQueMudou = domingo;
+        // Fecha a folha primeiro: os dias acendem com o calendário à vista
+        fecharFolha?.();
+        await new Promise((r) => setTimeout(r, 260));
         await carregar();
     }
-}
-
-function iniciais(p) {
-    const partes = (p.apelido || p.nome || '?').trim().split(/\s+/);
-    return (partes[0][0] + (partes.length > 1 && !p.apelido ? partes[partes.length - 1][0] : '')).toUpperCase();
 }
 
 function legenda() {
