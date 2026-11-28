@@ -23,7 +23,8 @@ async function buscarConta(idUsuario) {
         .from('conta')
         .select(`id, login, estado, e_administrador, senha_temporaria, nome_informado, apresentou_em, foto_informada, criado_em,
                  pessoa:pessoa_id ( id, nome, apelido, foto, titulo, aniversario_dia, aniversario_mes,
-                   membro_ministerio ( e_lider, ativo, ministerio_id, ministerio ( nome ) ), cargo_pessoa ( cargo ) )`)
+                   membro_ministerio ( e_lider, ativo, ministerio_id, ministerio ( nome ) ), cargo_pessoa ( cargo ),
+                   escalado:escala_item ( id ) )`)
         .eq('id', idUsuario)
         .maybeSingle()
         // O supabase-js tenta de novo sozinho em erro de rede (espera 1s, 2s, 4s).
@@ -47,9 +48,11 @@ export const serveNoLouvor = (conta) =>
     !!conta?.pessoa?.membro_ministerio?.some((m) => m.ativo && (m.ministerio?.nome ?? 'Louvor') === 'Louvor');
 // Pastor é título (D71), não permissão: recebe oração e publica no mural
 export const ePastor = (conta) => conta?.pessoa?.titulo === 'pastor' || conta?.pessoa?.titulo === 'pastora';
-// Escala do Louvor (D90): quem serve no Louvor, o pastor e o admin. Os
-// outros membros veem só os repertórios e quem serve (a escala é do time).
-export const veEscalaDoLouvor = (conta) => serveNoLouvor(conta) || ePastor(conta) || !!conta?.e_administrador;
+// Escala do Louvor (D90): quem serve no Louvor, quem já foi escalado (a Mesa
+// costuma ser gente de fora do Louvor), o pastor e o admin. Os outros
+// membros veem só os repertórios e quem serve (a escala é do time).
+export const veEscalaDoLouvor = (conta) => serveNoLouvor(conta) || !!conta?.pessoa?.escalado?.length
+    || ePastor(conta) || !!conta?.e_administrador;
 
 // Permissões no app (D45, D71): tesouraria, ve_financeiro, comunicacao.
 // A tela só esconde o que não é da pessoa; quem barra de verdade é o banco.

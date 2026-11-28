@@ -506,3 +506,10 @@ test('quem serve no Louvor continua vendo a escala (D90)', async ({ page, simula
     await simular.abrir('#/ministerios', umaConta({ louvor: true }));
     await expect(page.locator('.capa-louvor')).toHaveAttribute('href', '#/escala');
 });
+
+test('quem é de fora do Louvor mas já foi escalado (Mesa) vê a escala (D90)', async ({ page, simular }) => {
+    const conta = umaConta();
+    conta.pessoa.escalado = [{ id: 'item-1' }];
+    await simular.abrir('#/ministerios', conta);
+    await expect(page.locator('.capa-louvor')).toHaveAttribute('href', '#/escala');
+});
