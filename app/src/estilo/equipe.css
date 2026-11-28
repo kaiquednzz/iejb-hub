@@ -81,7 +81,7 @@
     padding: 4px;
     border-radius: var(--raio-capsula);
     background: rgb(var(--tinta-rgb) / 0.06);
-    animation: subir 0.6s 0.08s var(--ease-out) backwards;
+    animation: subir 0.35s 0.06s var(--ease-out) backwards;
 }
 .segmentos:empty { display: none; }
 .segmentos::before {
@@ -147,7 +147,7 @@
 }
 .lista-linhas .linha + .linha { border-top: 1px solid rgb(var(--tinta-rgb) / 0.06); }
 /* Cada linha entra um tiquinho depois da anterior */
-.lista-linhas .linha { animation: subir 0.5s calc(var(--n-linha, 0) * 0.035s) var(--ease-out) backwards; }
+.lista-linhas .linha { animation: subir 0.35s calc(min(var(--n-linha, 0), 6) * 0.03s) var(--ease-out) backwards; }
 .lista-linhas .linha:nth-child(2) { --n-linha: 1; }
 .lista-linhas .linha:nth-child(3) { --n-linha: 2; }
 .lista-linhas .linha:nth-child(4) { --n-linha: 3; }
@@ -229,7 +229,7 @@
     background: color-mix(in srgb, var(--cor-superficie) 90%, transparent);
     border: 1px solid rgba(191, 38, 43, 0.22);
     box-shadow: var(--sombra-2), var(--brilho);
-    animation: subir 0.6s calc(0.05s + var(--i, 0) * 0.06s) var(--ease-out) backwards;
+    animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards;
 }
 .cartao-pedido.recusado { border-color: var(--vidro-borda); box-shadow: var(--sombra-1), var(--brilho); }
 .pedido-quem { display: flex; gap: 12px; align-items: center; }
@@ -250,7 +250,7 @@
     background: color-mix(in srgb, var(--cor-superficie) 82%, transparent);
     border: 1px solid var(--vidro-borda);
     box-shadow: var(--sombra-1), var(--brilho);
-    animation: subir 0.6s calc(0.05s + var(--i, 0) * 0.07s) var(--ease-out) backwards;
+    animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards;
 }
 .grupo-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px 8px; }
 .grupo-nome { font-family: var(--fonte-titulo); font-size: 26px; line-height: 1.1; color: var(--texto-vinho); }
@@ -523,7 +523,7 @@ fieldset.campo { border: none; padding: 0; margin: 0; min-width: 0; }
 }
 .opcao:has(input:checked) { border-color: var(--principal); background: rgb(var(--marca-rgb) / 0.05); }
 .opcao input { width: 20px; height: 20px; accent-color: var(--principal); margin: 0; }
-.opcao-detalhe { padding: 0 2px 4px; animation: subir 0.4s var(--ease-out); }
+.opcao-detalhe { padding: 0 2px 4px; animation: subir 0.35s var(--ease-out); }
 .seletor {
     width: 100%;
     min-height: 50px;

@@ -11,7 +11,7 @@
 .eventos-area { display: grid; gap: 14px; }
 
 .lista-eventos { list-style: none; display: grid; gap: 10px; }
-.lista-eventos li { animation: subir 0.5s calc(0.04s + var(--i, 0) * 0.06s) var(--ease-out) backwards; }
+.lista-eventos li { animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards; }
 
 .evento-linha {
     width: 100%;

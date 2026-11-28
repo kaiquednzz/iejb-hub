@@ -57,7 +57,7 @@
     overflow: hidden;
 }
 .grupo-lista > li + li { border-top: 1px solid var(--cor-borda); }
-.grupo-lista > li { animation: subir 0.45s calc(min(var(--i, 0), 6) * 0.04s) var(--ease-out) backwards; }
+.grupo-lista > li { animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.04s) var(--ease-out) backwards; }
 
 .item-lista {
     display: flex;
@@ -239,7 +239,7 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
 
 /* --- Início (etapa 3) ------------------------------------------------------ */
 .inicio-ola-area { padding: var(--esp-2) var(--esp-1) 0; }
-.inicio-data { font: var(--texto-corpo); color: var(--cor-texto-2); animation: subir 0.5s var(--ease-out) backwards; }
+.inicio-data { font: var(--texto-corpo); color: var(--cor-texto-2); animation: subir 0.35s var(--ease-out) backwards; }
 .inicio-ola { margin-top: var(--esp-1); }
 
 /* "Precisa da sua atenção": uma linha por pendência, com um ponto âmbar */
@@ -257,7 +257,7 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     color: var(--cor-texto);
     font: 600 16px/1.35 var(--fonte-texto);
     text-decoration: none;
-    animation: subir 0.5s 0.05s var(--ease-out) backwards;
+    animation: subir 0.35s 0.05s var(--ease-out) backwards;
 }
 .atencao-ponto { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--cor-atencao); }
 .atencao-texto { flex: 1; min-width: 0; }
@@ -346,7 +346,7 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
 }
 
 /* --- Escala (etapa 4) ------------------------------------------------------ */
-.destaque.inicio-compromisso { margin: 0; animation: subir 0.5s var(--ease-out) backwards; }
+.destaque.inicio-compromisso { margin: 0; animation: subir 0.35s var(--ease-out) backwards; }
 /* Dia escolhido da semana: contorno vermelho em vez de bloco vermelho cheio
    (um único destaque vermelho por tela) */
 .bloco-dia { background: var(--cor-superficie-rebaixada); color: var(--cor-titulo); border-radius: var(--raio-2); }
@@ -538,7 +538,7 @@ main .rotulo-secao::before { content: counter(secao, upper-roman) ".\00a0\00a0" 
     text-decoration: none;
     overflow: hidden;
     isolation: isolate;
-    animation: subir 0.5s var(--ease-out) backwards;
+    animation: subir 0.35s var(--ease-out) backwards;
 }
 .capa-ministerio:active { transform: scale(0.98); }
 .capa-marca { position: absolute; right: -18px; top: -14px; z-index: -1; color: rgba(255, 255, 255, 0.1); }
@@ -563,7 +563,7 @@ main .rotulo-secao::before { content: counter(secao, upper-roman) ".\00a0\00a0" 
     border: 1px dashed var(--cor-borda-forte);
     border-radius: var(--raio-3);
     color: var(--cor-texto-2);
-    animation: subir 0.5s 0.06s var(--ease-out) backwards;
+    animation: subir 0.35s 0.06s var(--ease-out) backwards;
 }
 .capa-em-breve .icone { margin-bottom: var(--esp-2); color: var(--cor-texto-3); }
 .capa-em-breve-nome { font: 700 20px/1.2 var(--fonte-titulo); font-style: italic; color: var(--cor-titulo); }
@@ -593,7 +593,7 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
 .inicio-dia {
     padding: var(--esp-6) var(--esp-5) var(--esp-5);
     gap: 0;
-    animation: subir 0.55s var(--ease-out) backwards;
+    animation: subir 0.35s var(--ease-out) backwards;
 }
 .dia-rotulo { display: flex; align-items: center; gap: 8px; font: var(--texto-rotulo); letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255, 255, 255, 0.86); }
 .chama-dia { width: 22px; height: 22px; }
@@ -660,7 +660,7 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
     border-radius: var(--raio-3);
     background: var(--cor-superficie);
     border: 1px solid var(--cor-borda);
-    animation: subir 0.5s var(--ease-out) backwards;
+    animation: subir 0.35s var(--ease-out) backwards;
 }
 .depois-rotulo { display: flex; align-items: center; gap: 8px; font: var(--texto-rotulo); letter-spacing: var(--rotulo-espaco); text-transform: uppercase; color: var(--cor-marca); }
 .chama-depois { width: 20px; height: 20px; }
@@ -711,7 +711,7 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
     padding: var(--esp-1) 2px;
     text-align: center;
     background: none;
-    animation: subir 0.45s calc(min(var(--n, 0), 10) * 0.03s) var(--ease-out) backwards;
+    animation: subir 0.35s calc(min(var(--n, 0), 10) * 0.03s) var(--ease-out) backwards;
 }
 .cartao-escala .lista-pessoas li.sou-eu { background: none; }
 .cartao-escala .lista-pessoas .pessoa-avatar { width: 60px; height: 60px; font-size: 18px; box-shadow: 0 0 0 1px var(--cor-borda); }
@@ -816,7 +816,7 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
 
 /* --- Equipe: mural de rostos ----------------------------------------------- */
 .mural { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: var(--esp-3); }
-.mural li { animation: subir 0.45s calc(var(--i, 0) * 0.03s) var(--ease-out) backwards; }
+.mural li { animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards; }
 .mural-pessoa {
     display: grid;
     justify-items: center;
@@ -1012,7 +1012,7 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
     transform: perspective(900px) rotateX(var(--incl-x, 0deg)) rotateY(var(--incl-y, 0deg));
     transition: transform 0.4s var(--ease-out);
     touch-action: pan-y;
-    animation: subir 0.55s var(--ease-out) backwards;
+    animation: subir 0.35s var(--ease-out) backwards;
     box-shadow: var(--elev-2);
 }
 .carteirinha-topo { display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--fonte-texto); letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.85); }
@@ -1192,7 +1192,7 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
    e as aspas da marca. Amém e coração ficam embaixo, discretos até tocar. */
 .mural-secao { margin: 0; }
 .mural-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); margin: 0; padding: 0; list-style: none; }
-.mural-lista > li { animation: subir 0.5s calc(0.05s + var(--i, 0) * 0.06s) var(--ease-out) backwards; }
+.mural-lista > li { animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards; }
 .mural-vazio { margin: 0; padding: var(--esp-5); border: 1px dashed var(--cor-borda-forte); border-radius: var(--raio-3); font: var(--texto-corpo); color: var(--cor-texto-2); text-align: center; }
 .mural-mais { display: block; margin: var(--esp-2) auto 0; min-height: 44px; }
 .mural-publicar { gap: 4px; font-weight: 600; }
@@ -1348,7 +1348,7 @@ blockquote.mural-palavra { position: relative; margin: 0; padding: 30px 0 0 var(
 .oracao-privacidade { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; text-align: center; }
 .oracao-meus { margin-top: var(--esp-7); }
 .oracao-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); margin: 0; padding: 0; list-style: none; }
-.oracao-lista > li { animation: subir 0.45s calc(var(--i, 0) * 0.05s) var(--ease-out) backwards; }
+.oracao-lista > li { animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards; }
 .oracao-cartao { display: grid; gap: var(--esp-3); padding: var(--esp-4); border: 1px solid var(--cor-borda); border-radius: var(--raio-3); background: var(--cor-superficie); }
 .oracao-cartao.orado { background: var(--cor-superficie-rebaixada); }
 .oracao-texto { margin: 0; font: var(--texto-corpo-g); color: var(--cor-texto); white-space: pre-line; overflow-wrap: anywhere; }
@@ -1396,7 +1396,7 @@ blockquote.mural-palavra { position: relative; margin: 0; padding: 30px 0 0 var(
     border: 1px solid var(--cor-borda); border-radius: var(--raio-3);
     background: var(--cor-superficie);
     overflow: hidden;
-    animation: subir 0.5s var(--ease-out) backwards;
+    animation: subir 0.35s var(--ease-out) backwards;
 }
 .aniversario-faixa.hoje { border-color: #EAD3A8; background: var(--ambar-100); }
 .aniversario-rostos { display: flex; flex: none; }
@@ -1535,7 +1535,7 @@ blockquote.mural-palavra { position: relative; margin: 0; padding: 30px 0 0 var(
     border: 1px dashed var(--cor-borda-forte); border-radius: var(--raio-3);
     background: var(--cor-superficie); color: inherit; text-align: left; cursor: pointer;
     transition: transform 0.35s var(--mola), border-color var(--dur-media) ease;
-    animation: subir 0.45s var(--ease-out) backwards;
+    animation: subir 0.35s var(--ease-out) backwards;
 }
 .mural-convite-foto:active { transform: scale(0.98); transition-duration: 0.12s; }
 @media (hover: hover) { .mural-convite-foto:hover { border-color: var(--cor-marca); } }
@@ -1557,7 +1557,7 @@ blockquote.mural-palavra { position: relative; margin: 0; padding: 30px 0 0 var(
 
 /* --- Cadastro da igreja toda (D71) ------------------------------------------ */
 .capas-ministerios { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--esp-3); margin: var(--esp-3) 0 0; padding: 0; list-style: none; }
-.capas-ministerios > li { animation: subir 0.45s calc(var(--i, 0) * 0.05s + 0.1s) var(--ease-out) backwards; }
+.capas-ministerios > li { animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards; }
 .capa-outro {
     position: relative;
     display: grid; align-content: end; gap: 2px;
@@ -1657,7 +1657,7 @@ html[data-tema="escuro"] .segmentos::before { background: #342D2B; box-shadow: n
     border: 1px solid var(--cor-borda);
     border-radius: var(--raio-3);
     background: var(--cor-superficie);
-    animation: subir 0.6s 0.1s var(--ease-out) backwards;
+    animation: subir 0.35s 0.06s var(--ease-out) backwards;
 }
 .epoca-desenho { width: 112px; height: 84px; overflow: visible; }
 .epoca-titulo { font: var(--texto-rotulo); letter-spacing: var(--rotulo-espaco); text-transform: uppercase; color: var(--cor-marca); }

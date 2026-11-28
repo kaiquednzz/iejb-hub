@@ -28,7 +28,7 @@
     flex-direction: column;
     align-items: center;
     gap: 10px;
-    animation: subir 0.7s var(--ease-out) both;
+    animation: subir 0.35s var(--ease-out) both;
 }
 .entrada-marca-nome {
     font-family: var(--fonte-titulo);
@@ -46,7 +46,7 @@
     background: rgb(var(--fundo-rgb) / 0.96);
     color: var(--texto);
     box-shadow: var(--sombra-3), var(--brilho);
-    animation: subir 0.8s 0.06s var(--ease-out) both;
+    animation: subir 0.35s 0.06s var(--ease-out) both;
 }
 .entrada-cartao h1 {
     font-family: var(--fonte-titulo);
@@ -63,7 +63,7 @@
 .entrada-rodape {
     font-size: 15px;
     color: rgba(255, 255, 255, 0.78);
-    animation: subir 0.8s 0.12s var(--ease-out) both;
+    animation: subir 0.35s 0.06s var(--ease-out) both;
 }
 .entrada-rodape a { color: #fff; font-weight: 600; text-underline-offset: 3px; }
 
@@ -73,12 +73,12 @@
     padding: 12px 14px;
     border-radius: var(--raio-s);
     background: var(--fundo-rosado);
-    animation: subir 0.4s var(--ease-out) both;
+    animation: subir 0.35s var(--ease-out) both;
 }
 .login-atual { font-size: 15px; color: var(--texto-2); overflow-wrap: anywhere; }
 
 @keyframes subir {
-    from { opacity: 0; translate: 0 18px; filter: blur(6px); }
+    from { opacity: 0; translate: 0 6px; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -105,12 +105,12 @@
     font-size: clamp(30px, 8vw, 40px);
     line-height: 1.1;
     color: var(--texto-vinho);
-    animation: subir 0.7s var(--ease-out) both;
+    animation: subir 0.35s var(--ease-out) both;
 }
 .subtitulo-tela {
     margin-top: 6px;
     color: var(--texto-2);
-    animation: subir 0.7s 0.05s var(--ease-out) both;
+    animation: subir 0.35s 0.05s var(--ease-out) both;
 }
 .titulo-secao {
     margin: 30px 0 14px;
@@ -155,7 +155,7 @@
     border: 1px solid var(--vidro-borda);
     box-shadow: var(--sombra-1), var(--brilho);
     /* Entrada em cascata: cada cartão atrasa um pouco mais (--i vem do JS) */
-    animation: subir 0.65s calc(0.12s + var(--i, 0) * 0.06s) var(--ease-out) backwards;
+    animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards;
 }
 .cartao-culto.comigo {
     border-color: rgba(191, 38, 43, 0.3);
@@ -334,7 +334,7 @@
     background: color-mix(in srgb, var(--cor-superficie) 60%, transparent);
     border: 1px solid var(--vidro-borda);
     box-shadow: var(--sombra-1), var(--brilho);
-    animation: subir 0.6s var(--ease-out) both;
+    animation: subir 0.35s var(--ease-out) both;
 }
 .estado-vazio-icone {
     width: 56px;
@@ -419,7 +419,7 @@
     background: var(--fundo-rosado);
     font-size: 15px;
     line-height: 1.4;
-    animation: subir 0.6s calc(0.25s + var(--i, 0) * 0.09s) var(--ease-out) both;
+    animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) both;
 }
 .instalar-passo-icone {
     position: relative;
@@ -489,7 +489,7 @@
     background: rgba(154, 91, 0, 0.1);
     color: #6b3f00;
     font-size: 14px;
-    animation: subir 0.5s var(--ease-out) both;
+    animation: subir 0.35s var(--ease-out) both;
 }
 .faixa-offline > span:nth-child(2) { flex: 1; }
 .faixa-offline-ponto {
@@ -586,7 +586,7 @@
     background: color-mix(in srgb, var(--cor-superficie) 90%, transparent);
     border: 1px solid var(--vidro-borda);
     box-shadow: var(--sombra-1), var(--brilho);
-    animation: subir 0.65s calc(0.1s + var(--i, 0) * 0.07s) var(--ease-out) backwards;
+    animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards;
 }
 .semana-escala-topo {
     display: flex;

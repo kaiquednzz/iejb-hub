@@ -188,10 +188,21 @@ function tipoDeTroca(de, para) {
 // Troca a tela com a View Transitions API quando existe (Chrome, Safari 18+).
 // A tela velha sai rápido e desfocando; só então a nova entra (nada de duas
 // telas sobrepostas, que é o que entrega "site"). Ver base.css.
+// Numa troca de tela, o que já veio pronto aparece pronto, como num app
+// nativo (D84): as entradas em cascata ("subir") dos blocos que nasceram com
+// a tela pulam para o fim. O que chega depois do banco continua entrando.
+function pularEntradas(tela) {
+    for (const anim of tela.getAnimations({ subtree: true })) {
+        if (anim.animationName === 'subir' && anim.effect?.getTiming().iterations !== Infinity) anim.finish();
+    }
+}
+
 function mostrar(tela) {
+    const jaTinhaTela = Boolean(raiz.firstElementChild?.matches('.tela'));
     const trocar = () => {
         corDoTopo(null); // cada tela começa com a cor padrão do topo
         raiz.replaceChildren(tela);
+        if (jaTinhaTela) pularEntradas(tela);
         ligarTituloCompacto(tela);
         // Leitor de tela: anuncia a tela nova lendo o título dela
         tela.querySelector('h1')?.focus({ preventScroll: true });
