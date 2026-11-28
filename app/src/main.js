@@ -56,6 +56,7 @@ import { apagarCopiasLocais } from './offline.js';
 import { ligarToques } from './util/toques.js';
 import { ligarDetalhes } from './util/detalhes.js';
 import { vigiarConexao } from './util/conexao.js';
+import { ligarMonitor } from './util/monitor.js';
 import { ligarVoltarArrastando } from './util/voltar-arrastando.js';
 
 ligarToques();
@@ -254,3 +255,4 @@ decidirTela();
 
 vigiarConexao();
 ligarVoltarArrastando();
+ligarMonitor();

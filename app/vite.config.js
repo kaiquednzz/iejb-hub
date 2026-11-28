@@ -17,7 +17,7 @@ import { defineConfig, loadEnv } from 'vite';
 // só avisa no console o que ela bloquearia, sem bloquear. Depois de uns dias
 // sem aviso nenhum, troca pra true e a CSP passa a valer de verdade.
 // (Na prévia local ela já vale, pra pegar erro antes de subir.)
-const CSP_VALENDO = false;
+const CSP_VALENDO = true; // D89: o log da função `csp` ficou só com o aviso de style-src-attr (liberado abaixo)
 
 const hash = (texto) => `'sha256-${createHash('sha256').update(texto).digest('base64')}'`;
 const inlines = (html, tag) => [...html.matchAll(new RegExp(`<${tag}(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)</${tag}>`, 'g'))]
@@ -29,6 +29,9 @@ function politica(html, supabase) {
         "default-src 'self'",
         `script-src 'self' ${inlines(html, 'script').map(hash).join(' ')}`,
         `style-src 'self' ${inlines(html, 'style').map(hash).join(' ')}`,
+        // Atributo style (o Safari reclamava ao ajustar estilo pelo JS). Não
+        // executa código: o risco é só visual, e o resto da política segura
+        "style-src-attr 'unsafe-inline'",
         // Fotos da equipe e imagens de evento (Storage) e as que vêm do site
         `img-src 'self' data: blob: https://${host} https://iejb.com.br`,
         "font-src 'self'",
@@ -40,8 +43,8 @@ function politica(html, supabase) {
         "base-uri 'self'",
         "form-action 'self'",
         "frame-ancestors 'none'",
-        // Enquanto está em teste, cada aviso vai pro log da função `csp`
-        ...(CSP_VALENDO ? [] : [`report-uri https://${host}/functions/v1/csp`]),
+        // Cada bloqueio (em teste ou valendo) vai pro log da função `csp`
+        `report-uri https://${host}/functions/v1/csp`,
     ].join('; ');
 }
 
@@ -89,5 +92,9 @@ function cabecalhosDeSeguranca(supabase) {
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd());
-    return { plugins: [cabecalhosDeSeguranca(env.VITE_SUPABASE_URL)] };
+    return {
+        plugins: [cabecalhosDeSeguranca(env.VITE_SUPABASE_URL)],
+        // Versão do app no monitor de erros (D89): o dia e a hora do build
+        define: { __VERSAO__: JSON.stringify(new Date().toISOString().slice(0, 16)) },
+    };
 });

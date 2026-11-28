@@ -50,7 +50,7 @@ function privacidade() {
         s('Por que (base legal)',
             p('Os dados são tratados para a organização das atividades da igreja por quem participa delas, com base no legítimo interesse da IEJB e, quando você ativa algo opcional (foto, avisos no celular), no seu consentimento. O registro financeiro atende também à obrigação da igreja de prestar contas.')),
         s('Onde ficam',
-            p('No Supabase, com servidores em São Paulo (Brasil), protegidos por senha e criptografia na conexão. O app é entregue pela Cloudflare. Uma cópia de segurança semanal, criptografada, é guardada por até 90 dias no GitHub. Se você entrar com o Google, o Google informa ao Hub só o seu nome e e-mail.')),
+            p('No Supabase, com servidores em São Paulo (Brasil), protegidos por senha e criptografia na conexão. O app é entregue pela Cloudflare. Quando algo dá errado no app, um relatório técnico do erro (a mensagem, a tela e o modelo do navegador, sem nome, e-mail ou conta) é enviado para corrigirmos o problema. Uma cópia de segurança semanal, criptografada, é guardada por até 90 dias no GitHub. Se você entrar com o Google, o Google informa ao Hub só o seu nome e e-mail.')),
         s('Por quanto tempo',
             p('Enquanto você fizer parte da igreja. Quem sai tem a conta desativada: o nome continua nas escalas e no caixa já passados, para o histórico fazer sentido, mas a pessoa deixa de aparecer nas listas e não entra mais. Se pedir, apagamos foto, contato e e-mail de login; os registros financeiros são mantidos pelo tempo que a prestação de contas exigir.')),
         s('Seus direitos',
