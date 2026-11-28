@@ -7,7 +7,7 @@ import { cabecalhoApp, avatar, papelPrincipal, sair, caixaDeAviso } from './mold
 import { textoAniversario, folhaAniversario } from './aniversarios.js';
 import { abrirTour } from './tour.js';
 import { nomeDoTitulo } from '../util/titulos.js';
-import { definirPreferenciaTema, preferenciaTema } from '../util/tema.js';
+import { definirPreferenciaTema, preferenciaTema, preferenciaTexto, definirTexto } from '../util/tema.js';
 import { interruptor, blocoFoto } from './equipe/pecas.js';
 import { abrirFolha, avisar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
@@ -37,6 +37,24 @@ function linhaBotao({ nome, texto, nomeIcone, aoTocar }) {
 }
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+// Tamanho do texto (D87): três tamanhos, mostrados com o próprio "Aa"
+function seletorTexto() {
+    const opcoes = [['normal', 'Normal', 14], ['grande', 'Grande', 19], ['maior', 'Muito grande', 25]];
+    let atual = preferenciaTexto();
+    const grupo = h('div', { class: 'aparencia-opcoes texto-opcoes', role: 'group', 'aria-label': 'Tamanho do texto' });
+    const desenhar = () => grupo.replaceChildren(...opcoes.map(([valor, nome, px]) => {
+        const b = h('button', { type: 'button', class: 'aparencia-opcao texto-opcao', 'aria-pressed': String(atual === valor) },
+            h('span', { class: 'texto-aa', style: { fontSize: `${px}px` }, 'aria-hidden': 'true' }, 'Aa'), nome);
+        b.addEventListener('click', () => { atual = valor; definirTexto(valor); desenhar(); });
+        return b;
+    }));
+    desenhar();
+    return h('div', { class: 'grupo-lista aparencia-cartao aparencia-texto' },
+        h('div', { class: 'aparencia-controles' },
+            h('p', { class: 'aparencia-rotulo' }, 'Tamanho do texto'), grupo,
+            h('p', { class: 'aparencia-descricao' }, 'O app inteiro cresce junto: letras, botões e espaços.')));
+}
 
 function secaoAparencia() {
     const opcoes = [
@@ -69,6 +87,7 @@ function secaoAparencia() {
         h('h2', { id: 'titulo-aparencia', class: 'rotulo-secao' }, 'Aparência'),
         h('div', { class: 'grupo-lista aparencia-cartao' },
             h('div', { class: 'aparencia-controles' }, grupo, descricao)),
+        seletorTexto(),
         // Datas especiais (D79): Natal, Páscoa, Pentecostes... no Início
         h('div', { class: 'grupo-lista aparencia-cartao aparencia-enfeites' },
             interruptor({ rotulo: 'Enfeites das datas especiais', descricao: 'Natal, Páscoa, Pentecostes e outras, no Início',

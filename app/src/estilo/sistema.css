@@ -1774,3 +1774,8 @@ html[data-tema="escuro"] .segmentos::before { background: #342D2B; box-shadow: n
 @keyframes marcaFeita { from { transform: scale(0.4); } }
 .passo-seta { color: var(--cor-texto-3); }
 .passos-rodape { display: flex; justify-content: flex-end; margin-top: 4px; }
+/* Tamanho do texto (D87) */
+.aparencia-texto { margin-top: var(--esp-3); }
+.aparencia-rotulo { font-weight: 600; color: var(--cor-texto); margin-bottom: 10px; }
+.texto-opcao { display: grid; justify-items: center; gap: 2px; padding-block: 10px; }
+.texto-aa { font-family: var(--fonte-titulo); font-weight: 700; line-height: 1; }

@@ -16,6 +16,9 @@
                 || (escolha === 'sistema' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
             document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
             document.querySelector('meta[name="theme-color"]').content = escuro ? '#0C0A0A' : '#FDFAF5';
+            // Tamanho do texto (D87): Normal, Grande ou Muito grande
+            const texto = localStorage.getItem('iejb-texto');
+            if (texto === 'grande' || texto === 'maior') document.documentElement.dataset.texto = texto;
         } catch {
             document.documentElement.dataset.tema = 'claro';
             document.querySelector('meta[name="theme-color"]').content = '#FDFAF5';

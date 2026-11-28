@@ -458,3 +458,13 @@ test('conta nova vê os primeiros passos; ocultar não volta', async ({ page, si
     await expect(page.locator('.inicio-ola')).toBeVisible();
     await expect(page.locator('.primeiros-passos')).toHaveCount(0);
 });
+
+test('Tamanho do texto: escolher Muito grande aumenta o app e fica salvo', async ({ page, simular }) => {
+    await simular.abrir('#/voce', umaConta());
+    await page.getByRole('button', { name: /Muito grande/ }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-texto', 'maior');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-texto', 'maior');
+    await page.getByRole('button', { name: /Normal/ }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-texto', /.+/);
+});

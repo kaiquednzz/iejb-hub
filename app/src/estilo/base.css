@@ -122,3 +122,7 @@ html[data-troca="volta"]::view-transition-new(root) { animation: 0.38s var(--eas
         scroll-behavior: auto !important;
     }
 }
+
+/* Tamanho do texto (D87): o app inteiro cresce junto, como o zoom do iPhone */
+html[data-texto="grande"] { zoom: 1.12; }
+html[data-texto="maior"] { zoom: 1.25; }

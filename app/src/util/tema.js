@@ -1,5 +1,18 @@
 // Preferência de aparência fica no aparelho: não é um dado de conta.
 const CHAVE = 'iejb-aparencia';
+const CHAVE_TEXTO = 'iejb-texto';
+
+// Tamanho do texto (D87). Aumenta o app inteiro na mesma proporção (zoom no
+// html), como o "Zoom da tela" do iPhone: letras, botões e espaços crescem
+// juntos e nada fica cortado. 'normal' | 'grande' | 'maior'
+export function preferenciaTexto() {
+    try { return localStorage.getItem(CHAVE_TEXTO) ?? 'normal'; } catch { return 'normal'; }
+}
+export function definirTexto(valor) {
+    try { localStorage.setItem(CHAVE_TEXTO, valor); } catch { /* vale nesta sessão */ }
+    if (valor === 'normal') delete document.documentElement.dataset.texto;
+    else document.documentElement.dataset.texto = valor;
+}
 const CORES_TOPO = { claro: '#FDFAF5', escuro: '#0C0A0A' };
 const meta = () => document.querySelector('meta[name="theme-color"]');
 const sistema = () => window.matchMedia?.('(prefers-color-scheme: dark)');
