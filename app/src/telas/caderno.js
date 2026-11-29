@@ -34,7 +34,7 @@ const normalizar = (t) => (t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 const CARIMBO_DA_EPOCA = {
     advento: 'Advento', natal: 'Natal', 'ano-novo': 'Ano Novo', 'semana-santa': 'Semana Santa',
     'sexta-santa': 'Sexta Santa', pascoa: 'Páscoa', pentecostes: 'Pentecostes', maes: 'Dia das Mães',
-    pais: 'Dia dos Pais', pastor: 'Dia do Pastor', reforma: 'Reforma',
+    pais: 'Dia dos Pais', pastor: 'Dia do Pastor', reforma: 'Reforma', criancas: 'Crianças',
 };
 
 // Abrir o caderno já num culto (resultado de busca nos Repertórios)

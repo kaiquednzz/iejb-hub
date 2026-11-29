@@ -126,11 +126,46 @@ html[data-guirlanda] .barra-abas { overflow: visible; padding-top: 18px; }
     20%, 60% { translate: 1.5px -2.5px; }
     40%, 80% { translate: -1px -1px; }
 }
-/* A ovelha pula; o boi balança a cabeça */
-.presepio-ovelha.pulando { animation: ovelha-pula 0.6s cubic-bezier(0.3, 1.4, 0.5, 1); }
-@keyframes ovelha-pula { 0%, 100% { translate: 0 0; } 40% { translate: 0 -9px; } 70% { translate: 0 1px; } }
-.presepio-boi.mexendo { transform-origin: 30% 80%; animation: boi-mexe 0.8s ease-in-out; }
-@keyframes boi-mexe { 0%, 100% { rotate: 0deg; } 30% { rotate: -6deg; } 65% { rotate: 4deg; } }
+/* --- Animações de toque, comuns a todas as cenas (data-toque="x" → .anim-x) --- */
+.cena-svg :is(.anim-alvo, [data-toque]) { transform-box: fill-box; transform-origin: 50% 100%; }
+.anim-pula { animation: anim-pula 0.6s cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes anim-pula { 0%, 100% { translate: 0 0; } 40% { translate: 0 -9px; } 70% { translate: 0 1px; } }
+.anim-mexe { transform-origin: 30% 80% !important; animation: anim-mexe 0.8s ease-in-out; }
+@keyframes anim-mexe { 0%, 100% { rotate: 0deg; } 30% { rotate: -6deg; } 65% { rotate: 4deg; } }
+.anim-balanca { animation: anim-balanca 1s ease-in-out; }
+@keyframes anim-balanca { 0%, 100% { rotate: 0deg; } 20% { rotate: -12deg; } 45% { rotate: 9deg; } 70% { rotate: -4deg; } }
+.anim-floresce { transform-origin: 50% 50% !important; animation: anim-floresce 0.7s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes anim-floresce { 0%, 100% { scale: 1; } 40% { scale: 1.35; rotate: 12deg; } }
+.anim-acende { transform-origin: 50% 50% !important; animation: anim-acende 0.9s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes anim-acende { 0%, 100% { scale: 1; } 35% { scale: 1.18; } }
+.anim-rola { transform-origin: 50% 50% !important; animation: anim-rola 1.2s cubic-bezier(0.3, 0.9, 0.3, 1); }
+@keyframes anim-rola { 0%, 100% { translate: 0 0; rotate: 0deg; } 45% { translate: 16px 0; rotate: 90deg; } }
+.anim-bate { transform-origin: 85% 30% !important; animation: anim-bate 0.7s ease-in; }
+@keyframes anim-bate { 0%, 100% { rotate: 0deg; } 35% { rotate: 28deg; } 50% { rotate: -14deg; } 60% { rotate: -10deg; } }
+.anim-sobe { animation: anim-sobe 1.5s cubic-bezier(0.3, 0.8, 0.3, 1); }
+@keyframes anim-sobe { 0%, 100% { translate: 0 0; } 45% { translate: 4px -22px; } }
+.anim-voa { transform-origin: 50% 50% !important; animation: anim-voa 1.2s ease-in-out; }
+@keyframes anim-voa { 0%, 100% { translate: 0 0; } 30% { translate: 6px -10px; } 60% { translate: -4px -4px; } }
+.anim-voa :is(.asa-esq, .asa-dir) { transform-box: fill-box; animation: asa-bate 0.3s ease-in-out 4; }
+.anim-voa .asa-esq { transform-origin: 100% 100%; }
+.anim-voa .asa-dir { transform-origin: 0% 100%; --lado: -1; }
+@keyframes asa-bate { 50% { rotate: calc(var(--lado, 1) * 22deg); } }
+.anim-sopra .cena-vapor { animation: vapor 1.4s ease-out; }
+
+/* O que mexe sozinho nas cenas (só opacity/transform) */
+.cena-svg :is(.cena-fogo, .cena-chama, .chama-viva, .cena-raios, .cena-raios-lentos, .cena-vapor, .cena-sobe) { transform-box: fill-box; transform-origin: center; }
+.cena-fogo { animation: fogo 2.6s calc(var(--i, 0) * -0.65s) ease-out infinite; }
+@keyframes fogo { 0% { scale: 0.2; opacity: 0; } 15% { opacity: 1; } 55% { scale: 1; opacity: 1; } 85%, 100% { scale: 1.1; opacity: 0; } }
+.chama-viva { transform-origin: 50% 100%; animation: chama-viva 1.6s calc(var(--i, 0) * -0.4s) ease-in-out infinite; }
+.cena-chama { --i: 0; }
+@keyframes chama-viva { 0%, 100% { scale: 1 1; } 50% { scale: 0.92 1.08; } }
+.cena-raios { animation: gira 24s linear infinite; }
+.cena-raios-lentos { animation: gira 40s linear infinite; }
+@keyframes gira { to { rotate: 360deg; } }
+.cena-vapor { animation: vapor 2.8s ease-in-out infinite; }
+@keyframes vapor { 0% { translate: 0 2px; opacity: 0.2; } 50% { opacity: 0.85; } 100% { translate: 0 -5px; opacity: 0; } }
+.cena-sobe { animation: sobe-coracao 3.2s calc(var(--i, 0) * -1.4s) ease-in-out infinite; }
+@keyframes sobe-coracao { 0% { translate: 0 6px; opacity: 0; } 30% { opacity: 1; } 100% { translate: 0 -14px; opacity: 0; } }
 
 /* --- Personagem que acena (mini Jesus na Agenda) -------------------------- */
 

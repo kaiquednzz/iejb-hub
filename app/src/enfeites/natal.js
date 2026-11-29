@@ -5,7 +5,7 @@
 // cajado, lanterna) e as pequenas (passarinho no telhado, palha, tábuas).
 
 // Paleta da noite de Belém
-const C = {
+export const C = {
     ceu: '#1E2A47', ceu2: '#243356', morro: '#2A3B5E', chao: '#3B3328', chaoLuz: '#56462F',
     madeira: '#8A5E3E', madeiraSombra: '#6E4A30', madeiraEscura: '#4A3322', tabua: '#3E2A1C',
     palha: '#E3BE62', palhaSombra: '#C49A44', palhaLuz: '#F0D27E',
@@ -78,7 +78,7 @@ ${fiapos}
 <rect x="76" y="134" width="30" height="6" rx="2" fill="${C.palha}"/>
 <rect x="84" y="134" width="1.4" height="16" fill="${C.madeiraSombra}"/><rect x="97" y="134" width="1.4" height="16" fill="${C.madeiraSombra}"/>
 <!-- Boi deitado ao fundo -->
-<g class="presepio-boi" data-toque="boi">
+<g class="presepio-boi" data-toque="mexe">
   <ellipse cx="140" cy="136" rx="20" ry="11" fill="${C.boi}"/>
   <ellipse cx="136" cy="132" rx="12" ry="6" fill="${C.boiLuz}"/>
   <path d="M130 120 C130 112 140 110 144 116 L146 128 C140 132 132 130 130 126 Z" fill="${C.boiLuz}"/>
@@ -138,7 +138,7 @@ ${fiapos}
 <rect x="236.5" y="80" width="1" height="70" fill="${C.madeiraSombra}"/>
 <circle cx="235" cy="112" r="3" fill="${C.pele}"/>
 <!-- Ovelha deitada na frente -->
-<g class="presepio-ovelha" data-toque="ovelha">
+<g class="presepio-ovelha" data-toque="pula">
   <g fill="${C.la}"><circle cx="262" cy="141" r="7"/><circle cx="271" cy="138" r="8"/><circle cx="281" cy="141" r="7"/><circle cx="268" cy="146" r="6"/><circle cx="278" cy="146" r="6"/></g>
   <g fill="${C.laSombra}"><circle cx="281" cy="144" r="4.5"/><circle cx="276" cy="148" r="3.5"/></g>
   <ellipse cx="256" cy="138" rx="5" ry="6.4" fill="${C.ovelhaCara}"/>

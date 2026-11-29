@@ -59,6 +59,8 @@ function epocasDoAno(ano) {
         { id: 'pais', de: somar(pais, -6), ate: pais },
         { id: 'namorados', de: iso(ano, 6, 10), ate: iso(ano, 6, 12) },
         { id: 'pastor', de: somar(pastor, -6), ate: pastor },
+        // Dia das Crianças (12/10): a semana que termina nele (o Kids)
+        { id: 'criancas', de: iso(ano, 10, 6), ate: iso(ano, 10, 12) },
         { id: 'reforma', de: iso(ano, 10, 31), ate: iso(ano, 10, 31) },
         { id: 'advento', de: advento, ate: iso(ano, 12, 23) },
         // O mês de aniversário da IEJB é julho: o mês inteiro, bem discreto

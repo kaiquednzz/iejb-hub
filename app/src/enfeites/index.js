@@ -108,7 +108,7 @@ function cenaDaEpoca() {
         svg.innerHTML = c.desenho();
         svg.querySelectorAll('[data-i]').forEach((el) => el.style.setProperty('--i', el.dataset.i));
         figura.append(svg);
-        ligarToquesDaCena(figura, svg);
+        if (!c.sobria) ligarToquesDaCena(figura, svg, epoca.id);
     } else {
         const desenho = desenhoDaEpoca(c.epoca);
         if (desenho) figura.append(desenho);
@@ -118,24 +118,26 @@ function cenaDaEpoca() {
     return figura;
 }
 
-// Toques do presépio: a estrela brilha e solta faíscas até a manjedoura; o
-// menino acena; a ovelha dá um pulinho; o boi mexe a cabeça.
-function ligarToquesDaCena(figura, svg) {
+// Toques da cena. Presépio: a estrela brilha e solta faíscas até a
+// manjedoura; o menino acena. As outras (e o resto do presépio): o grupo com
+// data-toque="x" toca a animação .anim-x no seu .anim-alvo; data-chuva solta
+// enfeites da época de onde o dedo tocou.
+function ligarToquesDaCena(figura, svg, epocaId) {
     const animar = (alvo, classe) => {
         if (reduzir()) return;
         alvo.classList.remove(classe);
         void alvo.getBoundingClientRect();
         alvo.classList.add(classe);
-        alvo.addEventListener('animationend', (e) => { if (e.target === alvo || alvo.contains(e.target)) alvo.classList.remove(classe); }, { once: true });
+        setTimeout(() => alvo.classList.remove(classe), 1600);
     };
     svg.addEventListener('click', (e) => {
         const peca = e.target.closest('[data-toque]');
         if (!peca) return;
         const qual = peca.dataset.toque;
-        if (qual === 'estrela') { animar(figura, 'estrela-brilhando'); faiscas(figura); }
-        else if (qual === 'menino') animar(figura, 'menino-acenando');
-        else if (qual === 'ovelha') animar(peca, 'pulando');
-        else if (qual === 'boi') animar(peca, 'mexendo');
+        if (qual === 'estrela') { animar(figura, 'estrela-brilhando'); faiscas(figura); return; }
+        if (qual === 'menino') { animar(figura, 'menino-acenando'); return; }
+        animar(peca.querySelector('.anim-alvo') ?? peca, `anim-${qual}`);
+        if (peca.dataset.chuva && !reduzir()) chuva(epocaId, { quantas: 12, origem: { x: e.clientX, y: e.clientY } });
     });
 }
 
