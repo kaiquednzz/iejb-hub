@@ -90,7 +90,7 @@ function secaoAparencia() {
         seletorTexto(),
         // Datas especiais (D79): Natal, Páscoa, Pentecostes... no Início
         h('div', { class: 'grupo-lista aparencia-cartao aparencia-enfeites' },
-            interruptor({ rotulo: 'Enfeites das datas especiais', descricao: 'Natal, Páscoa, Pentecostes e outras, no Início',
+            interruptor({ rotulo: 'Enfeites das datas especiais', descricao: 'Natal, Páscoa, Pentecostes e outras: guirlanda, presépio e companhia',
                 ligado: enfeitesLigados(), aoMudar: (v) => { ligarEnfeites(v); return true; } })));
 }
 

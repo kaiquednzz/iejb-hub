@@ -1708,7 +1708,7 @@ html[data-tema="escuro"] .segmentos::before { background: #342D2B; box-shadow: n
 /* Chuva de enfeites: só nos dias de festa, uma vez por dia */
 .epoca-chuva { position: fixed; inset: 0; z-index: 1500; pointer-events: none; overflow: hidden; }
 .epoca-peca {
-    position: absolute; top: -20px; left: var(--x);
+    position: absolute; top: var(--y0, -20px); left: var(--x);
     width: 9px; height: 9px; border-radius: 2px;
     background: var(--cor);
     animation: epCai var(--dur) var(--atraso) cubic-bezier(0.3, 0.2, 0.4, 1) forwards;

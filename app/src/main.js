@@ -23,6 +23,7 @@ import './estilo/computador.css';
 import './estilo/toques.css';
 import './estilo/sistema.css';
 import './estilo/caderno.css';
+import './estilo/enfeites.css';
 
 import { supabase } from './supabase.js';
 import { carregarConta } from './sessao.js';
@@ -38,6 +39,7 @@ import { telaEventos } from './telas/eventos.js';
 import { telaInicio } from './telas/inicio.js';
 import { telaRepertorios } from './telas/repertorios.js';
 import { telaCaderno } from './telas/caderno.js';
+import { enfeitar } from './enfeites/index.js';
 import { telaFinanceiro } from './telas/financeiro/index.js';
 import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, veEscalaDoLouvor } from './sessao.js';
 import { sincronizarPush } from './util/push.js';
@@ -119,6 +121,7 @@ function telaDaConta(conta) {
     if (rota === '#/caderno') return tela;
     tela.prepend(barraLateral(conta, rota));
     tela.append(barraAbas(conta, rota));
+    enfeitar(tela, rota); // Natal, Páscoa... (D93)
     return tela;
 }
 // Sem login, além de entrar só dá para pedir acesso e ler os documentos

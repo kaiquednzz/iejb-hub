@@ -1,9 +1,7 @@
-// Datas especiais no Início (D79): um cartão com um desenho da época, um
-// versículo curto e, nos dias de festa, uma chuva de enfeites na primeira
-// abertura do dia. Discreto de propósito: o resto do app não muda.
+// Desenhos das épocas (D79) e a chuva de enfeites. Desde a D93 eles são
+// usados pelos enfeites do app (enfeites/index.js): sem cartão de frase.
 // As regras de data ficam em util/epocas.js.
 import { h } from '../util/dom.js';
-import { epocaAtual, primeiraVezHoje, diaDeFesta } from '../util/epocas.js';
 import { hojeEmBrasilia } from '../util/datas.js';
 
 // Cores dos desenhos: tons médios, que ficam bem no claro e no escuro
@@ -11,21 +9,7 @@ const R = '#C8322B', RD = '#8F0D0B', G = '#E2A93B', GL = '#F4D58A', V = '#3E8E5E
     M = '#8A5A3C', ML = '#B98260', C = '#F6EBDB', PE = '#F1C9A5', P = '#F2A7A1', A = '#4F7CB8',
     S = '#9C8E80', SL = '#D3C8BC', ES = '#3A3432';
 
-const TEXTOS = {
-    advento: { titulo: 'Tempo de Advento', frase: 'Eis que a virgem conceberá e dará à luz um filho.', ref: 'Isaías 7:14' },
-    natal: { titulo: 'Feliz Natal', frase: 'Hoje vos nasceu o Salvador, que é Cristo, o Senhor.', ref: 'Lucas 2:11', saudacao: 'Feliz Natal' },
-    'ano-novo': { titulo: 'Feliz Ano Novo', frase: 'Eis que faço novas todas as coisas.', ref: 'Apocalipse 21:5', saudacao: 'Feliz Ano Novo' },
-    'semana-santa': { titulo: 'Semana Santa', frase: 'Hosana! Bendito o que vem em nome do Senhor!', ref: 'Marcos 11:9' },
-    'sexta-santa': { titulo: 'Sexta-feira Santa', frase: 'Ele foi ferido por causa das nossas transgressões.', ref: 'Isaías 53:5' },
-    pascoa: { titulo: 'Feliz Páscoa', frase: 'Ele não está aqui, porque já ressuscitou.', ref: 'Mateus 28:6', saudacao: 'Feliz Páscoa' },
-    pentecostes: { titulo: 'Pentecostes', frase: 'E todos foram cheios do Espírito Santo.', ref: 'Atos 2:4' },
-    maes: { titulo: 'Feliz Dia das Mães', frase: 'Levantam-se seus filhos e lhe chamam bem-aventurada.', ref: 'Provérbios 31:28' },
-    pais: { titulo: 'Feliz Dia dos Pais', frase: 'Como um pai se compadece dos filhos, assim o Senhor se compadece dos que o temem.', ref: 'Salmos 103:13' },
-    namorados: { titulo: 'Dia dos Namorados', frase: 'O amor é paciente, o amor é bondoso.', ref: '1 Coríntios 13:4' },
-    pastor: { titulo: 'Dia do Pastor', frase: 'Eu sou o bom pastor.', ref: 'João 10:11' },
-    reforma: { titulo: 'Dia da Reforma', frase: 'O justo viverá pela fé.', ref: 'Romanos 1:17' },
-    aniversario: { titulo: 'Mês de aniversário da IEJB', frase: 'Até aqui nos ajudou o Senhor.', ref: '1 Samuel 7:12' },
-};
+
 
 // Quantas velas da coroa do Advento já estão acesas: uma por domingo do
 // Advento que já chegou (o 1º é o 4º domingo antes do Natal)
@@ -177,28 +161,9 @@ function desenho(id, hoje) {
     return svg;
 }
 
-export function saudacaoDaEpoca() {
-    const epoca = epocaAtual();
-    if (!epoca) return null;
-    const hoje = hojeEmBrasilia();
-    // Só no dia em si (Natal é dia 25; Ano Novo, dia 1º), não na época toda
-    // A saudação muda só nos dias de festa (24 e 25/12, 31/12 e 1º/1, domingo de Páscoa)
-    return diaDeFesta(epoca, hoje) ? (TEXTOS[epoca.id]?.saudacao ?? null) : null;
-}
-
-export function blocoEpoca() {
-    const epoca = epocaAtual();
-    if (!epoca || !DESENHOS[epoca.id]) return null;
-    const hoje = hojeEmBrasilia();
-    const t = TEXTOS[epoca.id];
-    const cartao = h('section', { class: `epoca epoca-tom-${epoca.sobria ? 'sobrio' : 'festa'}`, 'aria-label': t.titulo },
-        desenho(epoca.id, hoje),
-        h('div', { class: 'epoca-textos' },
-            h('p', { class: 'epoca-titulo' }, t.titulo),
-            h('p', { class: 'epoca-frase' }, t.frase),
-            h('p', { class: 'epoca-ref' }, t.ref)));
-    if (diaDeFesta(epoca, hoje) && primeiraVezHoje(epoca.id)) requestAnimationFrame(() => chuva(epoca.id));
-    return cartao;
+// O desenho da época (cena do Início para as épocas sem cena própria)
+export function desenhoDaEpoca(id, hoje = hojeEmBrasilia()) {
+    return DESENHOS[id] ? desenho(id, hoje) : null;
 }
 
 // Chuva de enfeites: ~2,5 s, uma vez por dia, só transform/opacity. Some sozinha.
@@ -208,14 +173,16 @@ const PECAS_DA_CHUVA = {
 const CORES_DA_CHUVA = {
     natal: [G, GL, '#FFFFFF'], 'ano-novo': [R, G, P, '#FFFFFF'], pascoa: [P, C, GL], pentecostes: [R, G], aniversario: [R, G, P, C],
 };
-function chuva(id) {
+export function chuva(id, { quantas = 26, origem = null } = {}) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const formas = PECAS_DA_CHUVA[id] ?? ['confete'];
     const cores = CORES_DA_CHUVA[id] ?? [R, G];
     const camada = h('div', { class: 'epoca-chuva', 'aria-hidden': 'true' });
-    for (let i = 0; i < 26; i += 1) {
+    for (let i = 0; i < quantas; i += 1) {
         const peca = h('span', { class: `epoca-peca peca-${formas[i % formas.length]}` });
-        peca.style.setProperty('--x', `${Math.random() * 100}vw`);
+        // De um ponto (o toque) ou do céu todo
+        peca.style.setProperty('--x', origem ? `${origem.x + (Math.random() * 120 - 60)}px` : `${Math.random() * 100}vw`);
+        if (origem) peca.style.setProperty('--y0', `${origem.y}px`);
         peca.style.setProperty('--deriva', `${(Math.random() * 60 - 30).toFixed(0)}px`);
         peca.style.setProperty('--giro', `${(Math.random() * 540 - 270).toFixed(0)}deg`);
         peca.style.setProperty('--atraso', `${(Math.random() * 0.9).toFixed(2)}s`);

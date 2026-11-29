@@ -374,22 +374,32 @@ test('Aparência: escolher Escuro vale na hora e fica salvo', async ({ page, sim
     await expect(page.getByRole('button', { name: 'Escuro' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-// --- Datas especiais (D79) ---------------------------------------------------
-test('Natal: o Início ganha o cartão da época e a saudação', async ({ page, simular }) => {
+// --- Enfeites da época (D93) ---------------------------------------------------
+test('Natal: guirlanda na barra, presépio no Início e mini Jesus na Agenda', async ({ page, simular }) => {
     await simular.abrir('?epoca=natal#/inicio', umaConta());
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Feliz Natal, Ana');
-    await expect(page.locator('.epoca')).toContainText('Lucas 2:11');
+    // Sem frase: a saudação é a de sempre
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Boa (tarde|noite|dia), Ana/);
+    await expect(page.locator('.barra-abas .guirlanda-lampada .guirlanda-peca')).toHaveCount(15);
+    await expect(page.getByRole('img', { name: /Presépio/ })).toBeVisible();
     await expect(page.locator('.epoca-chuva')).toHaveCount(1); // dia de festa: chuva na 1ª abertura
+    // Tocar na estrela solta faíscas
+    await page.locator('.presepio-estrela').click({ force: true });
+    await expect(page.locator('.cena-faisca').first()).toBeAttached();
+    await page.getByRole('link', { name: 'Agenda' }).first().click();
+    const mascote = page.getByRole('button', { name: /Menino Jesus acenando/ });
+    await expect(mascote).toBeVisible();
+    await mascote.click();
+    await expect(page.locator('.mascote-coracao')).toBeAttached();
 });
 
 test('fora de época não aparece nada; desligar os enfeites esconde', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta());
-    await expect(page.locator('.epoca')).toHaveCount(0); // 23/11 não é data especial
+    await expect(page.locator('.cena-epoca, .guirlanda')).toHaveCount(0); // 23/11 não é data especial
     await page.goto('/?epoca=pascoa#/voce');
     await page.getByRole('switch', { name: /Enfeites das datas especiais/ }).uncheck({ force: true });
     await page.goto('/?epoca=pascoa#/inicio');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Boa tarde, Ana/);
-    await expect(page.locator('.epoca')).toHaveCount(0);
+    await expect(page.locator('.cena-epoca, .guirlanda')).toHaveCount(0);
 });
 
 // --- Montar escala em calendário (D81) ----------------------------------------
