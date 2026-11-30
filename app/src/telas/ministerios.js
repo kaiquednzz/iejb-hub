@@ -10,6 +10,7 @@ import { veFinanceiro, cuidaDosEventos, eLiderDeLouvor, nomeCurto, veEscalaDoLou
 import { abrirFolha, avisar, confirmar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { nomeDoTitulo } from '../util/titulos.js';
+import { lembrado, lembrar } from '../util/memoria.js';
 
 export function telaMinisterios(conta) {
     const areas = [
@@ -25,7 +26,11 @@ export function telaMinisterios(conta) {
     });
 
     // Os outros ministérios (D71): por enquanto, quem serve e quem lidera
-    const outros = h('ul', { class: 'capas-ministerios', 'aria-label': 'Outros ministérios' });
+    // Esqueleto das capas (D121): o lugar delas já existe, a Administração não desce
+    const outros = h('ul', { class: 'capas-ministerios', 'aria-label': 'Outros ministérios', 'aria-busy': 'true' },
+        [0, 1].map(() => h('li', { 'aria-hidden': 'true' }, h('div', { class: 'capa-outro esqueleto' },
+            h('span', { class: 'esq-linha grossa', style: { width: '60%' } }),
+            h('span', { class: 'esq-linha', style: { width: '40%', marginTop: '6px' } })))));
     carregarOutros(conta, outros);
 
     return h('div', { class: 'tela tela-app tela-ministerios' },
@@ -48,11 +53,20 @@ export function telaMinisterios(conta) {
     );
 }
 
+// Já viu nesta sessão: as capas aparecem na hora e atualizam por trás
 async function carregarOutros(conta, lugar) {
-    const { data } = await supabase.from('ministerio')
+    const chave = `ministerios:${conta.id}`;
+    const vistos = lembrado(chave);
+    if (vistos && lugar.hasAttribute('aria-busy')) desenharOutros(conta, lugar, vistos);
+    const { data, error } = await supabase.from('ministerio')
         .select('id, nome, ativo, membro_ministerio ( ativo )')
         .neq('nome', 'Louvor').eq('ativo', true).order('nome');
-    const itens = (data ?? []).map((m, i) => {
+    if (error && !lugar.hasAttribute('aria-busy')) return; // falhou: fica o que já estava
+    if (lembrar(chave, data ?? []) || lugar.hasAttribute('aria-busy')) desenharOutros(conta, lugar, data ?? []);
+}
+
+function desenharOutros(conta, lugar, data) {
+    const itens = data.map((m, i) => {
         const n = m.membro_ministerio.filter((v) => v.ativo).length;
         return h('li', { style: { '--i': i } }, h('a', { class: 'capa-outro', href: `#/ministerio/${m.id}` },
             h('span', { class: 'capa-outro-nome' }, m.nome),
@@ -64,6 +78,7 @@ async function carregarOutros(conta, lugar) {
         novo.addEventListener('click', () => folhaMinisterio(null, () => carregarOutros(conta, lugar)));
         itens.push(h('li', null, novo));
     }
+    lugar.removeAttribute('aria-busy');
     lugar.replaceChildren(...itens);
 }
 

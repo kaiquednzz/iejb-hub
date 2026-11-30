@@ -13,7 +13,7 @@ export function definirTexto(valor) {
     if (valor === 'normal') delete document.documentElement.dataset.texto;
     else document.documentElement.dataset.texto = valor;
 }
-const CORES_TOPO = { claro: '#FDFAF5', escuro: '#0C0A0A' };
+const CORES_TOPO = { claro: '#FDFAF5', escuro: '#0E0D0C' };
 const meta = () => document.querySelector('meta[name="theme-color"]');
 const sistema = () => window.matchMedia?.('(prefers-color-scheme: dark)');
 
