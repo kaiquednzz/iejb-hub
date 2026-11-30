@@ -1599,9 +1599,13 @@ html[data-tema="escuro"] .inicio-dia {
     --texto-vinho: #3A0A09;
     --cor-titulo: #3A0A09;
 }
-html[data-tema="escuro"] .botao-secundario:hover:not(:disabled) { background: #4A1D19; }
+html[data-tema="escuro"] .botao-secundario:hover:not(:disabled) { background: #3C302E; }
 html[data-tema="escuro"] .aniversario-faixa.hoje { border-color: #5A4520; }
-html[data-tema="escuro"] .segmentos::before { background: #342D2B; box-shadow: none; }
+html[data-tema="escuro"] .segmentos::before { background: #3A3533; box-shadow: none; }
+/* Vidro no escuro precisa ser mais opaco: texto claro passando por baixo
+   aparece muito mais do que texto escuro passando sob o vidro claro */
+html[data-tema="escuro"] .barra-fundo,
+html[data-tema="escuro"] .cabecalho { background: rgb(var(--fundo-rgb) / 0.96); }
 
 .secao-aparencia { margin-top: var(--esp-8); }
 .secao-aparencia .rotulo-secao { margin-top: 0; }
