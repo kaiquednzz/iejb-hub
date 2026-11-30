@@ -1267,6 +1267,18 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 .mural-lista > li { animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards; }
 .mural-vazio { margin: 0; padding: var(--esp-5); border: 1px dashed var(--cor-borda-forte); border-radius: var(--raio-3); font: var(--texto-corpo); color: var(--cor-texto-2); text-align: center; }
 .mural-mais { display: block; margin: var(--esp-2) auto 0; min-height: 44px; }
+/* Rolagem contínua (D112): a sentinela é invisível e fica no fim da lista;
+   enquanto a próxima página vem, três pontinhos no lugar dela. */
+.mural-rodape { display: grid; justify-items: center; min-height: 1px; }
+.mural-sentinela { width: 1px; height: 1px; }
+.mural-carregando { display: flex; gap: 6px; padding: var(--esp-5) 0; }
+.mural-carregando span { width: 6px; height: 6px; border-radius: 50%; background: var(--cor-texto-3); animation: muralPonto 1s ease-in-out infinite; }
+.mural-carregando span:nth-child(2) { animation-delay: 0.15s; }
+.mural-carregando span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes muralPonto { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .mural-carregando span { animation: none; opacity: 0.6; } }
+.mural-fim { margin: 0; padding: var(--esp-5) 0 var(--esp-2); font: var(--texto-apoio); color: var(--cor-texto-3); text-align: center; }
+.mural-tentar { min-height: 44px; }
 .mural-publicar { gap: 4px; font-weight: 600; }
 
 .mural-cartao {
