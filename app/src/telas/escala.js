@@ -19,6 +19,7 @@ import { chama } from '../util/chama.js';
 import { blocoAjustar } from './ajustar-escala.js';
 import { estadoDoPush, ativarPush } from '../util/push.js';
 import { guardarEscala, escalaGuardada, eErroDeRede } from '../offline.js';
+import { lembrado, lembrar } from '../util/memoria.js';
 
 const SEMANAS_A_MOSTRAR = 6;
 const SEMANAS_PARA_GERAR = 8;
@@ -51,6 +52,13 @@ export function telaEscala(conta) {
     );
 
     const seletores = new Map(); // culto.id → abre o bloco dele
+    // Já viu a Escala nesta sessão: aparece na hora e atualiza por trás
+    const chave = `escala:${conta.id}`;
+    const vista = lembrado(chave);
+    if (vista) {
+        lista.removeAttribute('aria-busy');
+        desenhar(vista);
+    }
     carregar();
     return tela;
 
@@ -82,7 +90,8 @@ export function telaEscala(conta) {
             return;
         }
         guardarEscala(conta.id, cultos);
-        desenhar(cultos);
+        // Só redesenha se mudou: quem já está mexendo na tela não perde nada
+        if (lembrar(chave, cultos)) desenhar(cultos);
     }
 
     // offlineDesde: quando veio da cópia local, a data dessa cópia

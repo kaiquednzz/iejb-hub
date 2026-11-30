@@ -12,6 +12,7 @@ import { secaoGrupos } from './grupos.js';
 import { mensagemDoBanco } from '../../util/erros.js';
 import { vazio } from './pecas.js';
 import { botaoConvite } from '../convite.js';
+import { lembrado, lembrar } from '../../util/memoria.js';
 
 // A mesma tela serve dois lugares:
 //   - Louvor > Equipe: pessoas e grupos do Louvor;
@@ -36,6 +37,10 @@ export function telaEquipe(conta, { area = 'louvor' } = {}) {
     );
 
     const ctx = { conta, recarregar: carregar, dados: () => dados, area };
+    // Já viu nesta sessão: aparece na hora e atualiza por trás
+    const chave = `equipe:${area}:${conta.id}`;
+    const vista = lembrado(chave);
+    if (vista) mostrar(vista);
     carregar();
     return tela;
 
@@ -44,12 +49,19 @@ export function telaEquipe(conta, { area = 'louvor' } = {}) {
         lugar.removeAttribute('aria-busy');
         if (resultado.erro) {
             console.error(resultado.erro);
+            if (dados) return; // falhou: fica o que já estava na tela
             const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
             botao.addEventListener('click', () => { lugar.setAttribute('aria-busy', 'true'); lugar.replaceChildren(esqueleto()); carregar(); });
             lugar.replaceChildren(vazio('Não foi possível carregar a equipe.', mensagemDoBanco(resultado.erro), botao));
             return;
         }
-        dados = resultado.dados;
+        // Só redesenha se mudou: quem está no meio da lista não perde o lugar
+        if (lembrar(chave, resultado.dados) || !dados) mostrar(resultado.dados);
+    }
+
+    function mostrar(novos) {
+        lugar.removeAttribute('aria-busy');
+        dados = novos;
         desenharAbas();
         desenharSecao();
     }
