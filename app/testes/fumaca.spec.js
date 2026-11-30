@@ -571,3 +571,36 @@ test('busca nos Repertórios abre o culto direto no caderno (D92)', async ({ pag
     await expect(page).toHaveURL(/#\/caderno$/);
     await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 4', { timeout: 8000 });
 });
+
+// --- Telas que lembram (D97) ------------------------------------------------------
+const CULTOS_DA_AGENDA = Array.from({ length: 14 }, (_, i) => ({
+    id: `ag${i}`, nome: 'Culto da Família', rotulo: null, estado: 'ativo', escala: [],
+    data: `2026-12-${String(i * 2 + 1).padStart(2, '0')}`, horario: '18:00:00',
+}));
+
+test('tela já vista abre na hora, sem esqueleto, e busca o novo por trás (D97)', async ({ page, simular }) => {
+    await simular.abrir('#/agenda', umaConta(), { culto: CULTOS_DA_AGENDA });
+    await expect(page.locator('.agenda-culto').first()).toBeVisible();
+    // Daqui pra frente o banco demora: a Agenda tem que vir da memória
+    await page.route('**/rest/v1/**', async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); return r.fallback(); });
+    await page.getByRole('link', { name: 'Ministérios' }).last().click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ministérios');
+    const antes = simular.chamadas.length;
+    await page.getByRole('link', { name: 'Agenda' }).last().click();
+    await expect(page.locator('.agenda-culto').first()).toBeVisible({ timeout: 1000 });
+    await expect(page.locator('.agenda .esqueleto')).toHaveCount(0);
+    expect(simular.chamadas.length).toBe(antes); // só leitura: nada foi gravado
+});
+
+test('voltar à aba devolve a rolagem; tocar na aba ativa sobe ao topo (D97)', async ({ page, simular }) => {
+    await simular.abrir('#/agenda', umaConta(), { culto: CULTOS_DA_AGENDA });
+    await expect(page.locator('.agenda-culto').nth(10)).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+    await page.getByRole('link', { name: 'Você' }).last().click();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0); // tela nova começa do topo
+    await page.getByRole('link', { name: 'Agenda' }).last().click();
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(600);
+    await page.getByRole('link', { name: 'Agenda' }).last().click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});

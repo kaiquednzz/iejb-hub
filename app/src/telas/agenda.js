@@ -10,6 +10,7 @@ import { naoVai, FUNCAO_MESA } from '../util/escala.js';
 import { escalaGuardada } from '../offline.js';
 import { botaoAgenda } from '../util/agenda.js';
 import { marcarEscalado } from '../util/chama.js';
+import { lembrado, lembrar } from '../util/memoria.js';
 
 const SEMANAS = 10;
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -26,11 +27,20 @@ export function telaAgenda(conta) {
             lista,
         ),
     );
+    // Já viu a Agenda nesta sessão: aparece na hora e atualiza por trás
+    const chave = `agenda:${conta.id}`;
+    const vista = lembrado(chave);
+    if (vista) desenhar(vista);
     carregar();
     return tela;
 
     async function carregar() {
+        if (vista && !navigator.onLine) return; // sem internet: fica o que já estava na tela
         const [cultos, eventos] = await Promise.all([cultosDaIgreja(conta), proximosEventos().catch(() => [])]);
+        if (lembrar(chave, { cultos, eventos })) desenhar({ cultos, eventos });
+    }
+
+    function desenhar({ cultos, eventos }) {
         lista.removeAttribute('aria-busy');
         // Evento no horário de um culto vira uma linha só (o culto, com o nome do evento)
         const casados = new Map(cultos.map((c) => [c, eventoDoCulto(c, eventos)]));

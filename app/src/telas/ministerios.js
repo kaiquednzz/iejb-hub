@@ -10,6 +10,7 @@ import { veFinanceiro, cuidaDosEventos, eLiderDeLouvor, nomeCurto, veEscalaDoLou
 import { abrirFolha, avisar, confirmar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { nomeDoTitulo } from '../util/titulos.js';
+import { lembrado, lembrar } from '../util/memoria.js';
 
 export function telaMinisterios(conta) {
     const areas = [
@@ -48,11 +49,20 @@ export function telaMinisterios(conta) {
     );
 }
 
+// Já viu nesta sessão: as capas aparecem na hora e atualizam por trás
 async function carregarOutros(conta, lugar) {
-    const { data } = await supabase.from('ministerio')
+    const chave = `ministerios:${conta.id}`;
+    const vistos = lembrado(chave);
+    if (vistos && !lugar.childElementCount) desenharOutros(conta, lugar, vistos);
+    const { data, error } = await supabase.from('ministerio')
         .select('id, nome, ativo, membro_ministerio ( ativo )')
         .neq('nome', 'Louvor').eq('ativo', true).order('nome');
-    const itens = (data ?? []).map((m, i) => {
+    if (error && lugar.childElementCount) return; // falhou: fica o que já estava
+    if (lembrar(chave, data ?? []) || !lugar.childElementCount) desenharOutros(conta, lugar, data ?? []);
+}
+
+function desenharOutros(conta, lugar, data) {
+    const itens = data.map((m, i) => {
         const n = m.membro_ministerio.filter((v) => v.ativo).length;
         return h('li', { style: { '--i': i } }, h('a', { class: 'capa-outro', href: `#/ministerio/${m.id}` },
             h('span', { class: 'capa-outro-nome' }, m.nome),

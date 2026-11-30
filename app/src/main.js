@@ -62,6 +62,7 @@ import { ligarDetalhes } from './util/detalhes.js';
 import { vigiarConexao } from './util/conexao.js';
 import { ligarMonitor } from './util/monitor.js';
 import { ligarVoltarArrastando } from './util/voltar-arrastando.js';
+import { esquecerTudo } from './util/memoria.js';
 
 ligarToques();
 ligarDetalhes();
@@ -211,8 +212,32 @@ function pularEntradas(tela) {
     }
 }
 
+// Cada tela lembra até onde você rolou (etapa 1 do UX premium), como as
+// abas do iPhone: trocar de aba ou voltar te devolve no mesmo ponto. Entrar
+// num nível mais fundo (avança) começa do topo, como no app nativo.
+const rolagens = new Map(); // rota → scrollY
+
+// Tela que ainda não tinha o conteúdo (veio do banco agora): volta para a
+// posição assim que ela crescer o bastante. Desiste em 1,5 s ou se a pessoa
+// mexer na tela antes, para nunca puxar a rolagem de quem já está lendo.
+function esperarAltura(alvo) {
+    const fim = Date.now() + 1500;
+    const parar = () => { observador.disconnect(); removeEventListener('touchstart', parar); removeEventListener('wheel', parar); };
+    const observador = new ResizeObserver(() => {
+        if (Date.now() > fim) return parar();
+        window.scrollTo({ top: alvo, behavior: 'instant' });
+        if (window.scrollY >= alvo - 1) parar();
+    });
+    observador.observe(raiz);
+    addEventListener('touchstart', parar, { passive: true, once: true });
+    addEventListener('wheel', parar, { passive: true, once: true });
+    setTimeout(parar, 1500);
+}
+
 function mostrar(tela) {
     const jaTinhaTela = Boolean(raiz.firstElementChild?.matches('.tela'));
+    if (jaTinhaTela) rolagens.set(rotaAnterior, window.scrollY);
+    let rolagem = 0;
     const trocar = () => {
         corDoTopo(null); // cada tela começa com a cor padrão do topo
         raiz.replaceChildren(tela);
@@ -220,14 +245,18 @@ function mostrar(tela) {
         ligarTituloCompacto(tela);
         // Leitor de tela: anuncia a tela nova lendo o título dela
         tela.querySelector('h1')?.focus({ preventScroll: true });
-        window.scrollTo(0, 0);
+        // 'instant': o html tem scroll-behavior smooth, e aqui não pode deslizar
+        window.scrollTo({ top: rolagem, behavior: 'instant' });
+        if (window.scrollY < rolagem - 1) esperarAltura(rolagem);
     };
     // Depois do gesto de voltar (D88) a tela já saiu deslizando: sem transição
     const depoisDoGesto = Boolean(document.documentElement.dataset.semTransicao);
     delete document.documentElement.dataset.semTransicao;
     const semMovimento = depoisDoGesto || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const para = location.hash;
-    document.documentElement.dataset.troca = tipoDeTroca(rotaAnterior, para);
+    const troca = tipoDeTroca(rotaAnterior, para);
+    document.documentElement.dataset.troca = troca;
+    if (troca === 'aba' || troca === 'volta') rolagem = rolagens.get(para) ?? 0;
     rotaAnterior = para;
     if (document.startViewTransition && !semMovimento && raiz.firstElementChild?.matches('.tela')) {
         document.startViewTransition(trocar);
@@ -242,12 +271,21 @@ function mostrar(tela) {
 // supabase-js segura um "cadeado" da sessão enquanto ele roda e a chamada
 // ficaria esperando para sempre. Por isso o setTimeout joga para depois.
 supabase.auth.onAuthStateChange((evento, sessao) => {
-    if (evento === 'SIGNED_OUT') apagarCopiasLocais();
+    if (evento === 'SIGNED_OUT') { apagarCopiasLocais(); esquecerTudo(); rolagens.clear(); }
     if (usuarioAtual === undefined) return; // a primeira decisão ainda está rodando
     const mudouQuem = (sessao?.user.id ?? null) !== usuarioAtual;
     if (evento === 'USER_UPDATED' || evento === 'SIGNED_OUT' || mudouQuem) {
         setTimeout(decidirTela, 0);
     }
+});
+
+// Tocar na aba em que você já está sobe a tela até o topo (iPhone, Instagram).
+// O link aponta para o mesmo #, então o hashchange nem dispararia.
+document.addEventListener('click', (evento) => {
+    const aba = evento.target.closest?.('a[aria-current="page"]');
+    if (!aba || aba.getAttribute('href') !== location.hash) return;
+    evento.preventDefault();
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 });
 
 window.addEventListener('hashchange', () => {
