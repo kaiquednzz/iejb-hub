@@ -296,7 +296,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         return artigo;
     }
 
-    // Fotos como no Instagram (D97): uma por vez, na largura toda, passando
+    // Fotos como no Instagram (D110): uma por vez, na largura toda, passando
     // para o lado com o dedo (scroll-snap, a rolagem nativa do navegador, sem
     // biblioteca). Pontinhos e "1/4" dizem quantas são.
     //

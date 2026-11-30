@@ -1250,7 +1250,7 @@ blockquote.mural-palavra { position: relative; margin: 0; padding: 46px var(--es
 .mural-palavra-texto { position: relative; margin: 0; font: italic 600 22px/1.4 var(--fonte-titulo); color: var(--cor-titulo); white-space: pre-line; text-wrap: pretty; }
 .mural-referencia { display: block; margin-top: var(--esp-3); font: var(--texto-rotulo); font-style: normal; letter-spacing: var(--rotulo-espaco); text-transform: uppercase; color: var(--cor-texto-2); }
 
-/* Fotos: carrossel de uma por vez, na largura do post (D97) */
+/* Fotos: carrossel de uma por vez, na largura do post (D110) */
 .mural-fotos { position: relative; margin: 0 calc(-1 * var(--esp-4)); aspect-ratio: 4 / 3; max-height: min(78vh, 640px); overflow: hidden; background: var(--cor-superficie-rebaixada); }
 .mural-trilho {
     display: flex; height: 100%;
