@@ -430,6 +430,11 @@ test('Montar: o mês é um calendário com o grupo de cada semana', async ({ pag
     await expect(semanas.first().locator('.cal-grupo')).toHaveText('G2');
     await expect(page.locator('.cal-dia[data-estado="publicada"]')).toHaveCount(2);
     await expect(page.locator('.cal-dia[data-estado="vazio"]')).toHaveCount(2);
+    // A folha do dia já diz quem toca (D140)
+    await page.getByRole('button', { name: /domingo 6/i }).click();
+    await expect(page.locator('.folha-curta-quem')).toHaveText('Ana');
+    await page.getByRole('button', { name: 'Fechar' }).click();
+    await expect(page.locator('.folha-curta')).toHaveCount(0);
     // O dia vazio já pede o grupo; escolher escala só aquele culto
     await page.getByRole('button', { name: /domingo 13/i }).click();
     await expect(page.locator('.folha-curta')).toContainText('Culto da Família');
