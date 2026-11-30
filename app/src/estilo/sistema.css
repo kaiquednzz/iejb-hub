@@ -122,7 +122,9 @@
     min-height: calc(56px + env(safe-area-inset-top));
     margin: 0;
     padding: env(safe-area-inset-top) max(var(--esp-4), (100% - 720px) / 2) 0;
-    background: rgb(var(--fundo-rgb) / 0.88);
+    /* Quase opaco (D124): o desfoque não pega o fundo aqui (o cabeçalho tem
+       view-transition-name), e o texto da tela passava nítido por trás */
+    background: rgb(var(--fundo-rgb) / 0.97);
     -webkit-backdrop-filter: var(--desfoque);
     backdrop-filter: var(--desfoque);
     border-bottom: 1px solid var(--cor-borda);

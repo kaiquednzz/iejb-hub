@@ -6,7 +6,7 @@
 | **Instituição** | IEJB, Igreja Evangélica do Jardim Brasil |
 | **Responsável pelo projeto e desenvolvimento** | Kaique |
 | **Status** | Em desenvolvimento (etapa 4): banco, login, escala, PWA gestão de pessoas e acessos, montagem da escala, repertório com botões de streaming, fotos de perfil, avisos por push e ajuste da escala pelo líder de grupo prontos (todas as regras do piloto têm tela); app publicado em `app.iejb.com.br`. Sem aprovação institucional definitiva. |
-| **Versão deste documento** | 3.32 (Telas que lembram) |
+| **Versão deste documento** | 3.32 (UX premium: telas que lembram, barra flutuante e folhas) |
 | **Última atualização** | 28/11/2026 |
 
 > Este documento registra a visão atual do IEJB Hub para que ela possa evoluir depois.
@@ -513,6 +513,7 @@ A mensalidade contemplaria: utilização, hospedagem, manutenção, correções,
 | D121 | **Esqueletos com a forma da tela pronta** (30/11/2026, etapa 2 do UX premium). O esqueleto desenha as mesmas caixas da tela que vai chegar: semanas com os blocos dos dias na Escala, mês e linhas com a folhinha na Agenda, lugar do botão de cadastrar e linhas com rosto na Equipe (as abas Pessoas/Grupos já nascem no lugar), capas pequenas em Ministérios (`app/src/estilo/esqueletos.css`). Em rede boa ninguém vê esqueleto: ele só acende se a espera passar de 150 ms (`@starting-style` nos contêineres com `aria-busy`). Abrindo o app de novo, a Escala já desenha a última cópia salva no aparelho e o banco confirma logo depois. |
 | D122 | **Folha que fecha arrastando** (30/11/2026, etapa 3 do UX premium). A alça desenhada no topo das folhas prometia um gesto que não existia. Agora, no celular, a folha segue o dedo para baixo (pela alça, pelo título ou pelo conteúdo quando ele já está no topo da rolagem) e o fundo escuro clareia junto. Soltou depois de 1/3 da altura ou num gesto rápido: fecha, continuando na velocidade do dedo. Senão volta para o lugar. Campos de texto não iniciam o gesto. O X, o Esc e o toque fora continuam (`util/folha.js`, vale para todas as folhas do app de uma vez). |
 | D123 | **Ícone que reage só nas confirmações** (30/11/2026, etapa 4 do UX premium, revê a D59). O gesto do ícone ao tocar (sino balança, moeda gira...) fica só nos botões que confirmam algo: o botão principal e o de enviar formulário. Nos outros botões e links ele cansava e competia com o "afundar" do próprio botão, que já responde ao toque. O ✓ que se desenha ao copiar e a comemoração continuam. |
+| D124 | **Revisão tela a tela, parte 1** (30/11/2026, etapa 5 do UX premium). Equipe/Pessoas: os selos (Líder de louvor, Sem acesso...) descem para baixo do nome em vez de espremê-lo em três linhas. Cabeçalho quase opaco: o desfoque não pegava o fundo e o texto da tela passava nítido por trás. Agenda: tocar num culto em que você serve abre esse culto na Escala (dentro das 6 semanas que ela mostra), não o topo dela. |
 | D39 | **Histórico de repertórios.** Depois que o culto começa, o repertório dele é de todo o ministério (antes, só de quem é do culto, D36). Tela "Repertórios" no Louvor: por mês, busca por música ("tocada 3 vezes · última em ..."), filtro por grupo. Culto cancelado não entra. |
 | D40 | **Início e módulos.** O app abre no Início: saudação, próximo compromisso, pedidos de acesso (admin) e a grade de módulos. Cada módulo declara quem vê e para onde vai; Pregações, Kids e Financeiro aparecem como "Em breve" (decisão de Kaique: mostrar para onde o Hub vai). Dentro do Louvor ficam as abas Escala, Montar, Repertórios e Equipe; Eventos do site é módulo próprio do admin. O cabeçalho dos módulos tem "‹ Início". |
 | D38 | ~~Cifras integradas~~ **Revogada em 15/11/2026.** Foi feita (colar do Cifra Club, ChordPro, transpor para o tom do culto, offline), mas o Cifra Club não tem API e bloqueia leitura automática por servidor (403, testado), e colar a cifra pelo celular ficou trabalhoso para líderes leigos. Pela diretriz principal, saiu. O código está no git (commit bb2f9d6). |
@@ -748,7 +749,7 @@ Precisam ser respondidas, de preferência com o líder de louvor, antes de defin
 | 3.29 | 29/11/2026 | Enfeites da época pelo app, sem frase (D93). |
 | 3.30 | 29/11/2026 | Desenhos de todas as épocas e o Dia das Crianças (D94). |
 | 3.31 | 30/11/2026 | Home com cara de rede social: post de feed, feed de ponta a ponta, destaques em círculo, rolagem contínua e títulos de app (D95, D110–D113). Escuro mais calmo (D96). |
-| 3.32 | 30/11/2026 | Telas que lembram: abrem na hora e guardam a rolagem (D97). |
+| 3.32 | 30/11/2026 | UX premium: telas que lembram (D97), barra de abas flutuante (D120), esqueletos com a forma da tela (D121), folha que fecha arrastando (D122), ícone que reage nas confirmações (D123) e revisão tela a tela, parte 1 (D124). |
 | 3.24 | 28/11/2026 | Acabamentos de app (D88). |
 | 3.23 | 28/11/2026 | Tamanho do texto (D87). |
 | 3.22 | 28/11/2026 | Voz do app (D85); tutorial por papel e Primeiros passos (D86). |

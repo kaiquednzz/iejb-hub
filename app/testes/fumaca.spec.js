@@ -675,3 +675,13 @@ test('folha: arrastar pouco e devagar volta; arrastar para baixo fecha (D122)', 
     await arrastar(page, ponto, ponto.y + 320);
     await expect(folha).toHaveCount(0);
 });
+
+test('Agenda: tocar no culto em que você serve abre esse culto na Escala (D124)', async ({ page, simular }) => {
+    const item = { id: 'i9', pessoa_id: 'p-eu', instrumento_exibido: ['Violão'], saiu_em: null, pessoa: { id: 'p-eu', nome: 'Ana Souza', apelido: null, foto: null } };
+    const culto = (id, data, esc) => ({ id, nome: 'Culto da Família', rotulo: null, estado: 'ativo', data, horario: '18:00:00', repertorio_item: [],
+        escala: esc ? [{ id: `e-${id}`, estado: 'publicada', escala_item: [item], escala_grupo: [] }] : [] });
+    await simular.abrir('#/agenda', umaConta({ louvor: true }), { culto: [culto('c1', '2026-11-29'), culto('c2', '2026-12-06', true)] });
+    await page.locator('a.agenda-culto').click();
+    await expect(page).toHaveURL(/#\/escala$/);
+    await expect(page.locator('.bloco-dia[data-culto="c2"]')).toHaveClass(/\bsel\b/);
+});
