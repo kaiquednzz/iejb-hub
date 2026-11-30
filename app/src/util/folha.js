@@ -51,7 +51,9 @@ export function abrirFolha({ titulo, conteudo, aoFechar }) {
     );
 
     let fechando = false;
-    function fechar() {
+    // arrastada: fechou pelo gesto, a caixa já está no meio do caminho e só
+    // termina de descer dali (sem a animação do CSS, que começaria do topo)
+    function fechar({ arrastada = null } = {}) {
         if (fechando) return;
         fechando = true;
         let terminou = false;
@@ -67,6 +69,16 @@ export function abrirFolha({ titulo, conteudo, aoFechar }) {
         // Fechou ainda subindo: cancela a subida (feita pelo JS), senão ela
         // ficaria por cima da animação de descida do CSS
         caixa.getAnimations().forEach((a) => { if (!(a instanceof CSSAnimation)) a.cancel(); });
+        if (arrastada) {
+            // Continua na velocidade do dedo: quanto mais rápido soltou, mais curta
+            const falta = caixa.offsetHeight - arrastada.y;
+            const duracao = Math.max(140, Math.min(320, falta / Math.max(arrastada.velocidade, 1)));
+            dialogo.classList.add('saindo-arrastada');
+            caixa.animate([{ transform: `translateY(${arrastada.y}px)` }, { transform: 'translateY(100%)' }],
+                { duration: duracao, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'forwards' }).finished.then(terminar, terminar);
+            setTimeout(terminar, duracao + 200);
+            return;
+        }
         dialogo.classList.add('saindo');
         dialogo.addEventListener('animationend', terminar, { once: true });
         setTimeout(terminar, 400); // garantia se a animação não disparar
@@ -96,6 +108,7 @@ export function abrirFolha({ titulo, conteudo, aoFechar }) {
             );
         }));
     }
+    if (!matchMedia('(min-width: 720px)').matches) ligarArraste(caixa, dialogo, fechar);
     // Não abrir o teclado do celular sozinho: foca o título, não o 1º campo.
     // preventScroll: a folha ainda está lá embaixo (subindo); sem isso o
     // Safari rola a tela atrás do foco e a folha "pula" no meio da animação.
@@ -157,4 +170,76 @@ export function anunciar(texto) {
     }
     caixaAnuncio.textContent = '';
     setTimeout(() => { caixaAnuncio.textContent = texto; }, 60); // a região tem que existir antes do texto
+}
+
+// Arrastar para baixo fecha a folha (D122), como no iPhone: a alça desenhada
+// em cima prometia esse gesto e ele não existia. Vale da alça, do título ou
+// do conteúdo quando ele já está no topo da rolagem (senão o dedo só rola).
+//   - a caixa segue o dedo; o fundo escuro clareia junto
+//   - soltou depois de 1/3 da altura, ou num gesto rápido para baixo: fecha
+//   - senão volta para o lugar com mola
+// O X, o Esc e o toque fora continuam (gesto nunca é o único jeito).
+// Com "reduzir movimento" o gesto continua, só a volta é direta.
+const LIMIAR = 8;          // px antes de decidir se é arraste ou rolagem
+const VELOCIDADE = 0.5;    // px/ms: "jogou" a folha para baixo
+function ligarArraste(caixa, dialogo, fechar) {
+    let inicio = null;     // { y, t, rolagem }
+    let arrastando = false;
+    let ultimo = null;     // { y, t } para medir a velocidade na soltura
+    let velocidade = 0;
+    const ignorar = 'input, textarea, select, [contenteditable], input[type="range"]';
+
+    caixa.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || e.target.closest(ignorar)) { inicio = null; return; }
+        const y = e.touches[0].clientY;
+        inicio = { y, t: e.timeStamp, rolagem: caixa.scrollTop };
+        ultimo = { y, t: e.timeStamp };
+        arrastando = false;
+        velocidade = 0;
+    }, { passive: true });
+
+    // Não passivo: quando vira arraste, o preventDefault impede a rolagem
+    caixa.addEventListener('touchmove', (e) => {
+        if (!inicio) return;
+        const y = e.touches[0].clientY;
+        const dy = y - inicio.y;
+        if (!arrastando) {
+            // Só vira arraste se for para baixo e a caixa estiver no topo
+            if (dy < LIMIAR || inicio.rolagem > 0 || caixa.scrollTop > 0) {
+                if (Math.abs(dy) >= LIMIAR) inicio = null; // é rolagem: deixa
+                return;
+            }
+            arrastando = true;
+            inicio.y = y; // começa do ponto em que virou arraste (sem pulo)
+            caixa.getAnimations().forEach((a) => a.cancel()); // ainda subindo: o dedo manda
+        }
+        e.preventDefault();
+        const passo = y - ultimo.y;
+        const tempo = Math.max(e.timeStamp - ultimo.t, 1);
+        velocidade = 0.8 * (passo / tempo) + 0.2 * velocidade; // suaviza o tremido do dedo
+        ultimo = { y, t: e.timeStamp };
+        const desloc = Math.max(0, y - inicio.y);
+        caixa.style.transform = `translateY(${desloc}px)`;
+        dialogo.style.setProperty('--puxada', Math.min(desloc / caixa.offsetHeight, 1).toFixed(3));
+    }, { passive: false });
+
+    const soltar = () => {
+        if (!inicio || !arrastando) { inicio = null; return; }
+        const desloc = Math.max(0, ultimo.y - inicio.y);
+        inicio = null;
+        arrastando = false;
+        if (desloc > caixa.offsetHeight / 3 || velocidade > VELOCIDADE) {
+            fechar({ arrastada: { y: desloc, velocidade: Math.max(velocidade, VELOCIDADE) } });
+            return;
+        }
+        // Volta para o lugar
+        caixa.style.transform = '';
+        dialogo.style.removeProperty('--puxada');
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            caixa.animate([{ transform: `translateY(${desloc}px)` }, { transform: 'translateY(0)' }],
+                { duration: 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+        }
+    };
+    caixa.addEventListener('touchend', soltar);
+    caixa.addEventListener('touchcancel', soltar);
 }
