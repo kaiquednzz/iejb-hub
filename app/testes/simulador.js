@@ -85,13 +85,26 @@ export const test = base.extend({
                 const unica = url.searchParams.get('id') || url.searchParams.get('select')?.includes('pessoa:pessoa_id');
                 return responder(rota, unica ? [dados.conta] : (dados.pedidos ?? []));
             }
-            // Filtros simples do PostgREST (coluna=eq.valor / neq.valor) nos campos de texto/número
+            // Filtros simples do PostgREST (coluna=eq.valor / neq.valor) nos campos de texto/número.
+            // lt/gte (e o limit) só no mural, que pagina por data (D112): nas outras
+            // tabelas os testes contam com os filtros de data ignorados.
             let lista = dados[rest] ?? [];
+            const comparar = rest === 'mural_publicacao';
             for (const [col, v] of url.searchParams) {
-                const m = /^(eq|neq)\.(.*)$/.exec(v);
+                const m = /^(eq|neq|lt|gte)\.(.*)$/.exec(v);
                 if (!m || ['select', 'order', 'limit', 'or'].includes(col) || col.includes('.')) continue;
+                if (m[1] === 'lt' || m[1] === 'gte') {
+                    if (!comparar) continue;
+                    const valor = m[2];
+                    lista = lista.filter((x) => x[col] != null && (m[1] === 'lt' ? x[col] < valor : x[col] >= valor));
+                    continue;
+                }
                 const igual = (x) => String(x?.[col]) === m[2];
                 lista = lista.filter((x) => !(col in x) || (m[1] === 'eq' ? igual(x) : !igual(x)));
+            }
+            if (comparar) {
+                if (url.searchParams.get('order')?.startsWith('criado_em.desc')) lista = [...lista].sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+                if (url.searchParams.has('limit')) lista = lista.slice(0, Number(url.searchParams.get('limit')));
             }
             const umSo = (req.headers().accept ?? '').includes('vnd.pgrst.object');
             if (metodo === 'HEAD') return rota.fulfill({ status: 200, headers: { 'content-range': `0-0/${lista.length}` }, body: '' });

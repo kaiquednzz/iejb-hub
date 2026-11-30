@@ -7,9 +7,10 @@
 //   * depois do culto: um agradecimento e o que vocês tocaram.
 // Cultos são da igreja toda; a participação pessoal continua vindo da escala.
 //
-// Ordem da tela: saudação → "precisa da sua atenção" (só se houver: contagem
-// para conferir, pedidos de acesso) → próximo culto →
-// Mural (D68) → Vem aí (eventos do site).
+// Ordem da tela (D111, cara de rede social): saudação curta → destaques em
+// círculos (aniversários e eventos do site) → "precisa da sua atenção" (só se
+// houver: contagem para conferir, pedidos de acesso) → próximo culto (compacto
+// numa semana normal) → Mural, que vira o feed e ocupa o resto da tela.
 // Ministérios e áreas ficam na aba Ministérios.
 import { iconeInstrumento, instrumentosComIcone } from '../util/instrumentos.js';
 import { h, icone } from '../util/dom.js';
@@ -20,9 +21,8 @@ import { naoVai, FUNCAO_MESA } from '../util/escala.js';
 import { cabecalhoApp, avatar } from './moldura.js';
 import { nomeCurto } from '../sessao.js';
 import { blocoConferir } from './financeiro/conferir.js';
-import { blocoEventos } from './inicio-eventos.js';
+import { faixaDeDestaques } from './destaques.js';
 import { blocoMural } from './mural.js';
-import { blocoAniversarios } from './aniversarios.js';
 import { pedidosSemResposta } from './oracao.js';
 import { mostrarBoasVindasSePrimeiraVez } from './tour.js';
 import { blocoPrimeirosPassos } from './primeiros-passos.js';
@@ -61,13 +61,12 @@ export function telaInicio(conta) {
             h('div', { class: 'inicio-ola-area' },
                 h('p', { class: 'inicio-data' }, dataDeHoje()),
                 h('h1', { tabindex: -1, class: 'titulo-tela inicio-ola' }, `${saudacao()}${primeiroNome ? `, ${primeiroNome}` : ''}`)),
+            faixaDeDestaques({ semEste: eventoDoCartao }),
             blocoPrimeirosPassos(conta), // conta nova: foto, aniversário, avisos (D86)
             conferir,
             avisosAdmin,
-            blocoAniversarios(),
             destaque,
             blocoMural(conta),
-            blocoEventos({ semEste: eventoDoCartao }),
         ),
     );
 
@@ -188,14 +187,19 @@ const nomeDoCulto = (c) => (c.evento ? c.evento.titulo : [c.nome, c.rotulo].filt
 
 function cartaoNormal(proximo, meuId, participa) {
     const falta = quantoFalta(proximo.data);
-    return h('a', { class: 'inicio-compromisso', href: participa ? '#/escala' : '#/agenda' },
-        h('span', { class: 'compromisso-rotulo' },
-            h('span', null, 'Próximo culto'),
-            falta && h('span', { class: 'compromisso-falta' }, falta)),
-        h('span', { class: 'compromisso-titulo' }, nomeDoCulto(proximo)),
-        h('span', { class: 'compromisso-quando' }, `${rotuloDoDia(proximo.data)} · ${formatarHorario(proximo.horario)}`),
-        participa && h('span', { class: 'compromisso-chips' }, meusInstrumentos(proximo, meuId).map((x) => h('span', { class: 'compromisso-chip' }, iconeInstrumento(x), x))),
-        h('span', { class: 'compromisso-acao' }, participa ? 'Ver escala e repertório' : 'Ver agenda', icone('seta', 'icone icone-p')));
+    // Numa semana normal o cartão é uma faixa compacta (D111): o feed vem logo
+    // abaixo. Na véspera e no dia de culto quem toca vê a capa grande.
+    const instrumentos = participa ? meusInstrumentos(proximo, meuId) : [];
+    return h('a', { class: 'inicio-compromisso compacto', href: participa ? '#/escala' : '#/agenda',
+        'aria-label': `Próximo culto: ${nomeDoCulto(proximo)}, ${rotuloDoDia(proximo.data)} às ${formatarHorario(proximo.horario)}${falta ? `, ${falta}` : ''}${instrumentos.length ? `. Você: ${instrumentos.join(', ')}` : ''}. ${participa ? 'Ver escala e repertório' : 'Ver agenda'}` },
+        h('span', { class: 'compromisso-textos' },
+            h('span', { class: 'compromisso-rotulo' },
+                h('span', null, 'Próximo culto'),
+                falta && h('span', { class: 'compromisso-falta' }, falta)),
+            h('span', { class: 'compromisso-titulo' }, nomeDoCulto(proximo)),
+            h('span', { class: 'compromisso-quando' }, `${rotuloDoDia(proximo.data)} · ${formatarHorario(proximo.horario)}`)),
+        instrumentos.length > 0 && h('span', { class: 'compromisso-chips' }, instrumentos.map((x) => h('span', { class: 'compromisso-chip', title: x }, iconeInstrumento(x), h('span', { class: 'compromisso-chip-nome' }, x)))),
+        icone('seta', 'icone icone-p compromisso-seta'));
 }
 
 // A capa do dia de culto (e da véspera): o momento mais importante da semana
