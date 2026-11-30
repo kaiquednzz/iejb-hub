@@ -28,12 +28,20 @@ export function blocoPrimeirosPassos(conta) {
     const contagem = h('span', { class: 'passos-contagem' });
     const lista = h('ul', { class: 'passos-lista' });
     const ocultar = h('button', { type: 'button', class: 'link-discreto' }, 'Ocultar');
+    // Fechado por padrão (D111): uma linha com a barra de progresso, para não
+    // empurrar o feed para baixo. Tocar abre a lista ali mesmo.
+    const abrir = h('button', { type: 'button', class: 'passos-abrir', 'aria-expanded': 'false', 'aria-controls': 'lista-passos' },
+        h('span', { class: 'passos-titulo' }, 'Primeiros passos'), contagem, icone('seta', 'icone icone-p passos-seta'));
+    lista.id = 'lista-passos';
     const cartao = h('section', { class: 'primeiros-passos', 'aria-labelledby': 'titulo-passos' },
-        h('div', { class: 'passos-topo' },
-            h('h2', { id: 'titulo-passos', class: 'passos-titulo' }, 'Primeiros passos'), contagem),
+        h('h2', { id: 'titulo-passos', class: 'sr-only' }, 'Primeiros passos'),
+        h('div', { class: 'passos-topo' }, abrir, ocultar),
         h('div', { class: 'passos-barra', 'aria-hidden': 'true' }, h('span')),
-        lista,
-        h('div', { class: 'passos-rodape' }, ocultar));
+        h('div', { class: 'passos-corpo' }, h('div', null, lista)));
+    abrir.addEventListener('click', () => {
+        const aberto = cartao.classList.toggle('aberto');
+        abrir.setAttribute('aria-expanded', String(aberto));
+    });
 
     function sumir() {
         cartao.classList.add('saindo');

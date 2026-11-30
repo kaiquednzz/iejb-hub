@@ -238,9 +238,55 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
 .estado.erro .estado-icone { background: var(--cor-perigo-sutil); color: var(--cor-perigo); }
 
 /* --- Início (etapa 3) ------------------------------------------------------ */
-.inicio-ola-area { padding: var(--esp-2) var(--esp-1) 0; }
-.inicio-data { font: var(--texto-corpo); color: var(--cor-texto-2); animation: subir 0.35s var(--ease-out) backwards; }
-.inicio-ola { margin-top: var(--esp-1); }
+/* Saudação curta (D111): o Início é um feed, não uma capa. A data some no
+   celular (o relógio do aparelho já mostra) e o "Boa tarde, Ana" vira uma
+   linha, sem o título grande em Playfair. */
+.inicio-ola-area { padding: 0 var(--esp-1); }
+.inicio-data { display: none; }
+.tela-inicio .inicio-ola { margin: 0; font: 600 22px/1.25 var(--fonte-texto); letter-spacing: -0.01em; color: var(--cor-texto); }
+
+/* Destaques em círculos, como os stories (D111) */
+.bolhas { margin: var(--esp-4) -16px 0; padding: 0 var(--esp-2) var(--esp-4); border-bottom: 1px solid var(--cor-borda); }
+.bolhas[hidden] { display: none; }
+.bolhas-lista { display: flex; justify-content: flex-start; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; }
+.bolhas-lista > li { flex: 0 1 76px; min-width: 0; }
+@media (max-width: 359px) { .bolhas-lista > li:nth-child(n + 5) { display: none; } }
+.bolha {
+    display: grid; justify-items: center; gap: 6px; width: 100%;
+    padding: 2px 0; border: 0; background: none; color: var(--cor-texto);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    animation: bolhaEntra 0.45s calc(var(--i, 0) * 0.05s) var(--mola) backwards;
+}
+.bolha-anel {
+    position: relative; display: grid; place-items: center;
+    width: 66px; height: 66px; border-radius: 50%; padding: 3px;
+    background: conic-gradient(from 210deg, var(--cor-marca), var(--cor-marca-viva, var(--cor-marca)), var(--cor-atencao), var(--cor-marca));
+    transition: transform 0.35s var(--mola), background var(--dur-media) ease;
+}
+.bolha.quente .bolha-anel { animation: bolhaRespira 2.4s ease-in-out 3; }
+.bolha.visto .bolha-anel { background: var(--cor-borda-forte); }
+.bolha:active .bolha-anel { transform: scale(0.92); transition-duration: 0.1s; }
+.bolha:focus-visible { outline: none; }
+.bolha:focus-visible .bolha-anel { box-shadow: 0 0 0 3px var(--cor-foco); }
+.bolha-miolo {
+    display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden;
+    border-radius: 50%; border: 2.5px solid var(--cor-fundo); background: var(--cor-superficie-rebaixada);
+}
+.bolha-rosto { width: 100%; height: 100%; font-size: 18px; }
+.bolha-imagem { width: 100%; height: 100%; object-fit: cover; }
+.bolha-data { display: grid; justify-items: center; line-height: 1; color: var(--cor-marca); }
+.bolha-mes { font: 700 10px/1 var(--fonte-texto); letter-spacing: var(--rotulo-espaco); text-transform: uppercase; }
+.bolha-dia { font: 700 22px/1.05 var(--fonte-titulo); color: var(--cor-titulo); }
+.bolha-selo {
+    position: absolute; right: -1px; bottom: -1px; display: grid; place-items: center;
+    width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--cor-fundo);
+    background: var(--cor-marca-fundo, var(--cor-marca)); color: var(--cor-sobre-marca);
+}
+.bolha-selo .icone { width: 13px; height: 13px; }
+.bolha-rotulo { width: 100%; max-width: 100%; text-align: center; overflow: hidden; font: 500 12px/1.25 var(--fonte-texto); text-overflow: ellipsis; white-space: nowrap; }
+.bolha.visto .bolha-rotulo { color: var(--cor-texto-2); }
+@keyframes bolhaEntra { from { opacity: 0; transform: scale(0.85); } }
+@keyframes bolhaRespira { 50% { transform: scale(1.05); } }
 
 /* "Precisa da sua atenção": uma linha por pendência, com um ponto âmbar */
 .inicio-avisos:empty, .inicio-conferir:empty { display: none; }
@@ -275,7 +321,7 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     text-decoration: none;
 }
 .inicio-compromisso:active { transform: scale(0.98); }
-.inicio-compromisso.esqueleto { min-height: 190px; background: var(--cor-superficie-rebaixada); box-shadow: none; }
+.inicio-compromisso.esqueleto { min-height: 76px; background: var(--cor-superficie-rebaixada); box-shadow: none; }
 .compromisso-rotulo {
     display: flex;
     justify-content: space-between;
@@ -310,6 +356,24 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     font: 600 16px/1.3 var(--fonte-texto);
     color: #fff;
 }
+/* Semana normal: faixa compacta (D111), para o feed aparecer logo */
+.inicio-compromisso.compacto {
+    grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--esp-3);
+    padding: var(--esp-3) var(--esp-4); transition: transform 0.35s var(--mola);
+}
+.inicio-compromisso.compacto:active { transform: scale(0.98); transition-duration: 0.1s; }
+.compacto .compromisso-textos { display: grid; min-width: 0; }
+.compacto .compromisso-rotulo { justify-content: flex-start; gap: var(--esp-2); font-size: 11px; }
+.compacto .compromisso-falta::before { content: '· '; }
+.compacto .compromisso-titulo { margin-top: 2px; overflow: hidden; font: 600 17px/1.3 var(--fonte-texto); text-overflow: ellipsis; white-space: nowrap; }
+.compacto .compromisso-quando { margin-top: 0; font-size: 14px; }
+.compacto .compromisso-chips { flex-wrap: nowrap; margin: 0; }
+.compacto .compromisso-chip { display: inline-flex; padding: 6px; border-radius: 50%; }
+.compacto .compromisso-chip-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.compacto .compromisso-chip .icone-instrumento { width: 17px; height: 17px; }
+.compacto .compromisso-seta { width: 18px; height: 18px; opacity: 0.85; }
+.inicio-destaque:has(> .compacto) { margin-top: var(--esp-4); }
+
 /* Sem escala: cartão claro tracejado (estado vazio), não vermelho */
 .inicio-compromisso.vazio {
     background: var(--cor-superficie);
@@ -337,8 +401,6 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
 .bloco-data-mes { margin-top: 3px; font: 600 11px/1 var(--fonte-texto); letter-spacing: 0.04em; text-transform: uppercase; color: var(--cor-texto-2); }
 .evento-linha .item-nome { font-size: 16px; }
 .evento-linha.agora .bloco-data { background: var(--cor-sucesso-sutil); }
-.eventos-lista { margin: 0; }
-.inicio-eventos { display: block; margin: 0; }
 .tela-inicio .app-conteudo { padding-bottom: var(--esp-4); }
 
 @media (min-width: 1024px) {
@@ -393,7 +455,8 @@ main .rotulo-secao::before { content: counter(secao, upper-roman) ".\00a0\00a0" 
 .chama-dentro { fill: #FFC15E; transform-origin: 50% 95%; animation: chamaDentro 1.3s ease-in-out infinite; }
 @keyframes chamaFora { 0%, 100% { transform: scale(1, 1) rotate(-2deg); } 50% { transform: scale(0.96, 1.06) rotate(2deg); } }
 @keyframes chamaDentro { 0%, 100% { transform: scale(1) translateY(0); } 50% { transform: scale(0.9, 1.1) translateY(-0.6px); } }
-@media (prefers-reduced-motion: reduce) { .chama-fora, .chama-dentro { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .bolha, .bolha.quente .bolha-anel { animation: none; } .chama-fora, .chama-dentro { animation: none; } }
 
 /* No avatar: a pessoa toca nesta semana */
 .chama-avatar {
@@ -1629,7 +1692,6 @@ blockquote.mural-palavra { position: relative; margin: 0; padding: 46px var(--es
 .filtro-fichas .ficha { flex: none; }
 .opcoes-ministerios { display: grid; gap: 2px; }
 /* A faixa de aniversário não cola na saudação */
-.inicio-ola-area + .aniversarios, .inicio-avisos + .aniversarios { margin-top: var(--esp-2); }
 
 /* --- Aparência escura (D73) ----------------------------------------------
    Quase tudo vem dos tokens (tokens.css). Aqui ficam só as exceções: o que
@@ -1787,8 +1849,8 @@ html[data-tema="escuro"] .cabecalho { background: rgb(var(--fundo-rgb) / 0.96); 
 
 /* --- Primeiros passos (D86) ---------------------------------------------------- */
 .primeiros-passos {
-    margin-top: var(--esp-3);
-    padding: var(--esp-4);
+    margin-top: var(--esp-4);
+    padding: var(--esp-3) var(--esp-4);
     border: 1px solid var(--cor-borda);
     border-radius: var(--raio-3);
     background: var(--cor-superficie);
@@ -1796,10 +1858,23 @@ html[data-tema="escuro"] .cabecalho { background: rgb(var(--fundo-rgb) / 0.96); 
     transition: opacity 0.35s ease, transform 0.35s var(--ease-ios);
 }
 .primeiros-passos.saindo { opacity: 0; transform: scale(0.97); }
-.passos-topo { display: flex; align-items: baseline; justify-content: space-between; }
-.passos-titulo { font: 600 20px/1.2 var(--fonte-titulo); color: var(--cor-titulo); }
+.passos-topo { display: flex; align-items: center; gap: var(--esp-2); }
+.passos-abrir {
+    display: flex; flex: 1; align-items: center; gap: var(--esp-2); min-height: 44px; padding: 0;
+    border: 0; background: none; color: inherit; text-align: left; cursor: pointer;
+}
+.passos-titulo { font: 600 16px/1.2 var(--fonte-texto); color: var(--cor-texto); white-space: nowrap; }
+.passos-abrir .passos-contagem { white-space: nowrap; }
+.passos-seta { margin-left: auto; color: var(--cor-texto-2); transform: rotate(90deg); transition: transform var(--dur-media) var(--ease-ios); }
+.primeiros-passos.aberto .passos-seta { transform: rotate(-90deg); }
+/* Abre e fecha com a altura animada (truque do grid 0fr → 1fr) */
+.passos-corpo { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-media) var(--ease-ios); }
+.passos-corpo > div { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s var(--dur-media); }
+.primeiros-passos.aberto .passos-corpo > div { visibility: visible; transition-delay: 0s; }
+.primeiros-passos.aberto .passos-corpo { grid-template-rows: 1fr; }
+.passos-topo .link-discreto { flex: none; min-height: 44px; }
 .passos-contagem { font-size: 14px; font-weight: 600; color: var(--cor-texto-2); }
-.passos-barra { height: 6px; margin: 10px 0 6px; border-radius: 3px; background: var(--cor-superficie-rebaixada); overflow: hidden; }
+.passos-barra { height: 6px; margin: 2px 0 var(--esp-2); border-radius: 3px; background: var(--cor-superficie-rebaixada); overflow: hidden; }
 .passos-barra span {
     display: block; height: 100%; border-radius: inherit;
     background: var(--verde);
@@ -1825,7 +1900,6 @@ html[data-tema="escuro"] .cabecalho { background: rgb(var(--fundo-rgb) / 0.96); 
 .passo.feito .passo-marca { background: var(--verde); border-color: var(--verde); animation: marcaFeita 0.5s var(--mola); }
 @keyframes marcaFeita { from { transform: scale(0.4); } }
 .passo-seta { color: var(--cor-texto-3); }
-.passos-rodape { display: flex; justify-content: flex-end; margin-top: 4px; }
 /* Tamanho do texto (D87) */
 .aparencia-texto { margin-top: var(--esp-3); }
 .aparencia-rotulo { font-weight: 600; color: var(--cor-texto); margin-bottom: 10px; }
