@@ -285,7 +285,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
                         fixado && h('span', { class: 'mural-ponto', 'aria-hidden': 'true' }, '·'),
                         h('span', { class: 'mural-chapeu' }, chapeu(p)))),
                 (publica || eMinha(p)) && botaoOpcoes(p)),
-            fotos && mosaico(p, amem),
+            fotos && carrossel(p, amem),
             corpo,
             h('div', { class: 'mural-acoes' },
                 amem,
@@ -296,36 +296,94 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         return artigo;
     }
 
+    // Fotos como no Instagram (D110): uma por vez, na largura toda, passando
+    // para o lado com o dedo (scroll-snap, a rolagem nativa do navegador, sem
+    // biblioteca). Pontinhos e "1/4" dizem quantas são.
+    //
+    // A proporção vem da primeira foto (entre 4:5 em pé e 1,91:1 deitada),
+    // e todas as outras se ajustam a ela, para o post não mudar de altura.
+    //
+    // Nitidez sem pesar: entra a miniatura (480 px, já baixada com o mural) e,
+    // quando a foto aparece de verdade na tela, a grande é pedida e trocada
+    // por cima assim que chega. Quem só passa rolando não baixa as grandes.
+    //
     // Toque duplo na foto = Amém, como o "curtir" das redes. Por isso o toque
     // simples espera um instante (260 ms) antes de abrir o visor: se vier um
     // segundo toque nesse tempo, é Amém. O botão Amém continua embaixo, para
     // quem não conhece o gesto.
-    function mosaico(p, amem) {
-        const mostrar = p.fotos.slice(0, 4);
-        const resto = p.fotos.length - mostrar.length;
+    function carrossel(p, amem) {
+        const total = p.fotos.length;
         let espera = null;
-        const grade = h('div', { class: `mural-fotos fotos-${Math.min(p.fotos.length, 4)}` });
+        let atual = 0;
+        const trilho = h('div', { class: 'mural-trilho', tabindex: total > 1 ? 0 : null, 'aria-label': total > 1 ? `${total} fotos. Arraste para o lado para ver as outras.` : null });
+        const contador = total > 1 ? h('span', { class: 'mural-contador', 'aria-hidden': 'true' }, `1/${total}`) : null;
+        const pontos = total > 1 ? h('span', { class: 'mural-pontos', 'aria-hidden': 'true' }, p.fotos.map((_, i) => h('span', { class: i === 0 ? 'ativo' : null }))) : null;
+        const caixa = h('div', { class: 'mural-fotos' }, trilho, contador);
+
         const amemNaFoto = () => {
             if (amem.getAttribute('aria-pressed') !== 'true') amem.click();
-            grade.querySelector('.mural-amem-pop')?.remove();
+            caixa.querySelector('.mural-amem-pop')?.remove();
             const pop = h('span', { class: 'mural-amem-pop', 'aria-hidden': 'true' }, icone('maos', 'icone'));
             pop.addEventListener('animationend', () => pop.remove());
-            grade.append(pop);
+            caixa.append(pop);
         };
-        grade.append(...mostrar.map((nome, i) => {
+
+        trilho.append(...p.fotos.map((nome, i) => {
             const url = links.get(miniatura(nome));
-            const b = h('button', { type: 'button', class: 'mural-foto', 'aria-label': `Abrir foto ${i + 1} de ${p.fotos.length}` },
-                url && h('img', { src: url, alt: '', loading: 'lazy', decoding: 'async' }),
-                i === mostrar.length - 1 && resto > 0 && h('span', { class: 'mural-foto-mais', 'aria-hidden': 'true' }, `+${resto}`));
+            const b = h('button', { type: 'button', class: 'mural-foto', 'aria-label': `Abrir foto ${i + 1} de ${total}` },
+                url && h('img', { src: url, alt: '', loading: i === 0 ? 'eager' : 'lazy', decoding: 'async' }));
             const img = b.querySelector('img');
-            img?.addEventListener('load', () => b.classList.add('carregou'));
+            img?.addEventListener('load', () => {
+                b.classList.add('carregou');
+                if (i === 0 && img.naturalWidth && !caixa.style.aspectRatio) {
+                    const r = Math.min(1.91, Math.max(0.8, img.naturalWidth / img.naturalHeight));
+                    caixa.style.aspectRatio = String(r);
+                }
+            }, { once: true });
             b.addEventListener('click', () => {
                 if (espera) { clearTimeout(espera); espera = null; amemNaFoto(); return; }
                 espera = setTimeout(() => { espera = null; abrirVisor(p, i, b); }, 260);
             });
             return b;
         }));
-        return grade;
+
+        if (total > 1) {
+            trilho.addEventListener('scroll', () => {
+                const i = Math.round(trilho.scrollLeft / trilho.clientWidth);
+                if (i === atual || i < 0 || i >= total) return;
+                atual = i;
+                contador.textContent = `${i + 1}/${total}`;
+                [...pontos.children].forEach((ponto, j) => ponto.classList.toggle('ativo', j === i));
+            }, { passive: true });
+        }
+        nitidez(p, trilho);
+        return [caixa, pontos];
+    }
+
+    // Troca a miniatura pela foto grande quando ela aparece na tela
+    function nitidez(p, trilho) {
+        if (!('IntersectionObserver' in window)) return;
+        const olhar = new IntersectionObserver((vistas) => {
+            for (const v of vistas) {
+                if (!v.isIntersecting) continue;
+                olhar.unobserve(v.target);
+                const i = [...trilho.children].indexOf(v.target);
+                trocarPelaGrande(p, i, v.target);
+            }
+        }, { threshold: 0.6 });
+        [...trilho.children].forEach((foto) => olhar.observe(foto));
+    }
+
+    async function trocarPelaGrande(p, i, botao) {
+        await assinarFotos(p.fotos); // um pedido para as fotos do post inteiro
+        const grande = links.get(p.fotos[i]);
+        const img = botao.querySelector('img');
+        if (!grande || !img) return;
+        const nova = new Image();
+        nova.decoding = 'async';
+        nova.src = grande;
+        try { await nova.decode(); } catch { return; } // sem rede: fica a miniatura
+        img.src = grande;
     }
 
     // --- Amém e coração ------------------------------------------------------
