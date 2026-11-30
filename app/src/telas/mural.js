@@ -257,45 +257,75 @@ export function blocoMural(conta, { aoCarregar } = {}) {
                 h('p', { class: 'mural-palavra-texto' }, p.texto),
                 p.referencia && h('cite', { class: 'mural-referencia' }, p.referencia)));
             if (p.titulo) corpo.unshift(h('h3', { class: 'mural-titulo' }, p.titulo));
-        } else {
-            if (p.tipo === 'fotos') corpo.push(mosaico(p));
+        } else if (p.tipo !== 'fotos') {
             if (p.titulo) corpo.push(h('h3', { class: 'mural-titulo' }, p.titulo));
             if (p.texto) corpo.push(textoComLerMais(p.texto));
         }
 
+        // Como num feed (proposta de 30/11): quem publicou vem em cima, as
+        // reações viram uma fileira de ícones e, nas fotos, a legenda fica
+        // embaixo das reações, com o nome em negrito.
+        const nomeDoAutor = p.autor ? nomeCurto(p.autor) : 'IEJB';
+        const fotos = p.tipo === 'fotos';
+        const amem = botaoReacao(p, 'amem');
+        const legenda = fotos && (p.titulo || p.texto) ? h('div', { class: 'mural-legenda' },
+            p.titulo && h('h3', { class: 'mural-titulo' }, p.titulo),
+            p.texto && textoComLerMais(p.texto, p.titulo ? null : nomeDoAutor)) : null;
+
         const artigo = h('article', { class: `mural-cartao tipo-${p.tipo}${fixado ? ' fixado' : ''}`, id: `mural-${p.id}`, tabindex: -1 },
             h('header', { class: 'mural-topo' },
-                h('span', { class: 'mural-chapeu' }, chapeu(p)),
-                fixado && h('span', { class: 'mural-fixado' }, icone('pino', 'icone icone-p'), 'Fixado'),
+                avatar(p.autor, 'pessoa-avatar mural-autor-foto'),
+                h('span', { class: 'mural-autor-textos' },
+                    h('span', { class: 'mural-autor-linha' },
+                        h('span', { class: 'mural-autor-nome' }, nomeDoAutor),
+                        h('span', { class: 'mural-ponto', 'aria-hidden': 'true' }, '·'),
+                        h('time', { class: 'mural-quando', datetime: p.criado_em }, quandoFoi(p.criado_em))),
+                    h('span', { class: 'mural-sobre' },
+                        fixado && h('span', { class: 'mural-fixado' }, icone('pino', 'icone'), 'Fixado'),
+                        fixado && h('span', { class: 'mural-ponto', 'aria-hidden': 'true' }, '·'),
+                        h('span', { class: 'mural-chapeu' }, chapeu(p)))),
                 (publica || eMinha(p)) && botaoOpcoes(p)),
+            fotos && mosaico(p, amem),
             corpo,
-            h('footer', { class: 'mural-rodape' },
-                h('span', { class: 'mural-autor' },
-                    avatar(p.autor, 'pessoa-avatar mural-autor-foto'),
-                    h('span', { class: 'mural-autor-textos' },
-                        h('span', { class: 'mural-autor-nome' }, p.autor ? nomeCurto(p.autor) : 'IEJB'),
-                        h('time', { class: 'mural-quando', datetime: p.criado_em }, quandoFoi(p.criado_em)))),
-                h('span', { class: 'mural-acoes' },
-                    botaoReacao(p, 'amem'),
-                    botaoReacao(p, 'coracao'),
-                    botaoWhats({ rotulo: 'Mandar no WhatsApp', texto: () => textoDaPublicacao(p), classe: 'mural-whats' }))),
-            quemReagiu(p));
+            h('div', { class: 'mural-acoes' },
+                amem,
+                botaoReacao(p, 'coracao'),
+                botaoWhats({ rotulo: 'Mandar no WhatsApp', texto: () => textoDaPublicacao(p), classe: 'mural-whats' })),
+            quemReagiu(p),
+            legenda);
         return artigo;
     }
 
-    function mosaico(p) {
+    // Toque duplo na foto = Amém, como o "curtir" das redes. Por isso o toque
+    // simples espera um instante (260 ms) antes de abrir o visor: se vier um
+    // segundo toque nesse tempo, é Amém. O botão Amém continua embaixo, para
+    // quem não conhece o gesto.
+    function mosaico(p, amem) {
         const mostrar = p.fotos.slice(0, 4);
         const resto = p.fotos.length - mostrar.length;
-        return h('div', { class: `mural-fotos fotos-${Math.min(p.fotos.length, 4)}` }, mostrar.map((nome, i) => {
+        let espera = null;
+        const grade = h('div', { class: `mural-fotos fotos-${Math.min(p.fotos.length, 4)}` });
+        const amemNaFoto = () => {
+            if (amem.getAttribute('aria-pressed') !== 'true') amem.click();
+            grade.querySelector('.mural-amem-pop')?.remove();
+            const pop = h('span', { class: 'mural-amem-pop', 'aria-hidden': 'true' }, icone('maos', 'icone'));
+            pop.addEventListener('animationend', () => pop.remove());
+            grade.append(pop);
+        };
+        grade.append(...mostrar.map((nome, i) => {
             const url = links.get(miniatura(nome));
             const b = h('button', { type: 'button', class: 'mural-foto', 'aria-label': `Abrir foto ${i + 1} de ${p.fotos.length}` },
                 url && h('img', { src: url, alt: '', loading: 'lazy', decoding: 'async' }),
                 i === mostrar.length - 1 && resto > 0 && h('span', { class: 'mural-foto-mais', 'aria-hidden': 'true' }, `+${resto}`));
             const img = b.querySelector('img');
             img?.addEventListener('load', () => b.classList.add('carregou'));
-            b.addEventListener('click', () => abrirVisor(p, i, b));
+            b.addEventListener('click', () => {
+                if (espera) { clearTimeout(espera); espera = null; amemNaFoto(); return; }
+                espera = setTimeout(() => { espera = null; abrirVisor(p, i, b); }, 260);
+            });
             return b;
         }));
+        return grade;
     }
 
     // --- Amém e coração ------------------------------------------------------
@@ -305,7 +335,9 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         const nome = tipo === 'amem' ? 'Amém' : 'Coração';
         const numero = h('span', { class: 'reacao-n' });
         const b = h('button', { type: 'button', class: `reacao reacao-${tipo}` },
-            tipo === 'amem' ? h('span', { class: 'reacao-amem-texto' }, 'Amém') : icone('coracao', 'icone reacao-coracao'),
+            tipo === 'amem'
+                ? [icone('maos', 'icone reacao-maos'), h('span', { class: 'reacao-amem-texto' }, 'Amém')]
+                : icone('coracao', 'icone reacao-coracao'),
             numero);
         function pintar() {
             b.setAttribute('aria-pressed', String(minha()));
@@ -524,8 +556,9 @@ export function blocoMural(conta, { aoCarregar } = {}) {
     }
 }
 
-function textoComLerMais(texto) {
-    const p = h('p', { class: 'mural-texto' }, texto);
+// Com `autor`, vira legenda de foto: "Bia Que culto abençoado!"
+function textoComLerMais(texto, autor = null) {
+    const p = h('p', { class: 'mural-texto' }, autor && h('b', { class: 'mural-legenda-autor' }, autor), autor && ' ', texto);
     if (texto.length < 260 && texto.split('\n').length < 5) return p;
     p.classList.add('cortado');
     const ler = h('button', { type: 'button', class: 'botao-texto mural-ler', 'aria-expanded': 'false' }, 'Ler tudo');
