@@ -103,7 +103,9 @@ function linhaDoCulto(culto, conta, hoje, evento = null) {
     const tag = eu ? 'a' : evento ? 'button' : 'div';
     const el = h(tag, {
         class: `item-lista agenda-culto${tag === 'div' ? ' agenda-culto-informativo' : ''}${eu && !vai ? ' nao-vai' : ''}`,
-        ...(eu ? { href: '#/escala' } : evento ? { type: 'button' } : {}),
+        // Quem serve cai direto no culto dele na Escala, não no topo dela (D124).
+        // A Escala mostra 6 semanas: culto mais longe abre a Escala no topo.
+        ...(eu ? { href: dias < 42 ? `#/culto/${culto.id}` : '#/escala' } : evento ? { type: 'button' } : {}),
     },
         blocoData(culto.data),
         h('span', { class: 'item-textos' },
