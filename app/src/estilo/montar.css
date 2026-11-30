@@ -60,11 +60,12 @@
     margin-top: 22px;
     animation: subir 0.35s 0.06s var(--ease-out) backwards;
 }
-.mes-nome {
+.tela-montar .montar-mes-nome {
+    margin: 0;
     text-align: center;
-    font-family: var(--fonte-titulo);
-    font-size: 24px;
+    font: italic 700 24px/1.2 var(--fonte-titulo);
     color: var(--texto-vinho);
+    font-variant-numeric: lining-nums;
 }
 .seta-esquerda { rotate: 180deg; }
 .mes-resumo { margin: 6px 0 16px; text-align: center; font-size: 14px; color: var(--texto-2); min-height: 1.5em; }
@@ -115,6 +116,8 @@
     font-family: var(--fonte-titulo);
     font-size: 17px;
     font-weight: 700;
+    /* G1, G2, G3: algarismos alinhados (os da Playfair descem e parecem índice) */
+    font-variant-numeric: lining-nums;
     cursor: pointer;
     transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.5s var(--mola);
 }
@@ -666,6 +669,7 @@ button.cal-dia:active { transform: scale(0.88); transition-duration: 0.1s; }
     background: var(--cor-superficie);
     color: var(--texto-vinho);
     font: 700 16px/1 var(--fonte-titulo);
+    font-variant-numeric: lining-nums;
     cursor: pointer;
     transition: transform 0.45s var(--mola), background-color 0.25s ease;
 }
@@ -682,6 +686,8 @@ button.cal-dia:active { transform: scale(0.88); transition-duration: 0.1s; }
 .folha-curta-nome { font: 600 20px/1.25 var(--fonte-titulo); color: var(--cor-titulo); }
 .folha-curta-nome span { font: 500 16px var(--fonte-texto); color: var(--cor-texto-2); }
 .folha-curta-dica { font-size: 15px; color: var(--cor-texto-2); }
+.folha-curta-quem { font-size: 15px; line-height: 1.45; color: var(--cor-texto); }
+.folha-curta-quem span { display: block; color: var(--cor-texto-2); }
 .folha-curta-aviso { font-size: 14px; font-weight: 600; color: var(--ambar); }
 .folha-curta-evento { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 17px; color: var(--cor-texto); }
 .folha-curta-evento .icone { color: #E2A93B; }

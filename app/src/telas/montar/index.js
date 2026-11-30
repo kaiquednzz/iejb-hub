@@ -20,6 +20,8 @@ import { carregarMontagem, somarMes, nomeDoMes, mesSugerido, textoDoMes, linhasD
 import { desenharEscalaDoMes, compartilharImagem } from '../../util/imagem-escala.js';
 import { abrirCulto, folhaAdicionarCulto, grupoVazio, avisarGrupoVazio } from './culto.js';
 import { proximosEventos, eventoDoCulto } from '../../util/eventos.js';
+import { separarMesa } from '../../util/escala.js';
+import { nomeCurto } from '../../sessao.js';
 
 const LEMBRAR = 'iejb-hub-montar-mes';
 const DIAS_DA_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -39,7 +41,8 @@ export function telaMontar(conta) {
     // escalar, o calendário se atualiza parado (redesenhar tudo piscava)
     let entrar = true;
 
-    const tituloMes = h('h2', { class: 'mes-nome', 'aria-live': 'polite' });
+    // (montar-mes-nome: o .mes-nome do Caderno é global e deixava o mês com 48px)
+    const tituloMes = h('h2', { class: 'mes-nome montar-mes-nome', 'aria-live': 'polite' });
     const anterior = h('button', { type: 'button', class: 'botao-icone mes-seta', 'aria-label': 'Mês anterior' }, icone('seta', 'icone seta-esquerda'));
     const proximo = h('button', { type: 'button', class: 'botao-icone mes-seta', 'aria-label': 'Próximo mês' }, icone('seta'));
     anterior.addEventListener('click', () => trocarMes(-1));
@@ -128,12 +131,16 @@ export function telaMontar(conta) {
         progresso.style.setProperty('--publicado', (publicadosFuturos / base).toFixed(3));
         progresso.setAttribute('aria-label', `${montados} de ${futuros.length} cultos montados, ${publicadosFuturos} publicados`);
         progresso.classList.toggle('completo', publicadosFuturos === futuros.length && futuros.length > 0);
-        progressoTexto.textContent = publicadosFuturos === futuros.length && futuros.length > 0
-            ? 'Mês completo' : `${montados} de ${futuros.length} montados · ${publicadosFuturos} publicados`;
+        // Uma linha só (D140): montados, publicados e o que falta, sem repetir
+        // a mesma conta em três lugares
+        const completo = publicadosFuturos === futuros.length && futuros.length > 0;
+        progressoTexto.replaceChildren(...(completo ? ['Mês completo'] : [
+            `${montados} de ${futuros.length} montados · ${publicadosFuturos} publicados`,
+            semGrupo > 0 ? h('span', { class: 'resumo-falta' }, ` · ${semGrupo} sem ninguém`) : null,
+        ].filter(Boolean)));
 
         resumo.replaceChildren(...(ativos.length === 0 ? ['Nenhum culto com louvor neste mês.']
-            : semGrupo > 0 ? [h('span', { class: 'resumo-falta' }, `${semGrupo} ${semGrupo === 1 ? 'culto sem ninguém' : 'cultos sem ninguém'}`)]
-            : publicadas === ativos.length ? [h('span', { class: 'resumo-ok' }, 'Mês todo publicado')] : []));
+            : futuros.length === 0 && publicadas === ativos.length ? [h('span', { class: 'resumo-ok' }, 'Mês todo publicado')] : []));
 
         const especial = h('button', { type: 'button', class: 'botao-secundario botao-largo' }, icone('mais'), 'Adicionar culto');
         especial.addEventListener('click', () => folhaAdicionarCulto(dados, ctx));
@@ -290,11 +297,23 @@ export function telaMontar(conta) {
                         await escolherGrupo([culto], grupo, chip, semanaDe(culto.data), () => folha.fechar());
                     })
                     : h('p', { class: 'folha-curta-dica' }, culto.ativo ? 'Esse culto já passou.' : 'Culto cancelado.'),
+                podeEscalar ? quemToca(culto) : null,
                 podeEscalar && culto.itens.length && !culto.mesa.length
                     ? h('p', { class: 'folha-curta-aviso' }, 'Ainda sem ninguém na mesa de som.') : null,
                 mais);
         });
         folha = abrirCurta(alvo, titulo, h('div', { class: 'folha-curta' }, ...blocos));
+    }
+
+    // Quem está escalado, em uma linha (D140): o líder confere sem abrir os detalhes
+    function quemToca(culto) {
+        const { tocam } = separarMesa(culto.itens);
+        if (!tocam.length) return null;
+        const nomes = tocam.map((i) => dados.porId.get(i.pessoa_id)).filter(Boolean)
+            .map((p) => nomeCurto(p)).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0];
+        return h('p', { class: 'folha-curta-quem' }, lista,
+            culto.mesa.length ? h('span', null, `Mesa: ${culto.mesa.map((p) => nomeCurto(p)).join(', ')}`) : null);
     }
 
     function semanaDe(data) { return dados.semanas.find((s) => data >= s.domingo && data <= somarDias(s.domingo, 6))?.domingo ?? null; }

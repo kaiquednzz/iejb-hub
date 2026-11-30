@@ -639,15 +639,18 @@
 .bloco-dia-num { font-family: var(--fonte-titulo); font-size: 30px; font-weight: 700; line-height: 1; }
 .bloco-dia-hora { font-size: 13px; font-weight: 600; opacity: 0.85; white-space: nowrap; }
 .bloco-dia-rostos { display: flex; margin-top: auto; padding-right: 8px; }
+.bloco-dia-rostos { align-items: center; }
 .bloco-dia-rostos .pessoa-avatar {
-    width: 24px;
-    height: 24px;
-    margin-right: -8px;
+    width: 26px;
+    height: 26px;
+    margin-right: -4px;
     font-size: 10px;
+    letter-spacing: -0.02em;
     border: 2px solid var(--fundo-rosado);
     transition: border-color 0.35s;
 }
 .bloco-dia.sel .bloco-dia-rostos .pessoa-avatar { border-color: var(--principal); }
+.bloco-dia-mais { margin-left: 8px; font-size: 12px; font-weight: 700; opacity: 0.75; font-variant-numeric: tabular-nums; }
 /* "Você": um pontinho no canto; vira etiqueta quando o bloco tem espaço */
 .bloco-dia-eu {
     position: absolute;
