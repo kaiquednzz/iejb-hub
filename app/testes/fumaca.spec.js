@@ -378,32 +378,54 @@ test('Aparência: escolher Escuro vale na hora e fica salvo', async ({ page, sim
     await expect(page.getByRole('button', { name: 'Escuro' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-// --- Enfeites da época (D93) ---------------------------------------------------
-test('Natal: guirlanda na barra, presépio no Início e mini Jesus na Agenda', async ({ page, simular }) => {
+// --- Enfeites da época (D150) ------------------------------------------------
+test('Natal: céu no Início, neve parada na barra, abertura do dia e mini Jesus na Agenda', async ({ page, simular }) => {
     await simular.abrir('?epoca=natal#/inicio', umaConta());
     // Sem frase: a saudação é a de sempre
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Boa (tarde|noite|dia), Ana/);
-    await expect(page.locator('.barra-abas .guirlanda-lampada .guirlanda-peca')).toHaveCount(15);
-    await expect(page.getByRole('img', { name: /Presépio/ })).toBeVisible();
-    await expect(page.locator('.epoca-chuva')).toHaveCount(1); // dia de festa: chuva na 1ª abertura
-    // Tocar na estrela solta faíscas
-    await page.locator('.presepio-estrela').click({ force: true });
-    await expect(page.locator('.cena-faisca').first()).toBeAttached();
+    await expect(page.locator('html')).toHaveAttribute('data-epoca', 'natal');
+    await expect(page.locator('.tela-inicio .ceu-epoca .ceu-desenho')).toBeVisible();
+    await expect(page.locator('.ceu-epoca .particula-neve')).toHaveCount(18);
+    // A barra é só navegação: nada pendurado, só a neve (que não recebe toque)
+    await expect(page.locator('.barra-abas .neve-barra')).toHaveCount(1);
+    await expect(page.locator('.barra-abas .neve-barra')).toHaveCSS('pointer-events', 'none');
+    await expect(page.locator('.guirlanda')).toHaveCount(0);
+    // Abertura do dia: só na primeira vez no dia
+    await expect(page.locator('.abertura-epoca')).toHaveCount(1);
+    await page.reload();
+    await expect(page.locator('.tela-inicio .ceu-epoca')).toBeVisible();
+    await expect(page.locator('.abertura-epoca')).toHaveCount(0);
     await page.getByRole('link', { name: 'Agenda' }).first().click();
+    await expect(page.locator('.ceu-epoca')).toHaveCount(0); // o céu é só do Início
     const mascote = page.getByRole('button', { name: /Menino Jesus acenando/ });
     await expect(mascote).toBeVisible();
     await mascote.click();
     await expect(page.locator('.mascote-coracao')).toBeAttached();
 });
 
+test('Sexta-feira Santa é sóbria: céu parado, sem partículas e sem abertura', async ({ page, simular }) => {
+    await simular.abrir('?epoca=sexta-santa#/inicio', umaConta());
+    await expect(page.locator('.ceu-epoca')).toBeVisible();
+    await expect(page.locator('.ceu-epoca .particula, .abertura-epoca, .neve-barra')).toHaveCount(0);
+});
+
+test('reduzir movimento: o céu fica, parado, e não tem abertura', async ({ page, simular }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await simular.abrir('?epoca=pentecostes#/inicio', umaConta());
+    await expect(page.locator('.ceu-epoca')).toBeVisible();
+    await expect(page.locator('.abertura-epoca')).toHaveCount(0);
+    await expect(page.locator('.ceu-desenho .respira').first()).toHaveCSS('animation-name', 'none');
+});
+
 test('fora de época não aparece nada; desligar os enfeites esconde', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta());
-    await expect(page.locator('.cena-epoca, .guirlanda')).toHaveCount(0); // 23/11 não é data especial
-    await page.goto('/?epoca=pascoa#/voce');
+    await expect(page.locator('.ceu-epoca, .neve-barra')).toHaveCount(0); // 23/11 não é data especial
+    await expect(page.locator('html')).not.toHaveAttribute('data-epoca', /.*/);
+    await page.goto('/?epoca=natal#/voce');
     await page.getByRole('switch', { name: /Enfeites das datas especiais/ }).uncheck({ force: true });
-    await page.goto('/?epoca=pascoa#/inicio');
+    await page.goto('/?epoca=natal#/inicio');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Boa tarde, Ana/);
-    await expect(page.locator('.cena-epoca, .guirlanda')).toHaveCount(0);
+    await expect(page.locator('.ceu-epoca, .neve-barra, .abertura-epoca')).toHaveCount(0);
 });
 
 // --- Montar escala em calendário (D81) ----------------------------------------
