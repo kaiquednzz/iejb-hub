@@ -372,7 +372,7 @@ test('Aparência: escolher Escuro vale na hora e fica salvo', async ({ page, sim
     await simular.abrir('#/voce', umaConta());
     await page.getByRole('button', { name: 'Escuro' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0C0A0A');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0E0D0C');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro');
     await expect(page.getByRole('button', { name: 'Escuro' })).toHaveAttribute('aria-pressed', 'true');
