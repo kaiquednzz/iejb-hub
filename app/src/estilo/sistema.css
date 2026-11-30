@@ -15,7 +15,7 @@
 :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) { border-color: var(--cor-borda-campo); }
 
 /* --- Tipografia de tela ---------------------------------------------------- */
-.titulo-tela { font: var(--texto-display); color: var(--cor-titulo); letter-spacing: -0.01em; }
+.titulo-tela { font: var(--texto-display); color: var(--cor-titulo); letter-spacing: -0.02em; }
 .subtitulo-tela { font: var(--texto-corpo); color: var(--cor-texto-2); margin-top: var(--esp-1); }
 
 /* Rótulo de seção ("VEM AÍ", "SUAS ÁREAS"): pequeno, maiúsculo, discreto.
@@ -276,7 +276,7 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
 .bolha-imagem { width: 100%; height: 100%; object-fit: cover; }
 .bolha-data { display: grid; justify-items: center; line-height: 1; color: var(--cor-marca); }
 .bolha-mes { font: 700 10px/1 var(--fonte-texto); letter-spacing: var(--rotulo-espaco); text-transform: uppercase; }
-.bolha-dia { font: 700 22px/1.05 var(--fonte-titulo); color: var(--cor-titulo); }
+.bolha-dia { font: 700 21px/1.05 var(--fonte-texto); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--cor-titulo); }
 .bolha-selo {
     position: absolute; right: -1px; bottom: -1px; display: grid; place-items: center;
     width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--cor-fundo);
@@ -397,7 +397,7 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     background: var(--cor-superficie-rebaixada);
     line-height: 1;
 }
-.bloco-data-dia { font: 700 20px/1 var(--fonte-titulo); color: var(--cor-marca); }
+.bloco-data-dia { font: 700 20px/1 var(--fonte-texto); font-variant-numeric: tabular-nums; color: var(--cor-marca); }
 .bloco-data-mes { margin-top: 3px; font: 600 11px/1 var(--fonte-texto); letter-spacing: 0.04em; text-transform: uppercase; color: var(--cor-texto-2); }
 .evento-linha .item-nome { font-size: 16px; }
 .evento-linha.agora .bloco-data { background: var(--cor-sucesso-sutil); }
@@ -436,16 +436,14 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
    ========================================================================== */
 
 /* --- Linguagem de boletim --------------------------------------------------
-   Seções numeradas em algarismos romanos e um filete fino acima, como o
-   boletim impresso do culto. Automático em todo .rotulo-secao da tela. */
-main { counter-reset: secao; }
+   Um filete fino acima de cada seção, como o boletim impresso do culto.
+   Os algarismos romanos ("I. MURAL") saíram na D113: num app eles contam
+   seções que a pessoa não precisa contar. Automático em todo .rotulo-secao. */
 main .rotulo-secao {
-    counter-increment: secao;
     margin-top: var(--esp-8);
     padding-top: var(--esp-3);
     border-top: 1px solid var(--cor-borda);
 }
-main .rotulo-secao::before { content: counter(secao, upper-roman) ".\00a0\00a0" / ""; color: var(--cor-marca); }
 .rotulo-secao-linha .rotulo-secao { border-top: none; padding-top: 0; }
 .rotulo-secao-linha { padding-top: var(--esp-3); border-top: 1px solid var(--cor-borda); }
 
@@ -638,8 +636,8 @@ main .rotulo-secao::before { content: counter(secao, upper-roman) ".\00a0\00a0" 
     margin: 0 0 var(--esp-3);
     padding: var(--esp-3) var(--esp-1) 0;
     border-top: 1px solid var(--cor-borda);
-    font: 700 26px/1.1 var(--fonte-titulo);
-    font-style: italic;
+    font: 700 22px/1.2 var(--fonte-texto);
+    letter-spacing: -0.01em;
     color: var(--cor-titulo);
 }
 .agenda-mes-nome span { font-style: normal; color: var(--cor-texto-3); font-size: 20px; }
@@ -1213,7 +1211,8 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
 .folhinha-dia {
     display: grid;
     place-items: center;
-    font: 700 24px/1 var(--fonte-titulo) !important;
+    font: 700 22px/1 var(--fonte-texto) !important;
+    letter-spacing: -0.02em;
     font-variant-numeric: lining-nums;
     color: var(--cor-titulo) !important;
 }
