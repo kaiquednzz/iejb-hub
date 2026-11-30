@@ -637,3 +637,13 @@ test('voltar à aba devolve a rolagem; tocar na aba ativa sobe ao topo (D97)', a
     await page.getByRole('link', { name: 'Agenda' }).last().click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+test('esqueleto tem a forma da tela pronta e as abas da Equipe já nascem no lugar (D121)', async ({ page, simular }) => {
+    await page.route('**/rest/v1/**', async (r) => { if (!r.request().url().includes('/conta')) await new Promise((ok) => setTimeout(ok, 2000)); return r.fallback(); });
+    await simular.abrir('#/agenda', umaConta(), { culto: CULTOS_DA_AGENDA });
+    await expect(page.locator('.agenda .item-lista.esqueleto')).toHaveCount(4);
+    await expect(page.locator('.agenda-culto').first()).toBeVisible({ timeout: 6000 });
+    await expect(page.locator('.agenda .esqueleto')).toHaveCount(0);
+    await page.evaluate(() => { location.hash = '#/equipe'; });
+    await expect(page.getByRole('tab', { name: 'Grupos' })).toBeVisible({ timeout: 1000 });
+});

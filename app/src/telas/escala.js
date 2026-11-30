@@ -54,7 +54,9 @@ export function telaEscala(conta) {
     const seletores = new Map(); // culto.id → abre o bloco dele
     // Já viu a Escala nesta sessão: aparece na hora e atualiza por trás
     const chave = `escala:${conta.id}`;
-    const vista = lembrado(chave);
+    // Abrindo o app de novo (memória vazia): a última escala salva no aparelho
+    // já desenha a tela; o banco confirma logo depois (D121)
+    const vista = lembrado(chave) ?? escalaGuardada(conta.id)?.cultos.filter((c) => c.data >= hojeEmBrasilia());
     if (vista) {
         lista.removeAttribute('aria-busy');
         desenhar(vista);
@@ -464,15 +466,14 @@ function alertaInline(onde, texto) {
     onde.append(h('p', { class: 'aviso-form', role: 'alert', 'data-tipo': 'erro' }, texto));
 }
 
-// Cartões "fantasma" enquanto carrega: a tela não pula quando os dados chegam
+// Esqueleto com a forma da tela pronta (D121): semanas com os blocos dos
+// dias, a primeira com o dia escolhido mais largo. Nada pula quando chega.
 function esqueleto() {
-    return [0, 1, 2].map(() => h('div', { class: 'cartao-culto esqueleto', 'aria-hidden': 'true' },
-        h('div', { class: 'cartao-topo' },
-            h('div', { class: 'cartao-data' }),
-            h('div', { class: 'cartao-titulos' }, h('span', { class: 'linha l1' }), h('span', { class: 'linha l2' })),
-        ),
-        h('span', { class: 'linha l3' }),
-    ));
+    return [0, 1, 2].map((s) => h('section', { class: 'semana-escala esqueleto', 'aria-hidden': 'true' },
+        h('div', { class: 'semana-escala-topo' }, h('span', { class: 'esq-linha', style: { width: '38%' } })),
+        h('div', { class: 'dias-semana' },
+            h('span', { class: `esq esq-dia${s === 0 ? ' largo' : ''}` }),
+            h('span', { class: 'esq esq-dia' }))));
 }
 
 // "Ativar avisos": só aparece enquanto dá para ativar. No iPhone o pedido de
