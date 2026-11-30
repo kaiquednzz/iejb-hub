@@ -217,7 +217,11 @@ test('aniversário de amanhã aparece no Início', async ({ page, simular }) => 
     await simular.abrir('#/inicio', umaConta(), {
         pessoa: [{ id: 'p-2', nome: 'João Pedro', apelido: null, foto: null, aniversario_dia: 24, aniversario_mes: 11 }],
     });
-    await expect(page.locator('.aniversario-faixa')).toContainText('Amanhã é aniversário de João!');
+    // Vira um destaque em círculo no topo (D111); tocar abre a folha com o nome
+    const destaque = page.getByRole('button', { name: 'Amanhã é aniversário de João' });
+    await expect(destaque).toContainText('João');
+    await destaque.click();
+    await expect(page.locator('.folha .aniversario-faixa')).toContainText('Amanhã é aniversário de João!');
 });
 
 test('as quatro abas abrem, cada uma com um só título principal', async ({ page, simular }) => {
@@ -351,8 +355,8 @@ test('Início: o próximo culto leva o nome do evento e o "Vem aí" não repete'
         rpc: { eventos_do_site: [evento('Cantata de Natal', '2026-11-29', '18:00:00'), evento('Confraternização', '2026-11-28', '19:00:00', { local_nome: 'Sítio', local_cidade: 'Araçariguama' })] },
     });
     await expect(page.locator('.compromisso-titulo')).toHaveText('Cantata de Natal');
-    await expect(page.locator('.inicio-eventos')).toContainText('Confraternização');
-    await expect(page.locator('.inicio-eventos')).not.toContainText('Cantata de Natal');
+    await expect(page.locator('.bolhas')).toContainText('Confraternização');
+    await expect(page.locator('.bolhas')).not.toContainText('Cantata de Natal');
 });
 
 test('Início: quem toca amanhã vê a capa mesmo com outro culto antes', async ({ page, simular }) => {
@@ -482,6 +486,9 @@ test('Tamanho do texto: escolher Muito grande aumenta o app e fica salvo', async
 // --- Novidades e conexão (D88) ---------------------------------------------------
 test('quem já usa vê as novidades da versão uma vez', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta());
+    // Espera o Início desenhar: ele marca a versão como vista ao abrir, e sem
+    // esta espera ele podia fazer isso depois da linha de baixo (corrida)
+    await expect(page.locator('.inicio-ola')).toBeVisible();
     await page.evaluate(() => localStorage.setItem('iejb-novidades-vistas', '2026-01-01'));
     await page.reload();
     await expect(page.getByRole('heading', { name: 'O que há de novo' })).toBeVisible();
