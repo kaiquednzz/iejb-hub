@@ -10,7 +10,7 @@
 
 /* Na época, a barra cresce um pouco: a guirlanda pende dentro dela e não
    cobre o conteúdo (o espaço de baixo das telas acompanha) */
-html[data-guirlanda] { --altura-abas: calc(70px + env(safe-area-inset-bottom)); }
+html[data-guirlanda] { --altura-abas: calc(74px + var(--abas-respiro)); }
 html[data-guirlanda] .barra-abas { overflow: visible; padding-top: 18px; }
 .guirlanda {
     position: absolute;
