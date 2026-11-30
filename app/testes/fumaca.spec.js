@@ -578,3 +578,29 @@ test('busca nos Repertórios abre o culto direto no caderno (D92)', async ({ pag
     await expect(page).toHaveURL(/#\/caderno$/);
     await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 4', { timeout: 8000 });
 });
+
+// D112: o mural vem de 10 em 10 conforme a pessoa rola; o fixado fica no topo
+const muitas = (n) => Array.from({ length: n }, (_, i) => ({
+    ...PUBLICACAO, id: `pub-r${i + 1}`, titulo: `Aviso ${i + 1}`, fixado_ate: null,
+    criado_em: new Date(Date.parse('2026-11-23T12:00:00Z') - (i + 1) * 3600e3).toISOString(),
+}));
+
+test('mural carrega mais ao rolar até o fim', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta(), { mural_publicacao: [PUBLICACAO, ...muitas(23)] });
+    const cartoes = page.locator('.mural-lista .mural-cartao');
+    await expect(cartoes).toHaveCount(11); // o fixado + 10
+    await expect(cartoes.first()).toContainText('Cantata de Natal');
+    await page.locator('.mural-sentinela').scrollIntoViewIfNeeded();
+    await expect(cartoes).toHaveCount(21);
+    await page.locator('.mural-sentinela').scrollIntoViewIfNeeded();
+    await expect(cartoes).toHaveCount(24);
+    await expect(page.locator('.mural-fim')).toHaveText('Isso é tudo do mural.');
+    await expect(cartoes.last()).toContainText('Aviso 23');
+});
+
+test('link do WhatsApp para um post antigo carrega até ele', async ({ page, simular }) => {
+    await simular.abrir('#/mural/pub-r17', umaConta(), { mural_publicacao: muitas(23) });
+    const alvo = page.locator('#mural-pub-r17');
+    await expect(alvo).toBeVisible();
+    await expect(alvo).toHaveClass(/destacado/);
+});
