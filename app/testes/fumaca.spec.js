@@ -647,3 +647,31 @@ test('esqueleto tem a forma da tela pronta e as abas da Equipe já nascem no lug
     await page.evaluate(() => { location.hash = '#/equipe'; });
     await expect(page.getByRole('tab', { name: 'Grupos' })).toBeVisible({ timeout: 1000 });
 });
+
+// --- Folha que fecha arrastando (D122) ---------------------------------------------
+async function arrastar(page, de, ate, passos = 8, intervalo = 16) {
+    const cdp = await page.context().newCDPSession(page);
+    const toque = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: de.x, y }] });
+    await toque('touchStart', de.y);
+    for (let i = 1; i <= passos; i++) {
+        await toque('touchMove', de.y + ((ate - de.y) * i) / passos);
+        await page.waitForTimeout(intervalo);
+    }
+    await toque('touchEnd', ate);
+}
+
+test('folha: arrastar pouco e devagar volta; arrastar para baixo fecha (D122)', async ({ page, simular }) => {
+    await simular.abrir('#/montar', umaConta({ louvor: true, lider: true }), DADOS_MONTAR);
+    await page.getByRole('button', { name: /domingo 13/i }).click();
+    const folha = page.locator('.folha-curta');
+    await expect(folha).toBeVisible();
+    await page.waitForTimeout(700); // terminou de subir
+    const alca = await page.locator('.folha-alca').boundingBox();
+    const ponto = { x: alca.x + alca.width / 2, y: alca.y + 2 };
+    await arrastar(page, ponto, ponto.y + 40, 8, 60); // pouco e devagar
+    await page.waitForTimeout(600);
+    await expect(folha).toBeVisible();
+    await expect.poll(() => page.locator('.folha-caixa').evaluate((c) => c.getBoundingClientRect().top)).toBeLessThan(ponto.y + 10);
+    await arrastar(page, ponto, ponto.y + 320);
+    await expect(folha).toHaveCount(0);
+});
