@@ -159,29 +159,30 @@
     --raio-capsula: var(--raio-pilula);
 }
 
-/* Aparência escura (D73): preto quente, como o Instagram à noite, com o
-   vermelho da IEJB mantido. Contrastes medidos sobre --cor-superficie:
-   texto 15,8:1, texto-2 8,4:1, texto-3 5,5:1, marca (texto) 5,4:1;
-   branco sobre --cor-marca-fundo 4,7:1. Não é uma inversão do claro: as
+/* Aparência escura (D74/D76, revista na D96): preto quente com o vermelho
+   da IEJB, mas em pouca área e mais suave (no preto, vermelho saturado
+   "acende" e parece alerta). Contrastes medidos sobre --cor-superficie:
+   texto 15,4:1, texto-2 8,2:1, texto-3 6,0:1, marca (texto) 6,4:1;
+   branco sobre --cor-marca-fundo 5,2:1. Não é uma inversão do claro: as
    superfícies sobem de tom (fundo < cartão < rebaixada) em vez de sombra. */
 html[data-tema="escuro"] {
     color-scheme: dark;
     /* Primitivas (os apelidos antigos apontam para elas) */
-    --vermelho-900: #2A1210;
-    --vermelho-800: #FF7268;
-    --vermelho-700: #F0574C;
-    --vermelho-500: #FF7268;
-    --vermelho-100: #3A1815;
-    --vermelho-50:  #2A1311;
-    --creme-50:  #0C0A0A;
-    --creme-100: #221E1D;
-    --creme-200: #2C2726;
-    --creme-300: #3A3432;
-    --creme-500: #6B6360;
+    --vermelho-900: #2A1A18;
+    --vermelho-800: #F7988F;
+    --vermelho-700: #F2766B;
+    --vermelho-500: #F7988F;
+    --vermelho-100: #312725;
+    --vermelho-50:  #24201F;
+    --creme-50:  #0E0D0C;
+    --creme-100: #282524;
+    --creme-200: #302C2B;
+    --creme-300: #403B39;
+    --creme-500: #6E6662;
     --tinta-900: #F4EEE8;
     --tinta-700: #FAF5EF;
     --tinta-600: #B9AFA7;
-    --tinta-400: #968C85;
+    --tinta-400: #9E948D;
     --verde-700: #5FD08B;
     --verde-100: #12291C;
     --ambar-700: #F2C66D;
@@ -189,26 +190,26 @@ html[data-tema="escuro"] {
     --azul-700: #8DB8E8;
     --azul-100: #14233A;
 
-    --cor-fundo: #0C0A0A;
-    --cor-superficie: #181515;
-    --cor-superficie-rebaixada: #221E1D;
-    --cor-marca-fundo: #D63A30;
+    --cor-fundo: #0E0D0C;
+    --cor-superficie: #1A1817;
+    --cor-superficie-rebaixada: #282524;
+    --cor-marca-fundo: #C8372D;
     --cor-sobre-marca: #FFFFFF;
     --cor-perigo: #FF7A70;
     --cor-perigo-sutil: #3A1714;
     --cor-foco: #FF8A80;
     --foco: var(--cor-foco);
     --tinta-rgb: 255 240 232;
-    --marca-rgb: 240 87 76;
-    --fundo-rgb: 12 10 10;
-    --cor-marca-capa: #8A1511;
+    --marca-rgb: 242 118 107;
+    --fundo-rgb: 14 13 12;
+    --cor-marca-capa: #5E1713;
 
-    --cor-superficie-vidro: rgba(12, 10, 10, 0.82);
+    --cor-superficie-vidro: rgba(14, 13, 12, 0.94);
     --cor-borda-vidro: rgba(255, 240, 232, 0.08);
-    --secondary: #2A2321;
-    --fundo-rosado: #241A19;
-    --rosa: #FF9A90;
-    --vidro-claro: rgba(24, 21, 21, 0.72);
+    --secondary: #2E2A29;
+    --fundo-rosado: #262221;
+    --rosa: #F7988F;
+    --vidro-claro: rgba(26, 24, 23, 0.86);
     --vidro-escuro: rgba(255, 255, 255, 0.06);
     --vidro-borda-escura: rgba(255, 255, 255, 0.1);
     --brilho-escuro: inset 0 1px 0 rgba(255, 255, 255, 0.06);

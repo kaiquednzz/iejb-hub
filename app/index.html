@@ -15,7 +15,7 @@
             const escuro = escolha === 'escuro'
                 || (escolha === 'sistema' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
             document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
-            document.querySelector('meta[name="theme-color"]').content = escuro ? '#0C0A0A' : '#FDFAF5';
+            document.querySelector('meta[name="theme-color"]').content = escuro ? '#0E0D0C' : '#FDFAF5';
             // Tamanho do texto (D87): Normal, Grande ou Muito grande
             const texto = localStorage.getItem('iejb-texto');
             if (texto === 'grande' || texto === 'maior') document.documentElement.dataset.texto = texto;
@@ -54,7 +54,7 @@
             transition: --furo .8s cubic-bezier(.7,0,.25,1), opacity .3s .55s ease;
         }
         #abertura.saindo { --furo: 120vmax; }
-        html[data-tema="escuro"] #abertura { background: #0C0A0A; }
+        html[data-tema="escuro"] #abertura { background: #0E0D0C; }
         #abertura.saindo { opacity: 0; pointer-events: none; }
         .ab-logo {
             position: relative;
