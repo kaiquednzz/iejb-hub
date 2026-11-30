@@ -40,7 +40,8 @@ import { telaEventos } from './telas/eventos.js';
 import { telaInicio } from './telas/inicio.js';
 import { telaRepertorios } from './telas/repertorios.js';
 import { telaCaderno } from './telas/caderno.js';
-import { enfeitar } from './enfeites/index.js';
+import { enfeitar, atualizarEnfeites } from './enfeites/index.js';
+import { carregarEscolhaDaIgreja } from './util/epocas.js';
 import { telaFinanceiro } from './telas/financeiro/index.js';
 import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, veEscalaDoLouvor } from './sessao.js';
 import { sincronizarPush } from './util/push.js';
@@ -70,6 +71,7 @@ ligarDetalhes();
 
 const raiz = document.getElementById('app');
 let rodada = 0;          // descarta resultados de decisões antigas que chegarem atrasadas
+let escolhaDaIgrejaPedida = false; // enfeites do admin (D151): busca uma vez por abertura
 let usuarioAtual;        // undefined = ainda não decidiu nenhuma vez
 let contaPronta = null;  // conta ativa e sem senha temporária: pode navegar pelas abas
 
@@ -178,6 +180,11 @@ async function decidirTela() {
             contaPronta = conta;
             tela = telaDaConta(conta);
             sincronizarPush(); // sem await: não atrasa a tela
+            // Enfeites escolhidos pelo admin (D151): uma vez por abertura do app
+            if (!escolhaDaIgrejaPedida) {
+                escolhaDaIgrejaPedida = true;
+                carregarEscolhaDaIgreja().then((mudou) => { if (mudou) atualizarEnfeites(); }, () => {});
+            }
         }
     }
 

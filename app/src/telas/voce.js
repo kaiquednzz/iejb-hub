@@ -26,7 +26,7 @@ export function linhaLista({ href, nome, texto, nomeIcone }) {
 }
 
 // Linha que abre algo na própria tela (folha, tour), em vez de navegar
-function linhaBotao({ nome, texto, nomeIcone, aoTocar }) {
+export function linhaBotao({ nome, texto, nomeIcone, aoTocar }) {
     const b = h('button', { type: 'button', class: 'item-lista' },
         nomeIcone && h('span', { class: 'item-icone', 'aria-hidden': 'true' }, icone(nomeIcone)),
         h('span', { class: 'item-textos' },

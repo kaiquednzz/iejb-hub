@@ -44,3 +44,12 @@ export const TEMAS = {
 };
 
 export const temaDa = (epoca) => (epoca ? TEMAS[epoca.id] ?? null : null);
+
+// Nomes para a escolha do admin (D151), na ordem do ano
+export const NOMES_DAS_EPOCAS = [
+    ['advento', 'Advento'], ['natal', 'Natal'], ['ano-novo', 'Ano Novo'], ['semana-santa', 'Semana Santa'],
+    ['sexta-santa', 'Sexta-feira Santa'], ['pascoa', 'Páscoa'], ['pentecostes', 'Pentecostes'], ['maes', 'Dia das Mães'],
+    ['namorados', 'Namorados'], ['pastor', 'Dia do Pastor'], ['aniversario', 'Aniversário da IEJB'], ['pais', 'Dia dos Pais'],
+    ['criancas', 'Dia das Crianças'], ['reforma', 'Reforma'],
+];
+export const nomeDaEpoca = (id) => NOMES_DAS_EPOCAS.find(([e]) => e === id)?.[1] ?? id;

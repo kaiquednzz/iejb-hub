@@ -5,7 +5,8 @@
 import { h, icone, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { cabecalhoApp, contadorDePedidos, avatar, campo, caixaDeAviso } from './moldura.js';
-import { linhaLista } from './voce.js';
+import { linhaLista, linhaBotao } from './voce.js';
+import { folhaEnfeitesDaIgreja, textoDaEscolha } from '../enfeites/admin.js';
 import { veFinanceiro, cuidaDosEventos, eLiderDeLouvor, nomeCurto, veEscalaDoLouvor } from '../sessao.js';
 import { abrirFolha, avisar, confirmar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
@@ -24,6 +25,13 @@ export function telaMinisterios(conta) {
         if (a.id === 'pessoas') contadorDePedidos(li.querySelector('.item-nome'), 'item-contador');
         return li;
     });
+    // Enfeites da igreja (D151): o admin escolhe automático, uma época ou pausar
+    if (conta.e_administrador) {
+        const li = linhaBotao({ nome: 'Enfeites da igreja', texto: textoDaEscolha(), nomeIcone: 'estrela',
+            aoTocar: (b) => folhaEnfeitesDaIgreja((escolha) => { b.querySelector('.item-apoio').textContent = textoDaEscolha(escolha); }) });
+        li.style.setProperty('--i', linhas.length + 2);
+        linhas.push(li);
+    }
 
     // Os outros ministérios (D71): por enquanto, quem serve e quem lidera
     // Esqueleto das capas (D121): o lugar delas já existe, a Administração não desce

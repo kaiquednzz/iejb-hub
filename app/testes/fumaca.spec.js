@@ -428,6 +428,42 @@ test('fora de época não aparece nada; desligar os enfeites esconde', async ({ 
     await expect(page.locator('.ceu-epoca, .neve-barra, .abertura-epoca')).toHaveCount(0);
 });
 
+// --- Enfeites da igreja: o admin escolhe (D151) --------------------------------
+test('admin usa uma época por um período: salva no banco e o app se veste na hora', async ({ page, simular }) => {
+    await simular.abrir('#/ministerios', umaConta({ admin: true }));
+    const linha = page.getByRole('button', { name: /Enfeites da igreja/ });
+    await expect(linha).toContainText('Automático, pela data');
+    await linha.click();
+    await page.getByRole('button', { name: 'Uma época' }).click();
+    await page.getByLabel('Época').selectOption('pascoa');
+    await expect(page.locator('.ceu-previa[data-epoca="pascoa"] .ceu-desenho')).toBeVisible(); // prévia antes de salvar
+    await page.getByLabel('Até').fill('2026-11-30');
+    await page.getByRole('button', { name: 'Salvar para todo mundo' }).click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'definir_enfeite')?.args)
+        .toEqual({ p_modo: 'epoca', p_epoca: 'pascoa', p_de: '2026-11-23', p_ate: '2026-11-30' });
+    await expect(linha).toContainText('Páscoa, 23 de nov a 30 de nov');
+    await expect(page.locator('html')).toHaveAttribute('data-epoca', 'pascoa');
+});
+
+test('a escolha da igreja vale para todos: época fora da data e pausa', async ({ page, simular }) => {
+    // 23/11 não é data especial, mas o admin pôs o Natal até o dia 30
+    await simular.abrir('#/inicio', umaConta(), { enfeite_da_igreja: [{ modo: 'epoca', epoca: 'natal', de: '2026-11-20', ate: '2026-11-30' }] });
+    await expect(page.locator('.tela-inicio .ceu-epoca')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-epoca', 'natal');
+    // Membro comum não vê a escolha em Ministérios
+    await page.getByRole('link', { name: 'Ministérios' }).first().click();
+    await expect(page.getByRole('heading', { name: 'Ministérios', level: 1 })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Enfeites da igreja/ })).toHaveCount(0);
+});
+
+test('pausado pelo admin: nada aparece, nem na época', async ({ page, simular }) => {
+    await page.clock.install({ time: new Date('2026-12-25T15:00:00-03:00') });
+    await simular.abrir('#/inicio', umaConta(), { enfeite_da_igreja: [{ modo: 'pausado', epoca: null, de: null, ate: null }] });
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect.poll(() => page.locator('html').getAttribute('data-epoca')).toBeNull();
+    await expect(page.locator('.ceu-epoca, .neve-barra')).toHaveCount(0);
+});
+
 // --- Montar escala em calendário (D81) ----------------------------------------
 const cultoDoMes = (id, data, horario, nome, escala = null) => ({
     id, nome, rotulo: null, data, horario, estado: 'ativo', tipo_culto_id: 't1', tipo: { gerar_sozinho: true, grupo_padrao_id: null }, escala: escala ? [escala] : [],

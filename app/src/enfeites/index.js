@@ -22,7 +22,12 @@ import { W, H } from './ceus.js';
 const NS = 'http://www.w3.org/2000/svg';
 const reduzir = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+let telaAtual = null;
+let rotaAtual = null;
+
 export function enfeitar(tela, rota) {
+    telaAtual = tela;
+    rotaAtual = rota;
     const epoca = epocaAtual();
     const tema = temaDa(epoca);
     const raiz = document.documentElement;
@@ -51,9 +56,11 @@ export function enfeitar(tela, rota) {
 // --- Céu do Início ------------------------------------------------------------------
 
 // Quanto os magos já andaram: 0 no 1º domingo do Advento, 1 no dia 24
+// (escolhido pelo admin: do começo ao fim do período escolhido)
 export function progressoDoAdvento(epoca, hoje = hojeEmBrasilia()) {
     if (epoca.teste) return 0.4;
-    const total = diasEntre(epoca.de, `${epoca.de.slice(0, 4)}-12-24`);
+    const fim = epoca.escolhida ? epoca.ate : `${epoca.de.slice(0, 4)}-12-24`;
+    const total = Math.max(1, diasEntre(epoca.de, fim));
     return Math.min(1, Math.max(0, diasEntre(epoca.de, hoje) / total));
 }
 
@@ -145,4 +152,13 @@ function mascote(m) {
         coracao.addEventListener('animationend', () => coracao.remove(), { once: true });
     });
     return b;
+}
+
+// A escolha da igreja mudou (o admin salvou, ou chegou do banco): refaz os
+// enfeites da tela aberta, sem redesenhar a tela
+export function atualizarEnfeites() {
+    if (!telaAtual?.isConnected) return;
+    telaAtual.querySelectorAll('.ceu-epoca, .neve-barra, .mascote').forEach((el) => el.remove());
+    telaAtual.classList.remove('com-ceu');
+    enfeitar(telaAtual, rotaAtual);
 }

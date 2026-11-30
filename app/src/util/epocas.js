@@ -5,6 +5,7 @@
 //
 // Para ver uma época fora da data: abra o app com ?epoca=natal (ou outra).
 import { hojeEmBrasilia } from './datas.js';
+import { supabase } from '../supabase.js';
 
 const CHAVE_DESLIGADO = 'iejb-enfeites-desligados';
 
@@ -79,7 +80,40 @@ export function ligarEnfeites(ligado) {
     try { localStorage.setItem(CHAVE_DESLIGADO, ligado ? '0' : '1'); } catch { /* vale nesta sessão */ }
 }
 
-// A época de agora (ou a de teste, ?epoca=...), se os enfeites estão ligados
+// --- Escolha da igreja (D151) -----------------------------------------------
+// O administrador pode usar uma época por um período ou pausar para todo
+// mundo (tabela enfeite_da_igreja). A escolha fica guardada no aparelho: o
+// app abre já com ela (e sem internet) e atualiza por trás a cada abertura.
+const CHAVE_IGREJA = 'iejb-enfeite-igreja';
+
+export function escolhaDaIgreja() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_IGREJA)) ?? null; } catch { return null; }
+}
+export function guardarEscolhaDaIgreja(escolha) {
+    try { localStorage.setItem(CHAVE_IGREJA, JSON.stringify(escolha)); } catch { /* vale nesta sessão */ }
+}
+// Busca a escolha no banco. Devolve true se mudou (aí os enfeites se refazem).
+export async function carregarEscolhaDaIgreja() {
+    const { data, error } = await supabase.from('enfeite_da_igreja').select('modo, epoca, de, ate').maybeSingle();
+    if (error || !data) return false; // sem a tabela (ou sem rede): fica o que estava (ou o automático)
+    const antes = JSON.stringify(escolhaDaIgreja());
+    guardarEscolhaDaIgreja(data);
+    return antes !== JSON.stringify(data);
+}
+
+// A época que a escolha da igreja põe hoje: undefined = a escolha não vale
+// hoje (automático, ou o período ainda não começou ou já acabou);
+// null = pausado (nenhuma época)
+export function epocaDaIgreja(escolha, hoje) {
+    if (escolha?.modo === 'pausado') return null;
+    if (escolha?.modo === 'epoca' && hoje >= escolha.de && hoje <= escolha.ate) {
+        return { id: escolha.epoca, de: escolha.de, ate: escolha.ate, escolhida: true };
+    }
+    return undefined;
+}
+
+// A época de agora (ou a de teste, ?epoca=...), se os enfeites estão ligados.
+// Ordem: o interruptor da pessoa, a prévia (?epoca=), a escolha da igreja, a data.
 export function epocaAtual() {
     if (!enfeitesLigados()) return null;
     const teste = new URLSearchParams(location.search).get('epoca');
@@ -87,7 +121,9 @@ export function epocaAtual() {
         const e = epocasDoAno(2026).find((x) => x.id === teste);
         return e ? { ...e, teste: true } : null;
     }
-    return epocaDe(hojeEmBrasilia());
+    const hoje = hojeEmBrasilia();
+    const daIgreja = epocaDaIgreja(escolhaDaIgreja(), hoje);
+    return daIgreja === undefined ? epocaDe(hoje) : daIgreja;
 }
 
 // A abertura do dia (D150) roda uma vez por dia por aparelho
