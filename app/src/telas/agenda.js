@@ -127,8 +127,15 @@ function linhaDoCulto(culto, conta, hoje, evento = null) {
     return el;
 }
 
+// Esqueleto com a forma da tela pronta (D121): o nome do mês e as linhas
+// com a folhinha da data, nos mesmos tamanhos das de verdade
 function esqueleto() {
     return h('div', { class: 'agenda-mes', 'aria-hidden': 'true' },
-        h('div', { class: 'esqueleto', style: { height: '28px', width: '40%', margin: '24px 0 12px', borderRadius: '8px' } }),
-        h('div', { class: 'esqueleto', style: { height: '210px', borderRadius: '20px' } }));
+        h('span', { class: 'esq esq-mes' }),
+        h('ul', { class: 'grupo-lista' }, [0, 1, 2, 3].map(() => h('li', null,
+            h('div', { class: 'item-lista esqueleto' },
+                h('span', { class: 'esq esq-data' }),
+                h('span', { class: 'esq-textos' },
+                    h('span', { class: 'esq-linha grossa', style: { width: '62%' } }),
+                    h('span', { class: 'esq-linha', style: { width: '38%' } })))))));
 }

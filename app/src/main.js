@@ -22,6 +22,7 @@ import './estilo/financeiro.css';
 import './estilo/computador.css';
 import './estilo/toques.css';
 import './estilo/sistema.css';
+import './estilo/esqueletos.css';
 import './estilo/caderno.css';
 import './estilo/enfeites.css';
 

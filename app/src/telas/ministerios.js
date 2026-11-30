@@ -26,7 +26,11 @@ export function telaMinisterios(conta) {
     });
 
     // Os outros ministérios (D71): por enquanto, quem serve e quem lidera
-    const outros = h('ul', { class: 'capas-ministerios', 'aria-label': 'Outros ministérios' });
+    // Esqueleto das capas (D121): o lugar delas já existe, a Administração não desce
+    const outros = h('ul', { class: 'capas-ministerios', 'aria-label': 'Outros ministérios', 'aria-busy': 'true' },
+        [0, 1].map(() => h('li', { 'aria-hidden': 'true' }, h('div', { class: 'capa-outro esqueleto' },
+            h('span', { class: 'esq-linha grossa', style: { width: '60%' } }),
+            h('span', { class: 'esq-linha', style: { width: '40%', marginTop: '6px' } })))));
     carregarOutros(conta, outros);
 
     return h('div', { class: 'tela tela-app tela-ministerios' },
@@ -53,12 +57,12 @@ export function telaMinisterios(conta) {
 async function carregarOutros(conta, lugar) {
     const chave = `ministerios:${conta.id}`;
     const vistos = lembrado(chave);
-    if (vistos && !lugar.childElementCount) desenharOutros(conta, lugar, vistos);
+    if (vistos && lugar.hasAttribute('aria-busy')) desenharOutros(conta, lugar, vistos);
     const { data, error } = await supabase.from('ministerio')
         .select('id, nome, ativo, membro_ministerio ( ativo )')
         .neq('nome', 'Louvor').eq('ativo', true).order('nome');
-    if (error && lugar.childElementCount) return; // falhou: fica o que já estava
-    if (lembrar(chave, data ?? []) || !lugar.childElementCount) desenharOutros(conta, lugar, data ?? []);
+    if (error && !lugar.hasAttribute('aria-busy')) return; // falhou: fica o que já estava
+    if (lembrar(chave, data ?? []) || lugar.hasAttribute('aria-busy')) desenharOutros(conta, lugar, data ?? []);
 }
 
 function desenharOutros(conta, lugar, data) {
@@ -74,6 +78,7 @@ function desenharOutros(conta, lugar, data) {
         novo.addEventListener('click', () => folhaMinisterio(null, () => carregarOutros(conta, lugar)));
         itens.push(h('li', null, novo));
     }
+    lugar.removeAttribute('aria-busy');
     lugar.replaceChildren(...itens);
 }
 
