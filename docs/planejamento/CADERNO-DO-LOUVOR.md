@@ -33,7 +33,7 @@ Cada culto que passou vira uma página de caderno: a data escrita à mão, as m�
 
 A letra manuscrita fica só nos detalhes (data, notas de margem). Músicas e nomes usam a fonte do app, pela leitura de quem tem vista cansada. O tamanho de texto (D87) vale no caderno inteiro.
 
-**Papel:** creme no tema claro, com pauta fina e margem vermelha. No escuro, o caderno vira capa preta com papel grafite (sem branco estourando à noite).
+**Papel:** creme, com pauta fina e margem vermelha. No escuro o caderno continua igual (D130); só a mesa escurece.
 
 ## Folhear (D92: folha que vira de verdade)
 
@@ -80,7 +80,20 @@ A primeira versão (D91) deslizava a página com rolagem nativa; o Kaique achou 
 - Letra manuscrita: Caveat (OFL), servida pelo app, só nos detalhes.
 - Navegação de teclado: setas e Esc. Arrastar de lado nunca vira "voltar" do navegador.
 
+## Segunda edição (D130)
+
+Diagnóstico de 30/11/2026: num celular de 360×640 a folha mostrava uma música só (topo, botões, abas e fita comiam quase metade da tela; título e artista quebravam em duas linhas cada). O que mudou:
+
+- **A folha ocupa a tela.** Livro de borda a borda no celular (até 520 px no computador), pauta de 26 px, música em duas linhas, data em uma. Abas dos meses no topo da folha, fita em cima, número da página na margem.
+- **Quem serviu com fotos:** rostos sobrepostos + nomes; um toque abre a lista (foto maior, nome assinado, instrumento). As fotos são as do perfil (~25 KB, guardadas no aparelho por um ano).
+- **Escuro igual ao claro.** O caderno é um objeto: não muda de cor à noite. Só a mesa escurece.
+- **Caderno fechado em 3D** nos Repertórios: faces de uma caixa (capa, lombada, folhas, contracapa), só transform. O nome da troca de tela (`view-transition-name`) fica no palco, fora do livro: no próprio livro ele achata o 3D.
+- **Folhear sem gesto escondido:** sem toque na beirada; dica na primeira vez.
+- **Modo leve:** `navigator.deviceMemory` ≤ 3 → 6 tiras e sem sombra desfocada.
+
 ## Próximos passos
+
+0. (D130, próximas etapas) Ficha da música (vezes, tons em que costuma ir, meses, datas) antes do Ouvir; divisória com a régua do mês e as mais cantadas.
 
 1. "O ano em músicas" na última página do ano.
 2. Página dupla aberta no computador.

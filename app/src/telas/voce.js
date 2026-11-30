@@ -4,6 +4,7 @@
 // mesmas regras de quem vê o quê (sessao.js); o banco continua conferindo.
 import { h, icone, comCarregando } from '../util/dom.js';
 import { cabecalhoApp, avatar, papelPrincipal, sair, caixaDeAviso } from './moldura.js';
+import { ouvirInclinacao, precisaPedirMovimento } from '../util/inclinacao.js';
 import { textoAniversario, folhaAniversario } from './aniversarios.js';
 import { abrirTour } from './tour.js';
 import { nomeDoTitulo } from '../util/titulos.js';
@@ -167,23 +168,17 @@ function carteirinha(conta, pessoa, nome) {
         mover((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
     });
     cartao.addEventListener('pointerleave', () => mover(0.5, 0.5));
-    // Inclinar o celular: no iPhone precisa pedir permissão (no primeiro toque)
-    let ouvindo = false;
-    cartao.addEventListener('click', async () => {
-        if (ouvindo || !('DeviceOrientationEvent' in window)) return;
-        try {
-            if (typeof DeviceOrientationEvent.requestPermission === 'function'
-                && await DeviceOrientationEvent.requestPermission() !== 'granted') return;
-        } catch { return; }
-        ouvindo = true;
-        const girar = (e) => {
-            if (!cartao.isConnected) return window.removeEventListener('deviceorientation', girar);
-            const gx = Math.max(-30, Math.min(30, e.gamma ?? 0));
-            const by = Math.max(10, Math.min(70, e.beta ?? 40));
-            mover((gx + 30) / 60, (by - 10) / 60);
-        };
-        window.addEventListener('deviceorientation', girar);
-    });
+    // Inclinar o celular (D131): no Android já mexe; no iPhone, o primeiro
+    // toque no cartão pede a permissão do sensor (a dica some quando liga)
+    const sensor = ouvirInclinacao(cartao, (x, y) => mover(0.5 + x / 2, 0.5 + y / 2));
+    if (sensor.disponivel && precisaPedirMovimento() && matchMedia('(pointer: coarse)').matches) {
+        const dica = h('span', { class: 'carteirinha-dica', hidden: true }, 'Toque e incline o celular');
+        cartao.append(dica);
+        // Se em 1 s não chegou nada do sensor (iPhone sem permissão), mostra a dica
+        sensor.retomar();
+        setTimeout(() => { dica.hidden = sensor.recebendo(); }, 1000);
+        cartao.addEventListener('click', async () => { if (await sensor.pedir()) dica.remove(); });
+    }
     mover(0.5, 0.5);
     return cartao;
 }

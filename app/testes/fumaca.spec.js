@@ -568,6 +568,12 @@ test('o caderno abre pela capinha, folheia e fecha (D91)', async ({ page, simula
     await expect(culto).toContainText('Grande é o Senhor');
     await expect(culto.locator('.carimbo')).toHaveText('Ceia');
     await expect(culto).toContainText('Seu Antônio');   // quem serviu assina com o tratamento
+    // Quem serviu (D130): os rostos abrem a lista com nome e função
+    const quem = culto.locator('.quem-botao');
+    await expect(quem).toHaveAttribute('aria-expanded', 'false');
+    await quem.click();
+    await expect(culto.locator('.culto-quem')).toBeVisible();
+    await expect(culto.locator('.culto-quem')).toContainText('mesa');
     // Procurar: a música leva à página do culto
     await page.getByRole('button', { name: 'Procurar no caderno' }).click();
     await page.getByRole('searchbox', { name: 'Procurar no caderno' }).fill('santo');
@@ -575,6 +581,33 @@ test('o caderno abre pela capinha, folheia e fecha (D91)', async ({ page, simula
     await expect(page.locator('.caderno-contador')).toHaveText('Página 4 de 4');
     await page.getByRole('button', { name: 'Fechar o caderno' }).click();
     await expect(page).toHaveURL(/#\/repertorios$/);
+});
+
+test('o caderno fechado gira com o dedo sem abrir; tocar abre (D130)', async ({ page, simular }) => {
+    await simular.abrir('#/repertorios', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
+    const caderno = page.getByRole('link', { name: 'Abrir o Caderno do Louvor' });
+    await caderno.scrollIntoViewIfNeeded();
+    const caixa = await page.locator('.fechado-palco').boundingBox();
+    await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(caixa.x + caixa.width / 2 - 240, caixa.y + caixa.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(page).toHaveURL(/#\/repertorios$/);
+    await expect(page.locator('.fechado-livro')).toHaveAttribute('style', /--giro: -180deg/);
+    await caderno.click();   // de costas: o primeiro toque vira de frente
+    await expect(page).toHaveURL(/#\/repertorios$/);
+    await caderno.click();
+    await expect(page).toHaveURL(/#\/caderno$/);
+});
+
+test('inclinar o celular mexe o caderno fechado (D131)', async ({ page, simular }) => {
+    await simular.abrir('#/repertorios', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
+    await page.getByRole('link', { name: 'Abrir o Caderno do Louvor' }).scrollIntoViewIfNeeded();
+    const inclinar = (gamma, beta) => page.evaluate(([g, b]) => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { gamma: g, beta: b, alpha: 0 })), [gamma, beta]);
+    await inclinar(0, 40);   // o jeito que a pessoa segura vira o repouso
+    await page.waitForTimeout(100);
+    await inclinar(20, 40);
+    await expect(page.locator('.fechado-inclina')).toHaveAttribute('style', /--incl-y: [1-9]/);
 });
 
 test('busca nos Repertórios abre o culto direto no caderno (D92)', async ({ page, simular }) => {

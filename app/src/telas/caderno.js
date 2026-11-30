@@ -17,6 +17,8 @@ import { epocaDe } from '../util/epocas.js';
 import { abrirFolha } from '../util/folha.js';
 import { folhaOuvir } from './repertorio.js';
 import { nomeCurto } from '../sessao.js';
+import { avatar } from '../util/foto.js';
+import { ouvirInclinacao } from '../util/inclinacao.js';
 
 const FUSO = 'America/Sao_Paulo';
 const fmt = (op) => new Intl.DateTimeFormat('pt-BR', { ...op, timeZone: 'UTC' });
@@ -48,7 +50,7 @@ export function abrirCadernoNoCulto(cultoId) {
 // notas de margem ("10ª vez", "não tocávamos desde...") precisam dele todo
 const CONSULTA = `id, nome, rotulo, data, horario,
     escala ( escala_grupo ( grupo:grupo_id ( nome ) ),
-        escala_item ( instrumento_exibido, saiu_em, pessoa:pessoa_id ( nome, apelido ) ) ),
+        escala_item ( instrumento_exibido, saiu_em, pessoa:pessoa_id ( nome, apelido, foto ) ) ),
     repertorio_item!inner ( id, posicao, tom, musica:musica_id ( id, titulo, artista, link, links_streaming ) )`;
 
 export async function buscarCultosDoCaderno() {
@@ -64,13 +66,110 @@ export async function buscarCultosDoCaderno() {
     return { cultos: data.filter((c) => `${c.data}T${c.horario}` <= agora) };
 }
 
-// O caderno fechado, no tamanho dele, nos Repertórios. Só o nome na capa.
+// O caderno fechado nos Repertórios (D130): um livro de verdade, em 3D e
+// grande. Capa, lombada, a grossura das folhas e a contracapa são faces de
+// uma caixa; só transform muda, então roda leve até em celular básico.
+// Arrastar de lado gira o livro (lombada, contracapa); tocar abre. Quando
+// ele aparece na tela, a capa levanta um pouco, chamando para abrir
+// (duas vezes, depois para quieto). Inclinar o celular mexe o livro (D131).
 export function cadernoFechado() {
-    return h('a', { class: 'caderno-fechado', href: '#/caderno', 'aria-label': 'Abrir o Caderno do Louvor' },
-        h('span', { class: 'fechado-livro', 'aria-hidden': 'true' },
-            h('span', { class: 'caderno-fita' }),
-            h('span', { class: 'fechado-folhas' }),
-            h('span', { class: 'fechado-capa' }, capaDesenhada(new Date().getFullYear()))));
+    const ano = new Date().getFullYear();
+    const livro = h('span', { class: 'fechado-livro', 'aria-hidden': 'true' },
+        h('span', { class: 'livro-face livro-verso' },
+            h('span', { class: 'capa-costura' }),
+            h('span', { class: 'verso-texto' },
+                h('span', { class: 'verso-ano' }, ano),
+                'Cada culto que passou,', h('br'), 'página por página.'),
+            h('img', { class: 'capa-marca', src: '/simbolo-fogo-iejb.png', alt: '', width: 77, height: 152, decoding: 'async' })),
+        h('span', { class: 'livro-face livro-lombada' }, h('span', null, `Caderno do Louvor · ${ano}`)),
+        h('span', { class: 'livro-face livro-folhas livro-folhas-dir' }),
+        h('span', { class: 'livro-face livro-folhas livro-folhas-cima' }),
+        h('span', { class: 'livro-face livro-folhas livro-folhas-baixo' }),
+        h('span', { class: 'livro-face livro-miolo' }, h('span', { class: 'miolo-texto' }, `Caderno de ${ano}`)),
+        h('span', { class: 'livro-face fechado-capa' }, capaDesenhada(ano)),
+        h('span', { class: 'caderno-fita' }));
+    // Por fora do livro, a inclinação do celular (D131); por dentro, o giro do dedo
+    const inclina = h('span', { class: 'fechado-inclina' }, livro);
+    const link = h('a', { class: 'caderno-fechado', href: '#/caderno', 'aria-label': 'Abrir o Caderno do Louvor', draggable: 'false' },
+        h('span', { class: 'fechado-palco' }, inclina),
+        h('span', { class: 'fechado-dica', 'aria-hidden': 'true' },
+            h('span', { class: 'dica-dedo' }), 'Toque para abrir',
+            h('span', { class: 'dica-girar' }, ' · arraste para girar')));
+    const sensor = ouvirInclinacao(link, (x, y) => {
+        inclina.style.setProperty('--incl-y', `${(x * 14).toFixed(2)}deg`);
+        inclina.style.setProperty('--incl-x', `${(-y * 10).toFixed(2)}deg`);
+    });
+    sensor.retomar();
+    girarComODedo(link, livro, sensor);
+    convidar(link);
+    return link;
+}
+
+// Arrastar de lado gira o livro; ao soltar ele para de frente ou de costas
+// (o que estiver mais perto), com a mola. De costas, tocar vira de frente.
+function girarComODedo(link, livro, sensor) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let toque = null;
+    let angulo = 0;
+    let girou = false;
+    const pose = () => livro.style.setProperty('--giro', `${angulo}deg`);
+    link.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        toque = { x: e.clientX, y: e.clientY, id: e.pointerId, base: angulo, ativo: false };
+        girou = false;
+    });
+    link.addEventListener('pointermove', (e) => {
+        if (!toque || e.pointerId !== toque.id) return;
+        const dx = e.clientX - toque.x;
+        if (!toque.ativo) {
+            if (Math.abs(e.clientY - toque.y) > 12) { toque = null; return; }   // é a tela rolando
+            if (Math.abs(dx) < 8) return;
+            toque.ativo = true;
+            girou = true;
+            link.setPointerCapture(e.pointerId);
+            livro.classList.add('girando');
+        }
+        angulo = toque.base + dx * 0.7;
+        pose();
+    });
+    const soltar = (e) => {
+        if (!toque || e.pointerId !== toque.id) return;
+        const t = toque;
+        toque = null;
+        if (!t.ativo) return;
+        livro.classList.remove('girando');
+        angulo = Math.round(angulo / 180) * 180;
+        pose();
+        // iPhone: quem brincou de girar ganha o pedido do sensor (precisa de um toque)
+        sensor.pedir();
+    };
+    link.addEventListener('pointerup', soltar);
+    link.addEventListener('pointercancel', soltar);
+    // Link e imagem não podem virar "arrastar e soltar" do navegador
+    link.addEventListener('dragstart', (e) => e.preventDefault());
+    link.addEventListener('click', (e) => {
+        if (girou) { e.preventDefault(); girou = false; return; }
+        if (Math.abs(Math.round(angulo / 180)) % 2 === 1) { e.preventDefault(); angulo += 180; pose(); }
+    });
+}
+
+function convidar(link) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    let vezes = 0;
+    let espera = null;
+    const chamar = () => {
+        if (!link.isConnected) { obs.disconnect(); return; }
+        link.classList.remove('convidando');
+        void link.offsetWidth;   // recomeça a animação
+        link.classList.add('convidando');
+        if (++vezes >= 2) obs.disconnect();
+        else espera = setTimeout(chamar, 6000);
+    };
+    const obs = new IntersectionObserver(([e]) => {
+        clearTimeout(espera);
+        if (e.isIntersecting && vezes < 2) espera = setTimeout(chamar, 900);
+    }, { threshold: 0.5 });
+    obs.observe(link);
 }
 
 function capaDesenhada(ano) {
@@ -87,7 +186,11 @@ function capaDesenhada(ano) {
 
 // --- Física da folha -----------------------------------------------------------
 
-const TIRAS = 12;          // mais tiras = curva mais lisa (12 já não mostra degraus)
+// Mais tiras = curva mais lisa (12 já não mostra degraus). Em celular de
+// pouca memória (o Chrome do Android informa), 6 tiras: metade das camadas,
+// e a curva ainda passa (D130).
+const FRACO = (navigator.deviceMemory ?? 8) <= 3 || (navigator.hardwareConcurrency ?? 8) <= 2;
+const TIRAS = FRACO ? 6 : 12;
 const CURVA = 64;          // quanto o papel enrola no meio da virada (graus a mais na ponta)
 const RAD = Math.PI / 180;
 const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);   // entra e sai devagar
@@ -150,7 +253,7 @@ export function telaCaderno() {
     // Veio do caderno fechado com transição: a capa só abre depois de crescer
     const veioCrescendo = document.documentElement.dataset.troca === 'caderno' && 'startViewTransition' in document && !reduzir;
 
-    const miolo = h('div', { class: 'caderno-miolo', role: 'region', 'aria-label': 'Páginas do caderno', 'aria-busy': 'true' });
+    const miolo = h('div', { class: `caderno-miolo${FRACO ? ' leve' : ''}`, role: 'region', 'aria-label': 'Páginas do caderno', 'aria-busy': 'true', style: { '--tiras': TIRAS } });
     const capa = h('div', { class: 'caderno-capa', 'aria-hidden': 'true' }, capaDesenhada(new Date().getFullYear()));
     // Fita marcadora: fica no último culto (tocar leva até ele)
     const fita = h('button', { type: 'button', class: 'caderno-fita', 'aria-label': 'Ir para o último culto', hidden: true });
@@ -158,6 +261,8 @@ export function telaCaderno() {
     const abas = h('nav', { class: 'caderno-abas', 'aria-label': 'Meses' });
     const livro = h('div', { class: 'caderno-livro' }, fita, miolo, abas, capa);
     const contador = h('p', { class: 'caderno-contador', 'aria-live': 'polite' }, ' ');
+    // Primeira vez: diz como folhear (some na primeira virada)
+    const dica = h('p', { class: 'caderno-dica', hidden: true }, 'Arraste a ponta da folha ou use as setas');
     const anterior = h('button', { type: 'button', class: 'caderno-virar', 'aria-label': 'Página anterior', disabled: true }, icone('seta', 'icone'));
     const proxima = h('button', { type: 'button', class: 'caderno-virar caderno-virar-proxima', 'aria-label': 'Próxima página', disabled: true }, icone('seta', 'icone'));
     const fechar = h('button', { type: 'button', class: 'caderno-botao', 'aria-label': 'Fechar o caderno' }, icone('fechar', 'icone'));
@@ -171,7 +276,7 @@ export function telaCaderno() {
             buscar),
         h('main', { id: 'conteudo', class: 'caderno-mesa' },
             livro,
-            h('nav', { class: 'caderno-controles', 'aria-label': 'Folhear' }, anterior, contador, proxima)));
+            h('nav', { class: 'caderno-controles', 'aria-label': 'Folhear' }, anterior, contador, proxima, dica)));
 
     let paginas = [];       // { el, rotulo, culto? }
     let atual = 0;          // a página na mesa (a base)
@@ -230,6 +335,7 @@ export function telaCaderno() {
         const doPedido = abrirEm && cultos.find((c) => c.id === abrirEm);
         montar(doPedido ? Number(doPedido.data.slice(0, 4)) : (anos.at(-1) ?? new Date().getFullYear()), anos);
         buscar.disabled = !cultos.length;
+        if (!doPedido) mostrarDica();
         // Veio da busca: a capa abre e as folhas correm até o culto
         if (doPedido) setTimeout(() => irPara(doPedido.pagina), reduzir ? 0 : (veioCrescendo ? 1300 : 1050));
     }
@@ -281,6 +387,18 @@ export function telaCaderno() {
         atualizarControles(true);
     }
 
+    function mostrarDica() {
+        const CHAVE = 'iejb-caderno-dica-vista';
+        try { if (localStorage.getItem(CHAVE)) return; localStorage.setItem(CHAVE, '1'); } catch { return; }
+        setTimeout(() => {
+            if (!tela.isConnected || destino !== 0) return;
+            dica.hidden = false;
+            miolo.classList.add('mostrando-orelha');
+            setTimeout(esconderDica, 6000);
+        }, reduzir ? 0 : 1300);
+    }
+    function esconderDica() { dica.hidden = true; miolo.classList.remove('mostrando-orelha'); }
+
     function balancarFita() {
         if (reduzir) return;
         fita.classList.remove('balancando');
@@ -318,6 +436,7 @@ export function telaCaderno() {
         if (!paginas.length) return;
         const para = Math.max(0, Math.min(paginas.length - 1, i));
         if (para === destino) return;
+        esconderDica();
         const de = destino;
         destino = para;
         atualizarControles(false);
@@ -397,6 +516,7 @@ export function telaCaderno() {
                 const frente = dx < 0;
                 if (reduzir || (frente ? atual >= paginas.length - 1 : atual <= 0)) { toque = null; return; }
                 toque.frente = frente;
+                esconderDica();
                 toque.largura = miolo.clientWidth;
                 miolo.setPointerCapture(e.pointerId);
                 if (frente) {
@@ -442,14 +562,6 @@ export function telaCaderno() {
         miolo.addEventListener('pointercancel', soltar);
         // Arrastar não pode virar toque num botão da página
         miolo.addEventListener('click', (e) => { if (andou) { e.preventDefault(); e.stopPropagation(); andou = false; } }, true);
-        // Tocar na beirada da folha vira, como num livro (fora dos botões)
-        miolo.addEventListener('click', (e) => {
-            if (e.defaultPrevented || e.target.closest('button, a, input')) return;
-            const caixa = miolo.getBoundingClientRect();
-            const x = (e.clientX - caixa.left) / caixa.width;
-            if (x > 0.78) irPara(destino + 1);
-            else if (x < 0.16) irPara(destino - 1);
-        });
     }
 
     // --- Procurar ---------------------------------------------------------------
@@ -593,10 +705,36 @@ function paginaDoCulto(culto, notas = new Map()) {
             return h('li', null, b);
         })),
         quem.length ? h('h3', { class: 'papel-rotulo' }, 'Quem serviu') : null,
-        quem.length ? h('ul', { class: 'culto-quem' }, quem.map((i) => h('li', null,
-            h('span', { class: 'papel-manuscrito quem-nome' }, nomeDeAssinatura(i.pessoa)),
-            i.instrumento_exibido?.length ? h('span', { class: 'quem-funcao' }, i.instrumento_exibido.join(', ').toLowerCase()) : null))) : null);
+        quem.length ? quemServiu(quem) : null);
 }
+
+// Quem serviu (D130): os rostos em fila, sobrepostos, e os nomes ao lado.
+// Um toque abre a lista com a foto maior, o nome assinado e o que tocou.
+function quemServiu(quem) {
+    const MAX = 6;
+    const nomes = quem.map((i) => nomeDeAssinatura(i.pessoa));
+    const resumo = nomes.length <= 3 ? juntar(nomes) : `${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}`;
+    const lista = h('ul', { class: 'culto-quem', hidden: true }, quem.map((i, k) => h('li', null,
+        avatar(i.pessoa, 'pessoa-avatar quem-foto'),
+        h('span', { class: 'quem-textos' },
+            h('span', { class: 'papel-manuscrito quem-nome' }, nomes[k]),
+            i.instrumento_exibido?.length ? h('span', { class: 'quem-funcao' }, i.instrumento_exibido.join(', ').toLowerCase()) : null))));
+    const rostos = h('span', { class: 'quem-rostos', 'aria-hidden': 'true' },
+        quem.slice(0, MAX).map((i) => avatar(i.pessoa, 'pessoa-avatar quem-rosto')),
+        quem.length > MAX ? h('span', { class: 'pessoa-avatar quem-rosto quem-mais' }, `+${quem.length - MAX}`) : null);
+    const botao = h('button', { type: 'button', class: 'quem-botao', 'aria-expanded': 'false' },
+        rostos,
+        h('span', { class: 'quem-resumo' }, resumo),
+        icone('seta', 'icone icone-p quem-seta'));
+    botao.addEventListener('click', () => {
+        const abrir = lista.hidden;
+        lista.hidden = !abrir;
+        botao.setAttribute('aria-expanded', String(abrir));
+        if (abrir) lista.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    return h('div', { class: 'culto-quem-bloco' }, botao, lista);
+}
+const juntar = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l.at(-1)}` : l[0]);
 
 // "Seu Antônio" assina inteiro (só "Seu" não diz quem é)
 const TRATAMENTO = /^(seu|dona|irmão|irmã|pr\.?|pra\.?|pastor|pastora|dr\.?|tio|tia)$/i;
