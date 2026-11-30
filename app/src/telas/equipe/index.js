@@ -12,6 +12,8 @@ import { secaoGrupos } from './grupos.js';
 import { mensagemDoBanco } from '../../util/erros.js';
 import { vazio } from './pecas.js';
 import { botaoConvite } from '../convite.js';
+import { lembrado, lembrar } from '../../util/memoria.js';
+import { eLiderDeLouvor } from '../../sessao.js';
 
 // A mesma tela serve dois lugares:
 //   - Louvor > Equipe: pessoas e grupos do Louvor;
@@ -20,7 +22,7 @@ import { botaoConvite } from '../convite.js';
 export function telaEquipe(conta, { area = 'louvor' } = {}) {
     const ePessoas = area === 'pessoas';
     const LEMBRAR = ePessoas ? 'iejb-hub-pessoas-aba' : 'iejb-hub-equipe-aba';
-    const lugar = h('div', { class: 'equipe-area', 'aria-busy': 'true' }, esqueleto());
+    const lugar = h('div', { class: 'equipe-area', 'aria-busy': 'true' }, esqueleto(conta, ePessoas));
     const abas = h('div', { class: 'segmentos', role: 'tablist', 'aria-label': 'Partes da equipe' });
     let dados = null;
     let atual = sessionStorage.getItem(LEMBRAR);
@@ -36,6 +38,11 @@ export function telaEquipe(conta, { area = 'louvor' } = {}) {
     );
 
     const ctx = { conta, recarregar: carregar, dados: () => dados, area };
+    // Já viu nesta sessão: aparece na hora e atualiza por trás
+    const chave = `equipe:${area}:${conta.id}`;
+    const vista = lembrado(chave);
+    if (vista) mostrar(vista);
+    else desenharAbas(); // as abas já nascem no lugar (D121): o conteúdo não desce quando chega
     carregar();
     return tela;
 
@@ -44,18 +51,25 @@ export function telaEquipe(conta, { area = 'louvor' } = {}) {
         lugar.removeAttribute('aria-busy');
         if (resultado.erro) {
             console.error(resultado.erro);
+            if (dados) return; // falhou: fica o que já estava na tela
             const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
-            botao.addEventListener('click', () => { lugar.setAttribute('aria-busy', 'true'); lugar.replaceChildren(esqueleto()); carregar(); });
+            botao.addEventListener('click', () => { lugar.setAttribute('aria-busy', 'true'); lugar.replaceChildren(esqueleto(conta, ePessoas)); carregar(); });
             lugar.replaceChildren(vazio('Não foi possível carregar a equipe.', mensagemDoBanco(resultado.erro), botao));
             return;
         }
-        dados = resultado.dados;
+        // Só redesenha se mudou: quem está no meio da lista não perde o lugar
+        if (lembrar(chave, resultado.dados) || !dados) mostrar(resultado.dados);
+    }
+
+    function mostrar(novos) {
+        lugar.removeAttribute('aria-busy');
+        dados = novos;
         desenharAbas();
         desenharSecao();
     }
 
     function secoesVisiveis() {
-        const pendentes = dados.pedidos.filter((p) => p.estado === 'pendente').length;
+        const pendentes = dados?.pedidos.filter((p) => p.estado === 'pendente').length ?? 0;
         return ePessoas
             ? [{ id: 'pedidos', nome: 'Pedidos', contador: pendentes }, { id: 'pessoas', nome: 'Cadastro' }]
             : [{ id: 'pessoas', nome: 'Pessoas' }, { id: 'grupos', nome: 'Grupos' }];
@@ -63,17 +77,17 @@ export function telaEquipe(conta, { area = 'louvor' } = {}) {
 
     function desenharAbas() {
         const secoes = secoesVisiveis();
-        if (!secoes.some((s) => s.id === atual)) {
-            // Primeira visita: admin com pedido esperando cai direto em Pedidos
-            atual = secoes.find((s) => s.contador)?.id ?? 'pessoas';
-        }
+        // Primeira visita: admin com pedido esperando cai direto em Pedidos.
+        // Antes do dado chegar não dá para saber: mostra Pessoas sem decidir.
+        if (dados && !secoes.some((s) => s.id === atual)) atual = secoes.find((s) => s.contador)?.id ?? 'pessoas';
+        const marcada = secoes.some((s) => s.id === atual) ? atual : 'pessoas';
         abas.style.setProperty('--n', secoes.length);
-        abas.style.setProperty('--ativo', secoes.findIndex((s) => s.id === atual));
+        abas.style.setProperty('--ativo', secoes.findIndex((s) => s.id === marcada));
         abas.replaceChildren(...secoes.map((s, i) => {
             const botao = h('button', {
                 type: 'button', role: 'tab', id: `aba-${s.id}`,
-                'aria-selected': String(s.id === atual), 'aria-controls': 'painel-equipe',
-                tabindex: s.id === atual ? 0 : -1,
+                'aria-selected': String(s.id === marcada), 'aria-controls': 'painel-equipe',
+                tabindex: s.id === marcada ? 0 : -1,
             }, s.nome, s.contador > 0 && h('span', { class: 'segmento-contador' }, String(s.contador)));
             botao.addEventListener('click', () => trocar(s.id));
             // Setas do teclado andam entre as abas (padrão de tablist)
@@ -93,7 +107,7 @@ export function telaEquipe(conta, { area = 'louvor' } = {}) {
         atual = id;
         sessionStorage.setItem(LEMBRAR, id);
         desenharAbas();
-        desenharSecao();
+        if (dados) desenharSecao(); // tocou antes de carregar: a seção vem com o dado
     }
 
     function desenharSecao() {
@@ -105,8 +119,16 @@ export function telaEquipe(conta, { area = 'louvor' } = {}) {
     }
 }
 
-function esqueleto() {
-    return h('div', { class: 'lista-linhas esqueleto-lista', 'aria-hidden': 'true' },
-        [0, 1, 2, 3].map(() => h('div', { class: 'linha-caixa esqueleto' },
-            h('span', { class: 'pessoa-avatar' }), h('span', { class: 'linha l1' }))));
+// Esqueleto com a forma da tela pronta (D121): quem cadastra vê o lugar do
+// botão de cadastrar; depois, as linhas com o rosto e duas linhas de texto
+function esqueleto(conta, ePessoas) {
+    const cadastra = conta.e_administrador || (!ePessoas && eLiderDeLouvor(conta));
+    return h('div', { 'aria-hidden': 'true' },
+        cadastra && h('span', { class: 'esq esq-botao' }),
+        h('div', { class: 'lista-linhas esqueleto-lista' },
+            [0, 1, 2, 3].map(() => h('div', { class: 'linha-caixa esqueleto' },
+                h('span', { class: 'esq esq-rosto' }),
+                h('span', { class: 'esq-textos' },
+                    h('span', { class: 'esq-linha grossa', style: { width: '55%' } }),
+                    h('span', { class: 'esq-linha', style: { width: '30%' } }))))));
 }
