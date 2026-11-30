@@ -214,7 +214,7 @@
     line-height: 1;
 }
 .evento-bloco-mes { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.evento-bloco-dia { font-family: var(--fonte-titulo); font-size: 24px; font-weight: 700; }
+.evento-bloco-dia { font-family: var(--fonte-texto); font-variant-numeric: tabular-nums; font-size: 24px; font-weight: 700; }
 .evento-bloco.agora .evento-bloco-data { background: var(--cor-marca-fundo); color: #fff; }
 .evento-bloco-textos { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .evento-bloco-titulo {
