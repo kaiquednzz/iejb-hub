@@ -100,7 +100,12 @@ export function telaEscala(conta) {
     function desenhar(cultos, offlineDesde) {
         faixaOffline.replaceChildren(...(offlineDesde ? [faixaSemConexao(offlineDesde, carregar)] : []));
         const meuId = conta.pessoa?.id;
-        destaque.replaceChildren(...cartaoDestaque(cultos, meuId));
+        // "Sua próxima escala" só quando ela não é o culto que a 1ª semana já
+        // abre logo embaixo (D141): ali seria o mesmo culto duas vezes
+        const abreSozinho = cultos.find((c) => c.estado !== 'cancelado') ?? cultos[0];
+        const cartao = cartaoDestaque(cultos, meuId);
+        const repetido = cartao[0]?.getAttribute('href') === `#culto-${abreSozinho?.id}` && semanasDe(cultos)[0]?.cultos.includes(abreSozinho);
+        destaque.replaceChildren(...(repetido ? [] : cartao));
 
         if (cultos.length === 0) {
             const acao = conta.e_administrador && !offlineDesde && botaoAcao(`Gerar ${SEMANAS_PARA_GERAR} semanas de cultos`, gerarCultos);
@@ -347,7 +352,9 @@ function blocoDoDia(culto, meuId, painelId) {
     const itens = escala?.escala_item ?? [];
     const meu = itens.find((item) => item.pessoa_id === meuId);
     const toco = Boolean(meu) && !naoVai(meu) && escala?.estado === 'publicada';
-    const rostos = itens.filter((item) => !naoVai(item)).slice(0, 3);
+    const vao = itens.filter((item) => !naoVai(item));
+    const rostos = vao.slice(0, 3);
+    const resto = vao.length - rostos.length;
     const estado = cancelado ? 'cancelado' : toco ? 'você toca' : escala?.estado === 'rascunho' ? 'rascunho' : null;
     return h('button', {
         type: 'button',
@@ -360,7 +367,9 @@ function blocoDoDia(culto, meuId, painelId) {
         h('span', { class: 'bloco-dia-semana' }, partes.semana),
         h('span', { class: 'bloco-dia-num' }, partes.dia),
         h('span', { class: 'bloco-dia-hora' }, cancelado ? 'Cancelado' : formatarHorario(culto.horario)),
-        !cancelado && rostos.length > 0 && h('span', { class: 'bloco-dia-rostos' }, rostos.map((item) => avatar(item.pessoa))),
+        // 3 rostos e "+N" (D141): mais que isso virava iniciais espremidas
+        !cancelado && rostos.length > 0 && h('span', { class: 'bloco-dia-rostos' }, rostos.map((item) => avatar(item.pessoa)),
+            resto > 0 ? h('span', { class: 'bloco-dia-mais' }, `+${resto}`) : null),
         toco && h('span', { class: 'bloco-dia-eu' }, 'Você'),
     );
 }
@@ -383,7 +392,9 @@ function tituloDaSemana(semana) {
     const fim = somarDias(semana.domingo, 6);
     if (hoje >= semana.domingo && hoje <= fim) return 'Esta semana';
     if (somarDias(hoje, 7) >= semana.domingo && somarDias(hoje, 7) <= fim) return 'Semana que vem';
-    return `Semana de ${diaMes(semana.domingo)} a ${diaMes(fim)}`;
+    // "6 a 12 de dez"; virando o mês, "27 dez a 2 jan" (D141)
+    if (semana.domingo.slice(5, 7) === fim.slice(5, 7)) return `${Number(semana.domingo.slice(8))} a ${diaMes(fim).replace(' ', ' de ')}`;
+    return `${diaMes(semana.domingo)} a ${diaMes(fim)}`;
 }
 // O grupo que aparece na maioria dos cultos da semana (o "grupo da semana")
 function grupoDaSemana(semana) {
