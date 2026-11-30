@@ -6,7 +6,7 @@
 | **Instituição** | IEJB, Igreja Evangélica do Jardim Brasil |
 | **Responsável pelo projeto e desenvolvimento** | Kaique |
 | **Status** | Em desenvolvimento (etapa 4): banco, login, escala, PWA gestão de pessoas e acessos, montagem da escala, repertório com botões de streaming, fotos de perfil, avisos por push e ajuste da escala pelo líder de grupo prontos (todas as regras do piloto têm tela); app publicado em `app.iejb.com.br`. Sem aprovação institucional definitiva. |
-| **Versão deste documento** | 3.31 (Mural com cara de feed) |
+| **Versão deste documento** | 3.31 (App com cara de rede social e escuro mais calmo) |
 | **Última atualização** | 28/11/2026 |
 
 > Este documento registra a visão atual do IEJB Hub para que ela possa evoluir depois.
@@ -742,7 +742,7 @@ Precisam ser respondidas, de preferência com o líder de louvor, antes de defin
 | 3.28 | 28/11/2026 | Caderno com folha que vira de verdade e busca (D92). |
 | 3.29 | 29/11/2026 | Enfeites da época pelo app, sem frase (D93). |
 | 3.30 | 29/11/2026 | Desenhos de todas as épocas e o Dia das Crianças (D94). |
-| 3.31 | 30/11/2026 | Mural com cara de feed, etapa 1 (D95). |
+| 3.31 | 30/11/2026 | Home com cara de rede social: post de feed, feed de ponta a ponta, destaques em círculo, rolagem contínua e títulos de app (D95, D110–D113). Escuro mais calmo (D96). |
 | 3.24 | 28/11/2026 | Acabamentos de app (D88). |
 | 3.23 | 28/11/2026 | Tamanho do texto (D87). |
 | 3.22 | 28/11/2026 | Voz do app (D85); tutorial por papel e Primeiros passos (D86). |
