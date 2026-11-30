@@ -1105,6 +1105,18 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
     pointer-events: none;
     transition: left 0.35s var(--ease-out);
 }
+/* iPhone: o sensor só liga depois de um toque (D131) */
+.carteirinha-dica {
+    position: absolute;
+    right: 14px;
+    bottom: 12px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: rgba(255, 255, 255, 0.9);
+    font: 600 11px/1 var(--fonte-texto);
+    pointer-events: none;
+}
 .carteirinha-brilho::after { content: ''; position: absolute; inset: 0 auto 0 110%; width: 18%; background: rgba(255, 255, 255, 0.06); }
 .voce-login { margin-top: var(--esp-3); padding-inline: var(--esp-1); }
 

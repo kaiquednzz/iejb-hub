@@ -595,6 +595,16 @@ test('o caderno fechado gira com o dedo sem abrir; tocar abre (D130)', async ({ 
     await expect(page).toHaveURL(/#\/caderno$/);
 });
 
+test('inclinar o celular mexe o caderno fechado (D131)', async ({ page, simular }) => {
+    await simular.abrir('#/repertorios', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
+    await page.getByRole('link', { name: 'Abrir o Caderno do Louvor' }).scrollIntoViewIfNeeded();
+    const inclinar = (gamma, beta) => page.evaluate(([g, b]) => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { gamma: g, beta: b, alpha: 0 })), [gamma, beta]);
+    await inclinar(0, 40);   // o jeito que a pessoa segura vira o repouso
+    await page.waitForTimeout(100);
+    await inclinar(20, 40);
+    await expect(page.locator('.fechado-inclina')).toHaveAttribute('style', /--incl-y: [1-9]/);
+});
+
 test('busca nos Repertórios abre o culto direto no caderno (D92)', async ({ page, simular }) => {
     await simular.abrir('#/repertorios', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
     await page.getByRole('button', { name: /Abrir Culto da Família de 1 nov 2026 no caderno/ }).click();

@@ -18,6 +18,7 @@ import { abrirFolha } from '../util/folha.js';
 import { folhaOuvir } from './repertorio.js';
 import { nomeCurto } from '../sessao.js';
 import { avatar } from '../util/foto.js';
+import { ouvirInclinacao } from '../util/inclinacao.js';
 
 const FUSO = 'America/Sao_Paulo';
 const fmt = (op) => new Intl.DateTimeFormat('pt-BR', { ...op, timeZone: 'UTC' });
@@ -70,7 +71,7 @@ export async function buscarCultosDoCaderno() {
 // uma caixa; só transform muda, então roda leve até em celular básico.
 // Arrastar de lado gira o livro (lombada, contracapa); tocar abre. Quando
 // ele aparece na tela, a capa levanta um pouco, chamando para abrir
-// (duas vezes, depois para quieto).
+// (duas vezes, depois para quieto). Inclinar o celular mexe o livro (D131).
 export function cadernoFechado() {
     const ano = new Date().getFullYear();
     const livro = h('span', { class: 'fechado-livro', 'aria-hidden': 'true' },
@@ -87,19 +88,26 @@ export function cadernoFechado() {
         h('span', { class: 'livro-face livro-miolo' }, h('span', { class: 'miolo-texto' }, `Caderno de ${ano}`)),
         h('span', { class: 'livro-face fechado-capa' }, capaDesenhada(ano)),
         h('span', { class: 'caderno-fita' }));
+    // Por fora do livro, a inclinação do celular (D131); por dentro, o giro do dedo
+    const inclina = h('span', { class: 'fechado-inclina' }, livro);
     const link = h('a', { class: 'caderno-fechado', href: '#/caderno', 'aria-label': 'Abrir o Caderno do Louvor', draggable: 'false' },
-        h('span', { class: 'fechado-palco' }, livro),
+        h('span', { class: 'fechado-palco' }, inclina),
         h('span', { class: 'fechado-dica', 'aria-hidden': 'true' },
             h('span', { class: 'dica-dedo' }), 'Toque para abrir',
             h('span', { class: 'dica-girar' }, ' · arraste para girar')));
-    girarComODedo(link, livro);
+    const sensor = ouvirInclinacao(link, (x, y) => {
+        inclina.style.setProperty('--incl-y', `${(x * 14).toFixed(2)}deg`);
+        inclina.style.setProperty('--incl-x', `${(-y * 10).toFixed(2)}deg`);
+    });
+    sensor.retomar();
+    girarComODedo(link, livro, sensor);
     convidar(link);
     return link;
 }
 
 // Arrastar de lado gira o livro; ao soltar ele para de frente ou de costas
 // (o que estiver mais perto), com a mola. De costas, tocar vira de frente.
-function girarComODedo(link, livro) {
+function girarComODedo(link, livro, sensor) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let toque = null;
     let angulo = 0;
@@ -132,6 +140,8 @@ function girarComODedo(link, livro) {
         livro.classList.remove('girando');
         angulo = Math.round(angulo / 180) * 180;
         pose();
+        // iPhone: quem brincou de girar ganha o pedido do sensor (precisa de um toque)
+        sensor.pedir();
     };
     link.addEventListener('pointerup', soltar);
     link.addEventListener('pointercancel', soltar);

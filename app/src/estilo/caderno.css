@@ -177,6 +177,15 @@ button.caderno-fita::after { content: ''; position: absolute; inset: -6px -16px 
     background: rgb(40 10 5 / 0.32);
     filter: blur(12px);
 }
+/* Inclinar o celular mexe o livro (D131): camada de fora, passo curto e liso */
+.fechado-inclina {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--incl-x, 0deg)) rotateY(var(--incl-y, 0deg));
+    transition: transform 0.2s linear;
+}
 .fechado-livro {
     position: relative;
     display: block;
