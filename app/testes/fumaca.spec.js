@@ -217,7 +217,11 @@ test('aniversário de amanhã aparece no Início', async ({ page, simular }) => 
     await simular.abrir('#/inicio', umaConta(), {
         pessoa: [{ id: 'p-2', nome: 'João Pedro', apelido: null, foto: null, aniversario_dia: 24, aniversario_mes: 11 }],
     });
-    await expect(page.locator('.aniversario-faixa')).toContainText('Amanhã é aniversário de João!');
+    // Vira um destaque em círculo no topo (D111); tocar abre a folha com o nome
+    const destaque = page.getByRole('button', { name: 'Amanhã é aniversário de João' });
+    await expect(destaque).toContainText('João');
+    await destaque.click();
+    await expect(page.locator('.folha .aniversario-faixa')).toContainText('Amanhã é aniversário de João!');
 });
 
 test('as quatro abas abrem, cada uma com um só título principal', async ({ page, simular }) => {
@@ -351,8 +355,8 @@ test('Início: o próximo culto leva o nome do evento e o "Vem aí" não repete'
         rpc: { eventos_do_site: [evento('Cantata de Natal', '2026-11-29', '18:00:00'), evento('Confraternização', '2026-11-28', '19:00:00', { local_nome: 'Sítio', local_cidade: 'Araçariguama' })] },
     });
     await expect(page.locator('.compromisso-titulo')).toHaveText('Cantata de Natal');
-    await expect(page.locator('.inicio-eventos')).toContainText('Confraternização');
-    await expect(page.locator('.inicio-eventos')).not.toContainText('Cantata de Natal');
+    await expect(page.locator('.bolhas')).toContainText('Confraternização');
+    await expect(page.locator('.bolhas')).not.toContainText('Cantata de Natal');
 });
 
 test('Início: quem toca amanhã vê a capa mesmo com outro culto antes', async ({ page, simular }) => {
@@ -368,7 +372,7 @@ test('Aparência: escolher Escuro vale na hora e fica salvo', async ({ page, sim
     await simular.abrir('#/voce', umaConta());
     await page.getByRole('button', { name: 'Escuro' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0C0A0A');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0E0D0C');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro');
     await expect(page.getByRole('button', { name: 'Escuro' })).toHaveAttribute('aria-pressed', 'true');
@@ -482,6 +486,9 @@ test('Tamanho do texto: escolher Muito grande aumenta o app e fica salvo', async
 // --- Novidades e conexão (D88) ---------------------------------------------------
 test('quem já usa vê as novidades da versão uma vez', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta());
+    // Espera o Início desenhar: ele marca a versão como vista ao abrir, e sem
+    // esta espera ele podia fazer isso depois da linha de baixo (corrida)
+    await expect(page.locator('.inicio-ola')).toBeVisible();
     await page.evaluate(() => localStorage.setItem('iejb-novidades-vistas', '2026-01-01'));
     await page.reload();
     await expect(page.getByRole('heading', { name: 'O que há de novo' })).toBeVisible();
@@ -570,6 +577,32 @@ test('busca nos Repertórios abre o culto direto no caderno (D92)', async ({ pag
     await page.getByRole('button', { name: /Abrir Culto da Família de 1 nov 2026 no caderno/ }).click();
     await expect(page).toHaveURL(/#\/caderno$/);
     await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 4', { timeout: 8000 });
+});
+
+// D112: o mural vem de 10 em 10 conforme a pessoa rola; o fixado fica no topo
+const muitas = (n) => Array.from({ length: n }, (_, i) => ({
+    ...PUBLICACAO, id: `pub-r${i + 1}`, titulo: `Aviso ${i + 1}`, fixado_ate: null,
+    criado_em: new Date(Date.parse('2026-11-23T12:00:00Z') - (i + 1) * 3600e3).toISOString(),
+}));
+
+test('mural carrega mais ao rolar até o fim', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta(), { mural_publicacao: [PUBLICACAO, ...muitas(23)] });
+    const cartoes = page.locator('.mural-lista .mural-cartao');
+    await expect(cartoes).toHaveCount(11); // o fixado + 10
+    await expect(cartoes.first()).toContainText('Cantata de Natal');
+    await page.locator('.mural-sentinela').scrollIntoViewIfNeeded();
+    await expect(cartoes).toHaveCount(21);
+    await page.locator('.mural-sentinela').scrollIntoViewIfNeeded();
+    await expect(cartoes).toHaveCount(24);
+    await expect(page.locator('.mural-fim')).toHaveText('Isso é tudo do mural.');
+    await expect(cartoes.last()).toContainText('Aviso 23');
+});
+
+test('link do WhatsApp para um post antigo carrega até ele', async ({ page, simular }) => {
+    await simular.abrir('#/mural/pub-r17', umaConta(), { mural_publicacao: muitas(23) });
+    const alvo = page.locator('#mural-pub-r17');
+    await expect(alvo).toBeVisible();
+    await expect(alvo).toHaveClass(/destacado/);
 });
 
 // --- Telas que lembram (D97) ------------------------------------------------------

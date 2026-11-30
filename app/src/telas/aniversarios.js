@@ -75,42 +75,33 @@ export function folhaAniversario(conta, aoSalvar) {
 }
 
 // --- No Início: quem faz aniversário hoje e amanhã ---------------------------
-export function blocoAniversarios() {
-    const lugar = h('section', { class: 'aniversarios', hidden: true, 'aria-labelledby': 'titulo-aniversarios' });
-    carregar();
-    return lugar;
+// Quem faz aniversário hoje e amanhã (o Início mostra num destaque, D111).
+// Sem rede ou sem ninguém, devolve listas vazias.
+export async function aniversariantes() {
+    const hoje = hojeEmBrasilia();
+    const amanha = somarDias(hoje, 1);
+    const partes = (iso) => ({ dia: Number(iso.slice(8, 10)), mes: Number(iso.slice(5, 7)) });
+    const [a, b] = [partes(hoje), partes(amanha)];
+    const { data, error } = await supabase.from('pessoa')
+        .select('id, nome, apelido, foto, aniversario_dia, aniversario_mes')
+        .eq('ativa', true)
+        .or(`and(aniversario_mes.eq.${a.mes},aniversario_dia.eq.${a.dia}),and(aniversario_mes.eq.${b.mes},aniversario_dia.eq.${b.dia})`);
+    if (error || !data?.length) return { deHoje: [], deAmanha: [] };
+    return {
+        deHoje: data.filter((p) => p.aniversario_mes === a.mes && p.aniversario_dia === a.dia),
+        deAmanha: data.filter((p) => p.aniversario_mes === b.mes && p.aniversario_dia === b.dia),
+    };
+}
 
-    async function carregar() {
-        const hoje = hojeEmBrasilia();
-        const amanha = somarDias(hoje, 1);
-        const partes = (iso) => ({ dia: Number(iso.slice(8, 10)), mes: Number(iso.slice(5, 7)) });
-        const [a, b] = [partes(hoje), partes(amanha)];
-        const { data, error } = await supabase.from('pessoa')
-            .select('id, nome, apelido, foto, aniversario_dia, aniversario_mes')
-            .eq('ativa', true)
-            .or(`and(aniversario_mes.eq.${a.mes},aniversario_dia.eq.${a.dia}),and(aniversario_mes.eq.${b.mes},aniversario_dia.eq.${b.dia})`);
-        if (error || !data?.length) return;
-        const deHoje = data.filter((p) => p.aniversario_mes === a.mes && p.aniversario_dia === a.dia);
-        const deAmanha = data.filter((p) => p.aniversario_mes === b.mes && p.aniversario_dia === b.dia);
-        if (!deHoje.length && !deAmanha.length) return;
-        // h() ignora false; replaceChildren não (escreveria "false" na tela)
-        lugar.replaceChildren(...[
-            h('h2', { class: 'sr-only', id: 'titulo-aniversarios' }, 'Aniversários'),
-            deHoje.length > 0 && faixa('hoje', deHoje),
-            deAmanha.length > 0 && faixa('amanha', deAmanha),
-        ].filter(Boolean));
-        lugar.hidden = false;
-    }
-
-    function faixa(quando, pessoas) {
-        const nomes = juntar(pessoas.map((p) => nomeCurto(p)));
-        return h('div', { class: `aniversario-faixa ${quando}` },
-            h('span', { class: 'aniversario-rostos' }, pessoas.slice(0, 3).map((p) => avatar(p, 'pessoa-avatar aniversario-rosto'))),
-            h('p', { class: 'aniversario-texto' },
-                h('span', { class: 'aniversario-quando' }, quando === 'hoje' ? 'Hoje' : 'Amanhã'),
-                ` é aniversário de `, h('strong', null, nomes), quando === 'hoje' ? '! 🎉' : '!'),
-            quando === 'hoje' && icone('presente', 'icone aniversario-icone'));
-    }
+// A faixa "Hoje é aniversário de Carla!", usada na folha do destaque
+export function faixaAniversario(quando, pessoas) {
+    const nomes = juntar(pessoas.map((p) => nomeCurto(p)));
+    return h('div', { class: `aniversario-faixa ${quando}` },
+        h('span', { class: 'aniversario-rostos' }, pessoas.slice(0, 3).map((p) => avatar(p, 'pessoa-avatar aniversario-rosto'))),
+        h('p', { class: 'aniversario-texto' },
+            h('span', { class: 'aniversario-quando' }, quando === 'hoje' ? 'Hoje' : 'Amanhã'),
+            ` é aniversário de `, h('strong', null, nomes), quando === 'hoje' ? '! 🎉' : '!'),
+        quando === 'hoje' && icone('presente', 'icone aniversario-icone'));
 }
 
 const juntar = (nomes) => (nomes.length < 2 ? nomes[0] : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`);
