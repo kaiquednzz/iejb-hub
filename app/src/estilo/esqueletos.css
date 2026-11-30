@@ -1,0 +1,52 @@
+/* ==========================================================================
+   Esqueletos com a forma da tela pronta (D121, etapa 2 do UX premium)
+   --------------------------------------------------------------------------
+   Duas regras:
+   1. O esqueleto desenha a tela que vai chegar (as mesmas caixas, nos mesmos
+      tamanhos). Quando o dado chega, nada empurra nada: só "acende".
+   2. Rede boa não vê esqueleto. Ele só aparece se a espera passar de 150 ms;
+      antes disso a área fica vazia e o conteúdo entra direto, sem piscar.
+   Peças: .esq (um bloco cinza) e .esq-linha (uma linha de texto). O brilho
+   que passa é o mesmo de sempre (.esqueleto::after, em telas.css).
+   ========================================================================== */
+
+/* --- 2. Só aparece se demorar ----------------------------------------------
+   @starting-style: o bloco nasce transparente e acende depois de 150 ms.
+   Quando o dado chega, o aria-busy sai, a transição deixa de existir e o
+   conteúdo aparece inteiro na hora. (Navegador antigo: aparece direto.)
+   Só em contêineres: botão "carregando" também usa aria-busy. */
+:is(div, ul, section)[aria-busy="true"] { transition: opacity 0.2s 0.15s ease; }
+@starting-style {
+    :is(div, ul, section)[aria-busy="true"] { opacity: 0; }
+}
+
+/* --- Peças ------------------------------------------------------------------ */
+.esq, .esq-linha {
+    display: block;
+    background: var(--cor-superficie-rebaixada);
+    border-radius: var(--raio-1);
+}
+.esq-linha { height: 12px; border-radius: 6px; }
+.esq-linha.grossa { height: 16px; }
+/* Um contêiner de esqueleto não reage a toque nem a leitor de tela */
+.esqueleto, .esqueleto * { pointer-events: none; }
+
+/* --- Escala: semanas com os blocos dos dias ---------------------------------- */
+.semana-escala.esqueleto { display: block; }
+.semana-escala.esqueleto .semana-escala-topo { height: 18px; }
+.esq-dia { flex: 1 1 0; min-height: 108px; border-radius: var(--raio-m); }
+.esq-dia.largo { flex-grow: 2.2; }
+
+/* --- Agenda: mês + linhas com a folhinha da data ---------------------------- */
+.esq-mes { width: 42%; height: 28px; margin: var(--esp-6) 0 var(--esp-3); border-radius: var(--raio-1); }
+.item-lista.esqueleto { cursor: default; }
+.esq-data { flex: 0 0 auto; width: 48px; height: 56px; border-radius: var(--raio-2); }
+.esq-textos { display: grid; gap: 8px; flex: 1; }
+
+/* --- Equipe: botão de cadastrar + linhas com rosto -------------------------- */
+.esq-botao { height: 48px; margin-bottom: var(--esp-3); border-radius: var(--raio-2); }
+.esq-rosto { width: 38px; height: 38px; border-radius: 50%; }
+.linha-caixa.esqueleto { grid-template-columns: 38px 1fr; }
+
+/* --- Ministérios: as capas pequenas ----------------------------------------- */
+.capa-outro.esqueleto { min-height: 104px; cursor: default; background: var(--cor-superficie); }

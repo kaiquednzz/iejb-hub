@@ -14,6 +14,7 @@ import { hojeEmBrasilia, formatarHorario, partesDaData } from '../util/datas.js'
 import { cabecalhoApp, navLouvor } from './moldura.js';
 import { folhaOuvir } from './repertorio.js';
 import { cadernoFechado, abrirCadernoNoCulto } from './caderno.js';
+import { lembrado, lembrar } from '../util/memoria.js';
 
 const POR_PAGINA = 40;   // cultos por vez; "Ver mais antigos" busca os próximos
 
@@ -45,7 +46,8 @@ export function telaRepertorios(conta) {
         clearTimeout(espera);
         espera = setTimeout(() => { termo = busca.value.trim(); desenhar(); }, 150);
     });
-    mais.addEventListener('click', () => comCarregando(mais, carregar));
+    let paginou = false; // tocou em "Ver mais antigos": a atualização por trás não mexe mais na lista
+    mais.addEventListener('click', () => { paginou = true; comCarregando(mais, () => carregar()); });
 
     const tela = h('div', { class: 'tela tela-app tela-repertorios' },
         cabecalhoApp(conta, { modulo: 'Louvor' }),
@@ -59,11 +61,21 @@ export function telaRepertorios(conta) {
             mais,
         ),
     );
-    carregar();
+    // Já viu nesta sessão: a primeira página aparece na hora e atualiza por trás
+    const chave = `repertorios:${conta.id}`;
+    const vista = lembrado(chave);
+    if (vista) {
+        ({ cultos, acabou } = vista);
+        lista.removeAttribute('aria-busy');
+        desenharFiltros();
+        desenhar();
+    }
+    carregar(true);
     return tela;
 
-    async function carregar() {
-        const ultimo = cultos.at(-1);
+    // doComeco: a primeira página (a que fica na memória); sem ele, a próxima
+    async function carregar(doComeco = false) {
+        const ultimo = doComeco ? null : cultos.at(-1);
         let consulta = supabase.from('culto')
             .select(`id, nome, rotulo, data, horario,
                 escala ( escala_grupo ( grupo:grupo_id ( id, nome ) ),
@@ -78,6 +90,7 @@ export function telaRepertorios(conta) {
         lista.removeAttribute('aria-busy');
         if (error) {
             console.error(error);
+            if (doComeco && vista) return; // falhou: fica o que já estava na tela
             lista.replaceChildren(h('div', { class: 'estado-vazio' },
                 h('p', { class: 'estado-vazio-titulo' }, 'Não foi possível carregar os repertórios.'),
                 h('p', { class: 'estado-vazio-texto' }, mensagemDoBanco(error))));
@@ -85,8 +98,15 @@ export function telaRepertorios(conta) {
         }
         // Culto de hoje que ainda não começou não é histórico
         const agora = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'medium' }).format(new Date()).replace(' ', 'T');
-        cultos = cultos.concat(data.filter((c) => `${c.data}T${c.horario}` <= agora));
-        acabou = data.length < POR_PAGINA;
+        const novos = data.filter((c) => `${c.data}T${c.horario}` <= agora);
+        if (doComeco) {
+            const pagina = { cultos: novos, acabou: data.length < POR_PAGINA };
+            if (!lembrar(chave, pagina) || paginou) return; // nada mudou (ou já está vendo mais)
+            ({ cultos, acabou } = pagina);
+        } else {
+            cultos = cultos.concat(novos);
+            acabou = data.length < POR_PAGINA;
+        }
         desenharFiltros();
         desenhar();
     }
