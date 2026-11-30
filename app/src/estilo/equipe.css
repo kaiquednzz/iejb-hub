@@ -309,6 +309,10 @@ html.com-folha { overflow: hidden; }
 .folha.saindo .folha-caixa { animation: folhaDesce 0.3s var(--ease-ios) forwards; }
 .folha.saindo::backdrop { animation: fundoSai 0.3s ease forwards; }
 @keyframes folhaDesce { to { transform: translateY(100%); } }
+/* Arrastando para baixo (D122, util/folha.js): o fundo clareia junto com o
+   dedo (--puxada vai de 0 a 1) e some quando a folha é solta para fechar */
+.folha::backdrop { opacity: calc(1 - var(--puxada, 0)); }
+.folha.saindo-arrastada::backdrop { animation: fundoSai 0.25s ease forwards; }
 @keyframes fundoEntra { from { opacity: 0; } }
 @keyframes fundoSai { to { opacity: 0; } }
 

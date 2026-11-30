@@ -21,8 +21,7 @@ import { interruptor } from './equipe/pecas.js';
 import { botaoWhats } from '../util/compartilhar.js';
 import { nomeCurto, temCargo, ePastor } from '../sessao.js';
 
-const LIMITE = 30;      // publicações carregadas
-const VISIVEIS = 3;     // o resto em "Ver mais", sem sair da tela
+const PAGINA = 10;      // publicações por vez; a próxima vem ao chegar perto do fim (D112)
 const MAX_FOTOS = 10;
 const UMA_HORA = 3600;
 
@@ -53,24 +52,37 @@ export function blocoMural(conta, { aoCarregar } = {}) {
     const lista = h('ul', { class: 'mural-lista', id: 'lista-mural' });
     let publicacoes = [];
     let links = new Map(); // nome do arquivo → link assinado
-    let aberto = false;
+    // Rolagem contínua (D112): o cursor é o criado_em do post mais antigo já
+    // carregado (fora os fixados, que vêm todos de uma vez no topo).
+    let antigo = null;     // criado_em do último post da lista
+    let recentes = 0;      // quantos posts não fixados já vieram
+    let fim = false;       // o banco não tem mais nada antes do cursor
+    let buscando = false;
+    const sentinela = h('div', { class: 'mural-sentinela', 'aria-hidden': 'true' });
+    const rodape = h('div', { class: 'mural-rodape', 'aria-live': 'polite' });
+    const olheiro = 'IntersectionObserver' in window
+        ? new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) maisAntigos(); }, { rootMargin: '0px 0px 800px 0px' })
+        : null;
     let espaco = null; // { pode, volta_em, culto_recente }: o membro compartilha 1 por semana (D72)
+    const selecao = `id, tipo, titulo, texto, referencia, fotos, fixado_ate, criado_em, criado_por, de_membro, guardar,
+                     culto:culto_id ( nome ),
+                     autor:criado_por ( nome, apelido, foto ), mural_reacao ( pessoa_id, tipo, pessoa:pessoa_id ( nome, apelido, foto ) )`;
+    const eFixado = (p) => p.fixado_ate && p.fixado_ate >= hojeEmBrasilia();
 
     carregar();
     return lugar;
 
+    // Primeira página (e recarga depois de publicar ou editar: traz de novo
+    // tudo o que já estava na tela, para a pessoa não perder onde estava).
     async function carregar() {
         const hoje = hojeEmBrasilia();
-        const selecao = `id, tipo, titulo, texto, referencia, fotos, fixado_ate, criado_em, criado_por, de_membro, guardar,
-                         culto:culto_id ( nome ),
-                         autor:criado_por ( nome, apelido, foto ), mural_reacao ( pessoa_id, tipo, pessoa:pessoa_id ( nome, apelido, foto ) )`;
-        const [recentes, fixados, espaco_] = await Promise.all([
+        const [ultimos, fixados, espaco_] = await Promise.all([
             supabase.from('mural_publicacao')
                 .select(selecao)
                 .order('criado_em', { ascending: false })
-                .limit(LIMITE),
+                .limit(Math.max(PAGINA, recentes)),
             // Busca todos os avisos ainda fixados à parte: um post antigo não
-            // pode sumir só por ter ficado fora das 30 publicações recentes.
+            // pode sumir só por estar longe na rolagem.
             supabase.from('mural_publicacao')
                 .select(selecao)
                 .gte('fixado_ate', hoje)
@@ -78,18 +90,76 @@ export function blocoMural(conta, { aoCarregar } = {}) {
             supabase.rpc('posso_compartilhar'),
         ]);
         espaco = espaco_.data?.[0] ?? null;
-        if (recentes.error || fixados.error) {
-            console.error(recentes.error ?? fixados.error);
+        if (ultimos.error || fixados.error) {
+            console.error(ultimos.error ?? fixados.error);
             return; // sem rede: o mural só não aparece (a escala continua)
         }
-        const fixado = (p) => p.fixado_ate && p.fixado_ate >= hoje;
-        const unicas = new Map([...recentes.data, ...fixados.data].map((p) => [p.id, p]));
-        publicacoes = [...unicas.values()].sort((a, b) => Number(fixado(b)) - Number(fixado(a))
+        fim = ultimos.data.length < Math.max(PAGINA, recentes);
+        recentes = ultimos.data.length;
+        guardarCursor(ultimos.data);
+        const unicas = new Map([...fixados.data, ...ultimos.data].map((p) => [p.id, p]));
+        publicacoes = [...unicas.values()].sort((a, b) => Number(eFixado(b)) - Number(eFixado(a))
             || b.criado_em.localeCompare(a.criado_em));
         await assinarFotos(publicacoes.flatMap((p) => p.fotos.map(miniatura)));
         desenhar();
         aoCarregar?.();
         focarLink();
+    }
+
+    function guardarCursor(pagina) {
+        if (pagina.length) antigo = pagina[pagina.length - 1].criado_em;
+    }
+
+    // A próxima página, quando a pessoa chega perto do fim da lista. `ate`
+    // (opcional) busca até essa data de uma vez: é o link do WhatsApp para um
+    // post antigo, que precisa estar na tela para rolar até ele.
+    async function maisAntigos({ ate } = {}) {
+        if (buscando || fim || !antigo) return;
+        buscando = true;
+        rodape.replaceChildren(h('div', { class: 'mural-carregando', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')));
+        let busca = supabase.from('mural_publicacao')
+            .select(selecao)
+            .lt('criado_em', antigo)
+            .order('criado_em', { ascending: false });
+        busca = ate ? busca.gte('criado_em', ate) : busca.limit(PAGINA);
+        const { data, error } = await busca;
+        buscando = false;
+        if (error) {
+            console.error(error);
+            const tentar = h('button', { type: 'button', class: 'botao-texto mural-tentar' }, 'Tentar de novo');
+            tentar.addEventListener('click', () => maisAntigos());
+            rodape.replaceChildren(h('p', { class: 'mural-fim' }, 'Não deu para carregar mais agora.'), tentar);
+            return;
+        }
+        if (!ate && data.length < PAGINA) fim = true;
+        guardarCursor(data);
+        const ja = new Set(publicacoes.map((p) => p.id));
+        const novas = data.filter((p) => !ja.has(p.id)); // um fixado já está no topo
+        recentes += data.length;
+        await assinarFotos(novas.flatMap((p) => p.fotos.map(miniatura)));
+        publicacoes.push(...novas);
+        lista.append(...novas.map((p, i) => h('li', { style: { '--i': Math.min(i, 5) } }, cartao(p))));
+        atualizarRodape();
+        if (novas.length && !ate) anunciar(`Mais ${novas.length} publicações no mural`);
+    }
+
+    // No fim de tudo, uma linha discreta; enquanto houver mais, a sentinela
+    // (invisível) fica de olho no fim da lista.
+    function atualizarRodape() {
+        olheiro?.disconnect();
+        if (fim) {
+            rodape.replaceChildren(publicacoes.length > PAGINA ? h('p', { class: 'mural-fim' }, 'Isso é tudo do mural.') : '');
+            return;
+        }
+        if (olheiro) {
+            rodape.replaceChildren(sentinela);
+            olheiro.observe(sentinela);
+        } else {
+            // Navegador sem IntersectionObserver: volta o botão
+            const mais = h('button', { type: 'button', class: 'botao-texto mural-mais' }, 'Ver mais');
+            mais.addEventListener('click', () => maisAntigos());
+            rodape.replaceChildren(mais);
+        }
     }
 
     async function assinarFotos(nomes) {
@@ -114,8 +184,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
             novo.addEventListener('click', () => folhaCompartilhar('fotos'));
             cabeca.append(novo);
         }
-        const itens = publicacoes.map((p, i) => h('li', { style: { '--i': Math.min(i, 5) }, hidden: !aberto && i >= VISIVEIS },
-            cartao(p)));
+        const itens = publicacoes.map((p, i) => h('li', { style: { '--i': Math.min(i, 5) } }, cartao(p)));
         lista.replaceChildren(...itens);
 
         const partes = [cabeca];
@@ -123,16 +192,11 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         if (!publicacoes.length && !convite) {
             partes.push(h('p', { class: 'mural-vazio' }, publica ? 'Nada publicado ainda. O primeiro aviso aparece aqui para a igreja toda.' : 'Nada no mural ainda.'));
         } else if (publicacoes.length) {
-            partes.push(lista);
-            if (publicacoes.length > VISIVEIS) {
-                const mais = h('button', { type: 'button', class: 'botao-texto mural-mais', 'aria-expanded': String(aberto), 'aria-controls': 'lista-mural' },
-                    aberto ? 'Ver menos' : `Ver mais (${publicacoes.length - VISIVEIS})`);
-                mais.addEventListener('click', () => { aberto = !aberto; desenhar(); });
-                partes.push(mais);
-            }
+            partes.push(lista, rodape);
         }
         lugar.replaceChildren(...partes);
         lugar.hidden = false;
+        if (publicacoes.length) atualizarRodape();
     }
 
     // --- Membro compartilha (D70, D72) -----------------------------------------
@@ -257,45 +321,133 @@ export function blocoMural(conta, { aoCarregar } = {}) {
                 h('p', { class: 'mural-palavra-texto' }, p.texto),
                 p.referencia && h('cite', { class: 'mural-referencia' }, p.referencia)));
             if (p.titulo) corpo.unshift(h('h3', { class: 'mural-titulo' }, p.titulo));
-        } else {
-            if (p.tipo === 'fotos') corpo.push(mosaico(p));
+        } else if (p.tipo !== 'fotos') {
             if (p.titulo) corpo.push(h('h3', { class: 'mural-titulo' }, p.titulo));
             if (p.texto) corpo.push(textoComLerMais(p.texto));
         }
 
+        // Como num feed (proposta de 30/11): quem publicou vem em cima, as
+        // reações viram uma fileira de ícones e, nas fotos, a legenda fica
+        // embaixo das reações, com o nome em negrito.
+        const nomeDoAutor = p.autor ? nomeCurto(p.autor) : 'IEJB';
+        const fotos = p.tipo === 'fotos';
+        const amem = botaoReacao(p, 'amem');
+        const legenda = fotos && (p.titulo || p.texto) ? h('div', { class: 'mural-legenda' },
+            p.titulo && h('h3', { class: 'mural-titulo' }, p.titulo),
+            p.texto && textoComLerMais(p.texto, p.titulo ? null : nomeDoAutor)) : null;
+
         const artigo = h('article', { class: `mural-cartao tipo-${p.tipo}${fixado ? ' fixado' : ''}`, id: `mural-${p.id}`, tabindex: -1 },
             h('header', { class: 'mural-topo' },
-                h('span', { class: 'mural-chapeu' }, chapeu(p)),
-                fixado && h('span', { class: 'mural-fixado' }, icone('pino', 'icone icone-p'), 'Fixado'),
+                avatar(p.autor, 'pessoa-avatar mural-autor-foto'),
+                h('span', { class: 'mural-autor-textos' },
+                    h('span', { class: 'mural-autor-linha' },
+                        h('span', { class: 'mural-autor-nome' }, nomeDoAutor),
+                        h('span', { class: 'mural-ponto', 'aria-hidden': 'true' }, '·'),
+                        h('time', { class: 'mural-quando', datetime: p.criado_em }, quandoFoi(p.criado_em))),
+                    h('span', { class: 'mural-sobre' },
+                        fixado && h('span', { class: 'mural-fixado' }, icone('pino', 'icone'), 'Fixado'),
+                        fixado && h('span', { class: 'mural-ponto', 'aria-hidden': 'true' }, '·'),
+                        h('span', { class: 'mural-chapeu' }, chapeu(p)))),
                 (publica || eMinha(p)) && botaoOpcoes(p)),
+            fotos && carrossel(p, amem),
             corpo,
-            h('footer', { class: 'mural-rodape' },
-                h('span', { class: 'mural-autor' },
-                    avatar(p.autor, 'pessoa-avatar mural-autor-foto'),
-                    h('span', { class: 'mural-autor-textos' },
-                        h('span', { class: 'mural-autor-nome' }, p.autor ? nomeCurto(p.autor) : 'IEJB'),
-                        h('time', { class: 'mural-quando', datetime: p.criado_em }, quandoFoi(p.criado_em)))),
-                h('span', { class: 'mural-acoes' },
-                    botaoReacao(p, 'amem'),
-                    botaoReacao(p, 'coracao'),
-                    botaoWhats({ rotulo: 'Mandar no WhatsApp', texto: () => textoDaPublicacao(p), classe: 'mural-whats' }))),
-            quemReagiu(p));
+            h('div', { class: 'mural-acoes' },
+                amem,
+                botaoReacao(p, 'coracao'),
+                botaoWhats({ rotulo: 'Mandar no WhatsApp', texto: () => textoDaPublicacao(p), classe: 'mural-whats' })),
+            quemReagiu(p),
+            legenda);
         return artigo;
     }
 
-    function mosaico(p) {
-        const mostrar = p.fotos.slice(0, 4);
-        const resto = p.fotos.length - mostrar.length;
-        return h('div', { class: `mural-fotos fotos-${Math.min(p.fotos.length, 4)}` }, mostrar.map((nome, i) => {
+    // Fotos como no Instagram (D110): uma por vez, na largura toda, passando
+    // para o lado com o dedo (scroll-snap, a rolagem nativa do navegador, sem
+    // biblioteca). Pontinhos e "1/4" dizem quantas são.
+    //
+    // A proporção vem da primeira foto (entre 4:5 em pé e 1,91:1 deitada),
+    // e todas as outras se ajustam a ela, para o post não mudar de altura.
+    //
+    // Nitidez sem pesar: entra a miniatura (480 px, já baixada com o mural) e,
+    // quando a foto aparece de verdade na tela, a grande é pedida e trocada
+    // por cima assim que chega. Quem só passa rolando não baixa as grandes.
+    //
+    // Toque duplo na foto = Amém, como o "curtir" das redes. Por isso o toque
+    // simples espera um instante (260 ms) antes de abrir o visor: se vier um
+    // segundo toque nesse tempo, é Amém. O botão Amém continua embaixo, para
+    // quem não conhece o gesto.
+    function carrossel(p, amem) {
+        const total = p.fotos.length;
+        let espera = null;
+        let atual = 0;
+        const trilho = h('div', { class: 'mural-trilho', tabindex: total > 1 ? 0 : null, 'aria-label': total > 1 ? `${total} fotos. Arraste para o lado para ver as outras.` : null });
+        const contador = total > 1 ? h('span', { class: 'mural-contador', 'aria-hidden': 'true' }, `1/${total}`) : null;
+        const pontos = total > 1 ? h('span', { class: 'mural-pontos', 'aria-hidden': 'true' }, p.fotos.map((_, i) => h('span', { class: i === 0 ? 'ativo' : null }))) : null;
+        const caixa = h('div', { class: 'mural-fotos' }, trilho, contador);
+
+        const amemNaFoto = () => {
+            if (amem.getAttribute('aria-pressed') !== 'true') amem.click();
+            caixa.querySelector('.mural-amem-pop')?.remove();
+            const pop = h('span', { class: 'mural-amem-pop', 'aria-hidden': 'true' }, icone('maos', 'icone'));
+            pop.addEventListener('animationend', () => pop.remove());
+            caixa.append(pop);
+        };
+
+        trilho.append(...p.fotos.map((nome, i) => {
             const url = links.get(miniatura(nome));
-            const b = h('button', { type: 'button', class: 'mural-foto', 'aria-label': `Abrir foto ${i + 1} de ${p.fotos.length}` },
-                url && h('img', { src: url, alt: '', loading: 'lazy', decoding: 'async' }),
-                i === mostrar.length - 1 && resto > 0 && h('span', { class: 'mural-foto-mais', 'aria-hidden': 'true' }, `+${resto}`));
+            const b = h('button', { type: 'button', class: 'mural-foto', 'aria-label': `Abrir foto ${i + 1} de ${total}` },
+                url && h('img', { src: url, alt: '', loading: i === 0 ? 'eager' : 'lazy', decoding: 'async' }));
             const img = b.querySelector('img');
-            img?.addEventListener('load', () => b.classList.add('carregou'));
-            b.addEventListener('click', () => abrirVisor(p, i, b));
+            img?.addEventListener('load', () => {
+                b.classList.add('carregou');
+                if (i === 0 && img.naturalWidth && !caixa.style.aspectRatio) {
+                    const r = Math.min(1.91, Math.max(0.8, img.naturalWidth / img.naturalHeight));
+                    caixa.style.aspectRatio = String(r);
+                }
+            }, { once: true });
+            b.addEventListener('click', () => {
+                if (espera) { clearTimeout(espera); espera = null; amemNaFoto(); return; }
+                espera = setTimeout(() => { espera = null; abrirVisor(p, i, b); }, 260);
+            });
             return b;
         }));
+
+        if (total > 1) {
+            trilho.addEventListener('scroll', () => {
+                const i = Math.round(trilho.scrollLeft / trilho.clientWidth);
+                if (i === atual || i < 0 || i >= total) return;
+                atual = i;
+                contador.textContent = `${i + 1}/${total}`;
+                [...pontos.children].forEach((ponto, j) => ponto.classList.toggle('ativo', j === i));
+            }, { passive: true });
+        }
+        nitidez(p, trilho);
+        return [caixa, pontos];
+    }
+
+    // Troca a miniatura pela foto grande quando ela aparece na tela
+    function nitidez(p, trilho) {
+        if (!('IntersectionObserver' in window)) return;
+        const olhar = new IntersectionObserver((vistas) => {
+            for (const v of vistas) {
+                if (!v.isIntersecting) continue;
+                olhar.unobserve(v.target);
+                const i = [...trilho.children].indexOf(v.target);
+                trocarPelaGrande(p, i, v.target);
+            }
+        }, { threshold: 0.6 });
+        [...trilho.children].forEach((foto) => olhar.observe(foto));
+    }
+
+    async function trocarPelaGrande(p, i, botao) {
+        await assinarFotos(p.fotos); // um pedido para as fotos do post inteiro
+        const grande = links.get(p.fotos[i]);
+        const img = botao.querySelector('img');
+        if (!grande || !img) return;
+        const nova = new Image();
+        nova.decoding = 'async';
+        nova.src = grande;
+        try { await nova.decode(); } catch { return; } // sem rede: fica a miniatura
+        img.src = grande;
     }
 
     // --- Amém e coração ------------------------------------------------------
@@ -305,7 +457,9 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         const nome = tipo === 'amem' ? 'Amém' : 'Coração';
         const numero = h('span', { class: 'reacao-n' });
         const b = h('button', { type: 'button', class: `reacao reacao-${tipo}` },
-            tipo === 'amem' ? h('span', { class: 'reacao-amem-texto' }, 'Amém') : icone('coracao', 'icone reacao-coracao'),
+            tipo === 'amem'
+                ? [icone('maos', 'icone reacao-maos'), h('span', { class: 'reacao-amem-texto' }, 'Amém')]
+                : icone('coracao', 'icone reacao-coracao'),
             numero);
         function pintar() {
             b.setAttribute('aria-pressed', String(minha()));
@@ -506,14 +660,17 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         abrirVisorDeFotos({ titulo: p.titulo || TIPOS.fotos, urls: p.fotos.map((n) => links.get(n) ?? links.get(miniatura(n))), inicio, origem });
     }
 
-    // Link do WhatsApp (#/mural/<id>): rola até o cartão e acende ele
-    function focarLink() {
+    // Link do WhatsApp (#/mural/<id>): rola até o cartão e acende ele. Se o
+    // post é mais antigo do que o que já veio, carrega até ele primeiro.
+    async function focarLink() {
         const m = /^#\/mural\/([\w-]+)$/.exec(location.hash);
         if (!m) return;
         history.replaceState(null, '', '#/inicio');
-        const i = publicacoes.findIndex((p) => p.id === m[1]);
-        if (i < 0) return avisar('Esse aviso não está mais no mural.');
-        if (i >= VISIVEIS && !aberto) { aberto = true; desenhar(); }
+        if (!publicacoes.some((p) => p.id === m[1])) {
+            const { data } = await supabase.from('mural_publicacao').select('criado_em').eq('id', m[1]).maybeSingle();
+            if (data) await maisAntigos({ ate: data.criado_em });
+        }
+        if (!publicacoes.some((p) => p.id === m[1])) return avisar('Esse aviso não está mais no mural.');
         const alvo = document.getElementById(`mural-${m[1]}`);
         if (!alvo) return;
         setTimeout(() => {
@@ -524,8 +681,9 @@ export function blocoMural(conta, { aoCarregar } = {}) {
     }
 }
 
-function textoComLerMais(texto) {
-    const p = h('p', { class: 'mural-texto' }, texto);
+// Com `autor`, vira legenda de foto: "Bia Que culto abençoado!"
+function textoComLerMais(texto, autor = null) {
+    const p = h('p', { class: 'mural-texto' }, autor && h('b', { class: 'mural-legenda-autor' }, autor), autor && ' ', texto);
     if (texto.length < 260 && texto.split('\n').length < 5) return p;
     p.classList.add('cortado');
     const ler = h('button', { type: 'button', class: 'botao-texto mural-ler', 'aria-expanded': 'false' }, 'Ler tudo');

@@ -6,8 +6,12 @@
    ========================================================================== */
 
 :root {
-    /* Altura da barra de abas, para o conteúdo e o que flutua não ficarem atrás dela */
-    --altura-abas: calc(58px + env(safe-area-inset-bottom));
+    /* Barra de abas flutuante (D120): o vão entre ela e a borda de baixo. No
+       iPhone sem botão ela desce para dentro da área segura (como no iOS),
+       mas nunca encosta na barrinha de voltar para a tela de início. */
+    --abas-respiro: max(12px, calc(env(safe-area-inset-bottom) - 10px));
+    /* Altura da barra + o vão, para o conteúdo e o que flutua não ficarem atrás dela */
+    --altura-abas: calc(62px + var(--abas-respiro));
 }
 
 /* Campos: contorno com 3:1 de contraste (WCAG 1.4.11), em todas as telas.
@@ -15,7 +19,7 @@
 :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) { border-color: var(--cor-borda-campo); }
 
 /* --- Tipografia de tela ---------------------------------------------------- */
-.titulo-tela { font: var(--texto-display); color: var(--cor-titulo); letter-spacing: -0.01em; }
+.titulo-tela { font: var(--texto-display); color: var(--cor-titulo); letter-spacing: -0.02em; }
 .subtitulo-tela { font: var(--texto-corpo); color: var(--cor-texto-2); margin-top: var(--esp-1); }
 
 /* Rótulo de seção ("VEM AÍ", "SUAS ÁREAS"): pequeno, maiúsculo, discreto.
@@ -144,29 +148,30 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
 .cabecalho-avatar { width: 34px; height: 34px; font-size: 13px; }
 
 /* --- Barra de abas -------------------------------------------------------
-   Presa embaixo, da largura da tela (era uma cápsula flutuante). Ícone 24 +
-   rótulo; a aba atual fica vermelha. Some no computador (computador.css). */
+   Flutuante (D120), como a do Instagram e do WhatsApp no iOS: uma cápsula de
+   vidro solta das bordas, com a aba atual numa pílula. Ícone 24 + rótulo
+   (o rótulo fica: ajuda quem não decora ícone). Some no computador
+   (computador.css). O vidro e a sombra moram na .barra-fundo, mais abaixo. */
 .barra-abas {
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: max(var(--esp-4), (100% - 440px) / 2);
+    right: max(var(--esp-4), (100% - 440px) / 2);
+    bottom: var(--abas-respiro);
     translate: none;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0;
-    padding: 6px max(8px, (100% - 480px) / 2) calc(env(safe-area-inset-bottom) + 4px);
+    padding: 6px;
     border: none;
-    border-top: 1px solid var(--cor-borda);
-    border-radius: 0;
-    background: rgb(var(--fundo-rgb) / 0.9);
+    border-radius: var(--raio-pilula);
+    background: none;
     box-shadow: none;
     animation: none;
 }
 .barra-abas .aba,
 .barra-abas:has(.aba:nth-child(4)) .aba {
     min-width: 0;
-    min-height: 48px;
-    padding: 4px 0 2px;
+    min-height: 50px;
+    padding: 5px 0 4px;
     gap: 3px;
     border-radius: var(--raio-2);
     background: none;
@@ -174,11 +179,13 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     font: 600 11px/1.2 var(--fonte-texto);
 }
 .barra-abas .aba .icone { width: var(--icone-g); height: var(--icone-g); }
-.barra-abas .aba[aria-current="page"] { color: var(--cor-marca); background: none; }
+/* O :has() da regra de cima pesa mais: sem repetir aqui, o nome da aba atual ficava cinza */
+.barra-abas .aba[aria-current="page"],
+.barra-abas:has(.aba:nth-child(4)) .aba[aria-current="page"] { color: var(--cor-marca); background: none; }
 .barra-abas .aba[aria-current="page"] .icone { stroke-width: 2.1; }
 .aba-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barra-abas .aba-contador,
-.barra-abas:has(.aba:nth-child(4)) .aba-contador { top: 0; right: calc(50% - 22px); }
+.barra-abas:has(.aba:nth-child(4)) .aba-contador { top: 2px; right: calc(50% - 24px); }
 
 /* Conteúdo e o que flutua ficam acima da barra */
 .tela-app { padding-bottom: calc(var(--altura-abas) + var(--esp-8)); }
@@ -240,9 +247,55 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
 .estado.erro .estado-icone { background: var(--cor-perigo-sutil); color: var(--cor-perigo); }
 
 /* --- Início (etapa 3) ------------------------------------------------------ */
-.inicio-ola-area { padding: var(--esp-2) var(--esp-1) 0; }
-.inicio-data { font: var(--texto-corpo); color: var(--cor-texto-2); animation: subir 0.35s var(--ease-out) backwards; }
-.inicio-ola { margin-top: var(--esp-1); }
+/* Saudação curta (D111): o Início é um feed, não uma capa. A data some no
+   celular (o relógio do aparelho já mostra) e o "Boa tarde, Ana" vira uma
+   linha, sem o título grande em Playfair. */
+.inicio-ola-area { padding: 0 var(--esp-1); }
+.inicio-data { display: none; }
+.tela-inicio .inicio-ola { margin: 0; font: 600 22px/1.25 var(--fonte-texto); letter-spacing: -0.01em; color: var(--cor-texto); }
+
+/* Destaques em círculos, como os stories (D111) */
+.bolhas { margin: var(--esp-4) -16px 0; padding: 0 var(--esp-2) var(--esp-4); border-bottom: 1px solid var(--cor-borda); }
+.bolhas[hidden] { display: none; }
+.bolhas-lista { display: flex; justify-content: flex-start; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; }
+.bolhas-lista > li { flex: 0 1 76px; min-width: 0; }
+@media (max-width: 359px) { .bolhas-lista > li:nth-child(n + 5) { display: none; } }
+.bolha {
+    display: grid; justify-items: center; gap: 6px; width: 100%;
+    padding: 2px 0; border: 0; background: none; color: var(--cor-texto);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    animation: bolhaEntra 0.45s calc(var(--i, 0) * 0.05s) var(--mola) backwards;
+}
+.bolha-anel {
+    position: relative; display: grid; place-items: center;
+    width: 66px; height: 66px; border-radius: 50%; padding: 3px;
+    background: conic-gradient(from 210deg, var(--cor-marca), var(--cor-marca-viva, var(--cor-marca)), var(--cor-atencao), var(--cor-marca));
+    transition: transform 0.35s var(--mola), background var(--dur-media) ease;
+}
+.bolha.quente .bolha-anel { animation: bolhaRespira 2.4s ease-in-out 3; }
+.bolha.visto .bolha-anel { background: var(--cor-borda-forte); }
+.bolha:active .bolha-anel { transform: scale(0.92); transition-duration: 0.1s; }
+.bolha:focus-visible { outline: none; }
+.bolha:focus-visible .bolha-anel { box-shadow: 0 0 0 3px var(--cor-foco); }
+.bolha-miolo {
+    display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden;
+    border-radius: 50%; border: 2.5px solid var(--cor-fundo); background: var(--cor-superficie-rebaixada);
+}
+.bolha-rosto { width: 100%; height: 100%; font-size: 18px; }
+.bolha-imagem { width: 100%; height: 100%; object-fit: cover; }
+.bolha-data { display: grid; justify-items: center; line-height: 1; color: var(--cor-marca); }
+.bolha-mes { font: 700 10px/1 var(--fonte-texto); letter-spacing: var(--rotulo-espaco); text-transform: uppercase; }
+.bolha-dia { font: 700 21px/1.05 var(--fonte-texto); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--cor-titulo); }
+.bolha-selo {
+    position: absolute; right: -1px; bottom: -1px; display: grid; place-items: center;
+    width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--cor-fundo);
+    background: var(--cor-marca-fundo, var(--cor-marca)); color: var(--cor-sobre-marca);
+}
+.bolha-selo .icone { width: 13px; height: 13px; }
+.bolha-rotulo { width: 100%; max-width: 100%; text-align: center; overflow: hidden; font: 500 12px/1.25 var(--fonte-texto); text-overflow: ellipsis; white-space: nowrap; }
+.bolha.visto .bolha-rotulo { color: var(--cor-texto-2); }
+@keyframes bolhaEntra { from { opacity: 0; transform: scale(0.85); } }
+@keyframes bolhaRespira { 50% { transform: scale(1.05); } }
 
 /* "Precisa da sua atenção": uma linha por pendência, com um ponto âmbar */
 .inicio-avisos:empty, .inicio-conferir:empty { display: none; }
@@ -277,7 +330,7 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     text-decoration: none;
 }
 .inicio-compromisso:active { transform: scale(0.98); }
-.inicio-compromisso.esqueleto { min-height: 190px; background: var(--cor-superficie-rebaixada); box-shadow: none; }
+.inicio-compromisso.esqueleto { min-height: 76px; background: var(--cor-superficie-rebaixada); box-shadow: none; }
 .compromisso-rotulo {
     display: flex;
     justify-content: space-between;
@@ -312,6 +365,24 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     font: 600 16px/1.3 var(--fonte-texto);
     color: #fff;
 }
+/* Semana normal: faixa compacta (D111), para o feed aparecer logo */
+.inicio-compromisso.compacto {
+    grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--esp-3);
+    padding: var(--esp-3) var(--esp-4); transition: transform 0.35s var(--mola);
+}
+.inicio-compromisso.compacto:active { transform: scale(0.98); transition-duration: 0.1s; }
+.compacto .compromisso-textos { display: grid; min-width: 0; }
+.compacto .compromisso-rotulo { justify-content: flex-start; gap: var(--esp-2); font-size: 11px; }
+.compacto .compromisso-falta::before { content: '· '; }
+.compacto .compromisso-titulo { margin-top: 2px; overflow: hidden; font: 600 17px/1.3 var(--fonte-texto); text-overflow: ellipsis; white-space: nowrap; }
+.compacto .compromisso-quando { margin-top: 0; font-size: 14px; }
+.compacto .compromisso-chips { flex-wrap: nowrap; margin: 0; }
+.compacto .compromisso-chip { display: inline-flex; padding: 6px; border-radius: 50%; }
+.compacto .compromisso-chip-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.compacto .compromisso-chip .icone-instrumento { width: 17px; height: 17px; }
+.compacto .compromisso-seta { width: 18px; height: 18px; opacity: 0.85; }
+.inicio-destaque:has(> .compacto) { margin-top: var(--esp-4); }
+
 /* Sem escala: cartão claro tracejado (estado vazio), não vermelho */
 .inicio-compromisso.vazio {
     background: var(--cor-superficie);
@@ -335,12 +406,10 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     background: var(--cor-superficie-rebaixada);
     line-height: 1;
 }
-.bloco-data-dia { font: 700 20px/1 var(--fonte-titulo); color: var(--cor-marca); }
+.bloco-data-dia { font: 700 20px/1 var(--fonte-texto); font-variant-numeric: tabular-nums; color: var(--cor-marca); }
 .bloco-data-mes { margin-top: 3px; font: 600 11px/1 var(--fonte-texto); letter-spacing: 0.04em; text-transform: uppercase; color: var(--cor-texto-2); }
 .evento-linha .item-nome { font-size: 16px; }
 .evento-linha.agora .bloco-data { background: var(--cor-sucesso-sutil); }
-.eventos-lista { margin: 0; }
-.inicio-eventos { display: block; margin: 0; }
 .tela-inicio .app-conteudo { padding-bottom: var(--esp-4); }
 
 @media (min-width: 1024px) {
@@ -376,16 +445,14 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
    ========================================================================== */
 
 /* --- Linguagem de boletim --------------------------------------------------
-   Seções numeradas em algarismos romanos e um filete fino acima, como o
-   boletim impresso do culto. Automático em todo .rotulo-secao da tela. */
-main { counter-reset: secao; }
+   Um filete fino acima de cada seção, como o boletim impresso do culto.
+   Os algarismos romanos ("I. MURAL") saíram na D113: num app eles contam
+   seções que a pessoa não precisa contar. Automático em todo .rotulo-secao. */
 main .rotulo-secao {
-    counter-increment: secao;
     margin-top: var(--esp-8);
     padding-top: var(--esp-3);
     border-top: 1px solid var(--cor-borda);
 }
-main .rotulo-secao::before { content: counter(secao, upper-roman) ".\00a0\00a0" / ""; color: var(--cor-marca); }
 .rotulo-secao-linha .rotulo-secao { border-top: none; padding-top: 0; }
 .rotulo-secao-linha { padding-top: var(--esp-3); border-top: 1px solid var(--cor-borda); }
 
@@ -395,7 +462,8 @@ main .rotulo-secao::before { content: counter(secao, upper-roman) ".\00a0\00a0" 
 .chama-dentro { fill: #FFC15E; transform-origin: 50% 95%; animation: chamaDentro 1.3s ease-in-out infinite; }
 @keyframes chamaFora { 0%, 100% { transform: scale(1, 1) rotate(-2deg); } 50% { transform: scale(0.96, 1.06) rotate(2deg); } }
 @keyframes chamaDentro { 0%, 100% { transform: scale(1) translateY(0); } 50% { transform: scale(0.9, 1.1) translateY(-0.6px); } }
-@media (prefers-reduced-motion: reduce) { .chama-fora, .chama-dentro { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .bolha, .bolha.quente .bolha-anel { animation: none; } .chama-fora, .chama-dentro { animation: none; } }
 
 /* No avatar: a pessoa toca nesta semana */
 .chama-avatar {
@@ -447,28 +515,28 @@ main .rotulo-secao::before { content: counter(secao, upper-roman) ".\00a0\00a0" 
     position: absolute;
     inset: 0;
     z-index: -2;
-    border-top: 1px solid var(--cor-borda);
-    background: rgb(var(--fundo-rgb) / 0.9);
-    -webkit-backdrop-filter: var(--desfoque);
-    backdrop-filter: var(--desfoque);
+    border-radius: inherit;
+    border: 1px solid var(--cor-borda-vidro);
+    box-shadow: var(--elev-2);
+    /* Quase opaca e sem desfoque, de propósito: com a barra de camadas (as
+       três view-transition-name) o desfoque não pega o que passa por trás,
+       e texto nítido atravessando os ícones atrapalha quem enxerga menos */
+    background: rgb(var(--fundo-rgb) / 0.97);
     view-transition-name: barra-fundo;
     pointer-events: none;
 }
 .barra-abas { border-top: none; }
 .barra-abas .aba { position: relative; }
+/* A pílula da aba atual ocupa a aba inteira (ícone e nome), como no iOS */
 .aba-gota {
     position: absolute;
-    top: 2px;
-    left: 50%;
-    width: 56px;
-    height: 32px;
-    margin-left: -28px;
+    inset: 0;
     border-radius: var(--raio-pilula);
     background: var(--cor-marca-sutil);
     view-transition-name: aba-gota;
     z-index: -1;
 }
-.barra-abas .aba .icone { position: relative; margin-top: 6px; }
+.barra-abas .aba .icone { position: relative; }
 .barra-abas .aba[aria-current="page"] .icone { color: var(--cor-marca); }
 ::view-transition-group(barra-fundo) { z-index: 1; }
 ::view-transition-group(aba-gota) { z-index: 2; animation-duration: 0.45s; animation-timing-function: var(--ease-ios); }
@@ -577,8 +645,8 @@ main .rotulo-secao::before { content: counter(secao, upper-roman) ".\00a0\00a0" 
     margin: 0 0 var(--esp-3);
     padding: var(--esp-3) var(--esp-1) 0;
     border-top: 1px solid var(--cor-borda);
-    font: 700 26px/1.1 var(--fonte-titulo);
-    font-style: italic;
+    font: 700 22px/1.2 var(--fonte-texto);
+    letter-spacing: -0.01em;
     color: var(--cor-titulo);
 }
 .agenda-mes-nome span { font-style: normal; color: var(--cor-texto-3); font-size: 20px; }
@@ -1152,7 +1220,8 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
 .folhinha-dia {
     display: grid;
     place-items: center;
-    font: 700 24px/1 var(--fonte-titulo) !important;
+    font: 700 22px/1 var(--fonte-texto) !important;
+    letter-spacing: -0.02em;
     font-variant-numeric: lining-nums;
     color: var(--cor-titulo) !important;
 }
@@ -1194,9 +1263,30 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
    e as aspas da marca. Amém e coração ficam embaixo, discretos até tocar. */
 .mural-secao { margin: 0; }
 .mural-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); margin: 0; padding: 0; list-style: none; }
+/* No celular o feed vai de ponta a ponta, como nas redes: sem cartão, um
+   post embaixo do outro, separados por uma linha. O -16px desfaz a margem do
+   conteúdo (.app-conteudo tem 100% - 32px). No computador continua o cartão. */
+@media (max-width: 599px) {
+    .mural-lista { gap: 0; margin: 0 -16px; border-top: 1px solid var(--cor-borda); }
+    .mural-lista .mural-cartao { border: 0; border-bottom: 1px solid var(--cor-borda); border-radius: 0; background: none; }
+    .mural-lista .mural-cartao.destacado { animation: muralAcendeFeed 2.4s var(--ease-out); }
+}
+@keyframes muralAcendeFeed { 0%, 40% { background: var(--cor-marca-sutil-2); } }
 .mural-lista > li { animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards; }
 .mural-vazio { margin: 0; padding: var(--esp-5); border: 1px dashed var(--cor-borda-forte); border-radius: var(--raio-3); font: var(--texto-corpo); color: var(--cor-texto-2); text-align: center; }
 .mural-mais { display: block; margin: var(--esp-2) auto 0; min-height: 44px; }
+/* Rolagem contínua (D112): a sentinela é invisível e fica no fim da lista;
+   enquanto a próxima página vem, três pontinhos no lugar dela. */
+.mural-rodape { display: grid; justify-items: center; min-height: 1px; }
+.mural-sentinela { width: 1px; height: 1px; }
+.mural-carregando { display: flex; gap: 6px; padding: var(--esp-5) 0; }
+.mural-carregando span { width: 6px; height: 6px; border-radius: 50%; background: var(--cor-texto-3); animation: muralPonto 1s ease-in-out infinite; }
+.mural-carregando span:nth-child(2) { animation-delay: 0.15s; }
+.mural-carregando span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes muralPonto { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .mural-carregando span { animation: none; opacity: 0.6; } }
+.mural-fim { margin: 0; padding: var(--esp-5) 0 var(--esp-2); font: var(--texto-apoio); color: var(--cor-texto-3); text-align: center; }
+.mural-tentar { min-height: 44px; }
 .mural-publicar { gap: 4px; font-weight: 600; }
 
 .mural-cartao {
@@ -1208,20 +1298,28 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
     border: 1px solid var(--cor-borda);
     border-radius: var(--raio-3);
     background: var(--cor-superficie);
+    overflow: hidden;
     outline: none;
     transition: box-shadow var(--dur-lenta) var(--ease-out), border-color var(--dur-lenta) var(--ease-out);
 }
-.mural-cartao.fixado { border-color: var(--cor-marca-sutil); box-shadow: inset 3px 0 0 var(--cor-marca); }
 /* Chegou pelo link do WhatsApp: acende por um instante */
 .mural-cartao.destacado { animation: muralAcende 2.4s var(--ease-out); }
 @keyframes muralAcende { 0%, 40% { box-shadow: 0 0 0 3px var(--cor-marca-sutil), var(--elev-2); } }
 .mural-cartao:focus-visible { box-shadow: 0 0 0 3px var(--cor-foco); }
 
-.mural-topo { display: flex; align-items: center; gap: var(--esp-2); min-height: 24px; }
-.mural-chapeu { font: var(--texto-rotulo); letter-spacing: var(--rotulo-espaco); text-transform: uppercase; color: var(--cor-marca); }
-.mural-fixado { display: inline-flex; align-items: center; gap: 3px; font: var(--texto-apoio); font-weight: 600; color: var(--cor-texto-2); }
-.mural-fixado .icone { width: 14px; height: 14px; }
-.mural-opcoes { margin: -10px -8px -10px auto; background: none; color: var(--cor-texto-2); }
+/* Topo do post: quem publicou, quando e o tipo, como nas redes sociais */
+.mural-topo { display: flex; align-items: center; gap: var(--esp-3); min-height: 40px; margin-bottom: calc(-1 * var(--esp-1)); }
+.mural-autor-foto { width: 38px; height: 38px; font-size: 13px; flex: none; }
+.mural-autor-textos { display: grid; gap: 1px; min-width: 0; margin-right: auto; }
+.mural-autor-linha, .mural-sobre { display: flex; align-items: baseline; gap: 5px; min-width: 0; white-space: nowrap; }
+.mural-autor-nome { overflow: hidden; font: 600 15px/1.25 var(--fonte-texto); color: var(--cor-texto); text-overflow: ellipsis; }
+.mural-quando { flex: none; font: 400 14px/1.25 var(--fonte-texto); color: var(--cor-texto-3); }
+.mural-ponto { color: var(--cor-texto-3); }
+.mural-sobre { font: var(--texto-apoio); color: var(--cor-texto-2); }
+.mural-chapeu { overflow: hidden; text-overflow: ellipsis; }
+.mural-fixado { display: inline-flex; align-self: center; align-items: center; gap: 3px; flex: none; font-weight: 600; color: var(--cor-marca); }
+.mural-fixado .icone { width: 13px; height: 13px; }
+.mural-opcoes { flex: none; margin: -8px -10px -8px 0; background: none; color: var(--cor-texto-2); }
 
 .mural-titulo { margin: 0; font: var(--texto-titulo-1); font-size: 22px; color: var(--cor-titulo); text-wrap: balance; }
 .mural-texto { margin: 0; font: var(--texto-corpo-g); color: var(--cor-texto); white-space: pre-line; overflow-wrap: anywhere; }
@@ -1229,64 +1327,93 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 .mural-ler { justify-self: start; min-height: 36px; margin-top: calc(-1 * var(--esp-2)); padding: 0; }
 
 /* A Palavra */
-.mural-cartao.tipo-palavra { background: var(--creme-100, var(--cor-superficie-rebaixada)); }
-blockquote.mural-palavra { position: relative; margin: 0; padding: 30px 0 0 var(--esp-1); }
-.mural-aspas { position: absolute; top: -4px; left: 0; width: 36px; height: 36px; color: var(--cor-marca); opacity: 0.35; stroke-width: 2; }
+/* Como um "post de texto": o versículo num bloco próprio dentro do post */
+blockquote.mural-palavra { position: relative; margin: 0; padding: 46px var(--esp-5) var(--esp-5); border-radius: var(--raio-3); background: var(--cor-superficie-rebaixada); }
+.mural-aspas { position: absolute; top: 14px; left: var(--esp-4); width: 36px; height: 36px; color: var(--cor-marca); opacity: 0.35; stroke-width: 2; }
 .mural-palavra-texto { position: relative; margin: 0; font: italic 600 22px/1.4 var(--fonte-titulo); color: var(--cor-titulo); white-space: pre-line; text-wrap: pretty; }
 .mural-referencia { display: block; margin-top: var(--esp-3); font: var(--texto-rotulo); font-style: normal; letter-spacing: var(--rotulo-espaco); text-transform: uppercase; color: var(--cor-texto-2); }
 
-/* Fotos: mosaico de até 4, o +N na última */
-.mural-fotos { display: grid; gap: 3px; margin: 0 calc(-1 * var(--esp-2)); border-radius: var(--raio-2); overflow: hidden; aspect-ratio: 4 / 3; }
-.mural-fotos.fotos-1 { aspect-ratio: 4 / 3; }
-.mural-fotos.fotos-2 { grid-template-columns: 1fr 1fr; }
-.mural-fotos.fotos-3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
-.mural-fotos.fotos-3 .mural-foto:first-child { grid-row: span 2; }
-.mural-fotos.fotos-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
-.mural-foto { position: relative; min-height: 0; padding: 0; border: 0; background: var(--cor-superficie-rebaixada); cursor: zoom-in; overflow: hidden; }
-.mural-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.04); transition: opacity 0.5s var(--ease-out), transform 0.7s var(--ease-out); }
+/* Fotos: carrossel de uma por vez, na largura do post (D110) */
+.mural-fotos { position: relative; margin: 0 calc(-1 * var(--esp-4)); aspect-ratio: 4 / 3; max-height: min(78vh, 640px); overflow: hidden; background: var(--cor-superficie-rebaixada); }
+.mural-trilho {
+    display: flex; height: 100%;
+    overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.mural-trilho::-webkit-scrollbar { display: none; }
+.mural-trilho:focus-visible { outline: 3px solid var(--cor-foco); outline-offset: -3px; }
+.mural-foto { position: relative; flex: 0 0 100%; min-height: 0; padding: 0; border: 0; background: var(--cor-superficie-rebaixada); cursor: zoom-in; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always; touch-action: pan-x pan-y; }
+.mural-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.03); transition: opacity 0.45s var(--ease-out), transform 0.6s var(--ease-out); }
 .mural-foto.carregou img { opacity: 1; transform: none; }
-.mural-foto:active img { transform: scale(0.98); transition-duration: 0.12s; }
-.mural-foto-mais { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(31, 21, 19, 0.5); color: #fff; font: 700 24px/1 var(--fonte-texto); }
+.mural-contador {
+    position: absolute; top: var(--esp-3); right: var(--esp-3);
+    padding: 4px 9px; border-radius: var(--raio-pilula);
+    background: rgba(20, 14, 13, 0.62); color: #fff;
+    font: 600 12px/1.2 var(--fonte-texto); font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.mural-pontos { display: flex; justify-content: center; gap: 5px; height: 6px; margin: calc(-1 * var(--esp-1)) 0 calc(-1 * var(--esp-3)); }
+.mural-pontos span { width: 6px; height: 6px; border-radius: 50%; background: var(--cor-borda-forte); transition: background var(--dur-media) ease, transform var(--dur-media) var(--mola); }
+.mural-pontos span.ativo { background: var(--cor-marca); transform: scale(1.15); }
 
-/* Rodapé: quem publicou, quando, e as reações */
-.mural-rodape { display: flex; align-items: center; gap: var(--esp-2); padding-top: var(--esp-3); border-top: 1px solid var(--cor-borda); }
-.mural-autor { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; margin-right: auto; }
-.mural-autor-foto { width: 32px; height: 32px; font-size: 12px; flex: none; }
-.mural-autor-textos { display: grid; min-width: 0; }
-.mural-autor-nome { overflow: hidden; font: 600 14px/1.2 var(--fonte-texto); color: var(--cor-texto); text-overflow: ellipsis; white-space: nowrap; }
-.mural-quando { font: var(--texto-apoio); color: var(--cor-texto-2); }
-.mural-acoes { display: flex; align-items: center; gap: 6px; flex: none; }
-.mural-whats { width: 40px; height: 40px; }
-.mural-whats .logo-whats { width: 21px; height: 21px; }
+/* Toque duplo: as mãos aparecem grandes no meio da foto e somem */
+.mural-amem-pop { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: #fff; }
+.mural-amem-pop .icone { width: 96px; height: 96px; fill: rgba(255, 255, 255, 0.92); stroke: none; filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.35)); animation: amemPop 0.9s var(--mola) forwards; }
+@keyframes amemPop {
+    0% { transform: scale(0.2); opacity: 0; }
+    18% { transform: scale(1.15); opacity: 1; }
+    32% { transform: scale(0.95); }
+    45%, 70% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.9) translateY(-14px); opacity: 0; }
+}
+
+/* Fileira de ações, sem caixa em volta (como o curtir/compartilhar das redes) */
+.mural-acoes { display: flex; align-items: center; gap: 2px; margin: calc(-1 * var(--esp-2)) calc(-1 * var(--esp-2)) calc(-1 * var(--esp-3)); }
+.mural-whats { width: 44px; height: 44px; margin-left: auto; background: none; color: var(--cor-texto-2); }
+.mural-whats .logo-whats { width: 23px; height: 23px; }
+@media (hover: hover) { .mural-whats:hover { color: #1FA855; } }
+.mural-legenda { display: grid; gap: var(--esp-1); margin-top: calc(-1 * var(--esp-2)); }
+.mural-legenda .mural-titulo { font: 600 17px/1.35 var(--fonte-texto); color: var(--cor-texto); }
+.mural-legenda .mural-texto { font: var(--texto-corpo); }
+.mural-legenda-autor { font-weight: 600; }
 
 .reacao {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 6px;
     min-width: 44px;
-    min-height: 40px;
-    padding: 0 12px;
-    border: 1px solid var(--cor-borda-forte);
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
     border-radius: var(--raio-pilula);
-    background: var(--cor-superficie);
+    background: none;
     color: var(--cor-texto-2);
-    font: 600 14px/1 var(--fonte-texto);
+    font: 600 15px/1 var(--fonte-texto);
     font-variant-numeric: tabular-nums;
     cursor: pointer;
-    transition: background var(--dur-media) ease, border-color var(--dur-media) ease, color var(--dur-media) ease, transform 0.35s var(--mola);
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--dur-media) ease, background var(--dur-media) ease, transform 0.35s var(--mola);
 }
-.reacao:active { transform: scale(0.92); transition-duration: 0.12s; }
-.reacao .icone { width: 19px; height: 19px; }
+@media (hover: hover) { .reacao:hover { background: var(--cor-superficie-rebaixada); } }
+.reacao:active { transform: scale(0.88); transition-duration: 0.1s; }
+.reacao .icone { width: 23px; height: 23px; }
 .reacao-n:empty { display: none; }
-.reacao[aria-pressed="true"] { border-color: var(--cor-marca-sutil); background: var(--cor-marca-sutil-2); color: var(--cor-marca); }
-.reacao-coracao path { transition: fill var(--dur-media) ease; fill: transparent; }
+.reacao[aria-pressed="true"] { color: var(--cor-marca); }
+.reacao-coracao path, .reacao-maos path { transition: fill var(--dur-media) ease; fill: transparent; }
 .reacao[aria-pressed="true"] .reacao-coracao path { fill: currentColor; }
-/* O "pulo" de quando a pessoa dá a reação: o coração enche e salta */
-.reacao.reagiu .icone, .reacao.reagiu .reacao-amem-texto { animation: reacaoPula 0.5s var(--mola); }
+.reacao[aria-pressed="true"] .reacao-maos path { fill: var(--cor-marca-sutil); }
+/* O "pulo" de quando a pessoa dá a reação: o ícone salta e um anel se abre em volta */
+.reacao.reagiu .icone { animation: reacaoPula 0.5s var(--mola); }
 .reacao.reagiu .reacao-n { animation: reacaoConta 0.4s var(--ease-out); }
+.reacao.reagiu::after {
+    content: ''; position: absolute; top: 50%; left: 21px; width: 30px; height: 30px; margin: -15px 0 0 -15px;
+    border: 2px solid var(--cor-marca); border-radius: 50%; pointer-events: none;
+    animation: reacaoAnel 0.5s var(--ease-out) forwards;
+}
 @keyframes reacaoPula { 0% { transform: scale(0.6); } 55% { transform: scale(1.25); } 100% { transform: scale(1); } }
 @keyframes reacaoConta { from { transform: translateY(6px); opacity: 0; } }
+@keyframes reacaoAnel { from { transform: scale(0.4); opacity: 0.7; } to { transform: scale(1.5); opacity: 0; } }
 .reacao-amem-texto { display: inline-block; }
 
 /* Publicar */
@@ -1326,6 +1453,8 @@ blockquote.mural-palavra { position: relative; margin: 0; padding: 30px 0 0 var(
 
 @media (prefers-reduced-motion: reduce) {
     .mural-lista > li, .mural-cartao.destacado, .reacao.reagiu .icone, .reacao.reagiu .reacao-n, .mural-escolhida { animation: none; }
+    .reacao.reagiu::after { display: none; }
+    .mural-amem-pop .icone { animation-duration: 0.01s; }
 }
 
 /* --- Pedidos de oração (D69) ------------------------------------------------ */
@@ -1510,7 +1639,7 @@ blockquote.mural-palavra { position: relative; margin: 0; padding: 30px 0 0 var(
 /* --- Quem reagiu (mural) ------------------------------------------------- */
 .mural-quem {
     display: flex; align-items: center; gap: var(--esp-2);
-    min-height: 36px; margin: calc(-1 * var(--esp-1)) 0 0; padding: 0;
+    min-height: 36px; margin: calc(-1 * var(--esp-2)) 0 0; padding: 0;
     border: 0; background: none; color: var(--cor-texto-2);
     font: var(--texto-apoio); text-align: left; cursor: pointer;
     animation: reacaoConta 0.35s var(--ease-out);
@@ -1583,7 +1712,6 @@ blockquote.mural-palavra { position: relative; margin: 0; padding: 30px 0 0 var(
 .filtro-fichas .ficha { flex: none; }
 .opcoes-ministerios { display: grid; gap: 2px; }
 /* A faixa de aniversário não cola na saudação */
-.inicio-ola-area + .aniversarios, .inicio-avisos + .aniversarios { margin-top: var(--esp-2); }
 
 /* --- Aparência escura (D73) ----------------------------------------------
    Quase tudo vem dos tokens (tokens.css). Aqui ficam só as exceções: o que
@@ -1601,9 +1729,13 @@ html[data-tema="escuro"] .inicio-dia {
     --texto-vinho: #3A0A09;
     --cor-titulo: #3A0A09;
 }
-html[data-tema="escuro"] .botao-secundario:hover:not(:disabled) { background: #4A1D19; }
+html[data-tema="escuro"] .botao-secundario:hover:not(:disabled) { background: #3C302E; }
 html[data-tema="escuro"] .aniversario-faixa.hoje { border-color: #5A4520; }
-html[data-tema="escuro"] .segmentos::before { background: #342D2B; box-shadow: none; }
+html[data-tema="escuro"] .segmentos::before { background: #3A3533; box-shadow: none; }
+/* Vidro no escuro precisa ser mais opaco: texto claro passando por baixo
+   aparece muito mais do que texto escuro passando sob o vidro claro */
+html[data-tema="escuro"] .barra-fundo,
+html[data-tema="escuro"] .cabecalho { background: rgb(var(--fundo-rgb) / 0.96); }
 
 .secao-aparencia { margin-top: var(--esp-8); }
 .secao-aparencia .rotulo-secao { margin-top: 0; }
@@ -1737,8 +1869,8 @@ html[data-tema="escuro"] .segmentos::before { background: #342D2B; box-shadow: n
 
 /* --- Primeiros passos (D86) ---------------------------------------------------- */
 .primeiros-passos {
-    margin-top: var(--esp-3);
-    padding: var(--esp-4);
+    margin-top: var(--esp-4);
+    padding: var(--esp-3) var(--esp-4);
     border: 1px solid var(--cor-borda);
     border-radius: var(--raio-3);
     background: var(--cor-superficie);
@@ -1746,10 +1878,23 @@ html[data-tema="escuro"] .segmentos::before { background: #342D2B; box-shadow: n
     transition: opacity 0.35s ease, transform 0.35s var(--ease-ios);
 }
 .primeiros-passos.saindo { opacity: 0; transform: scale(0.97); }
-.passos-topo { display: flex; align-items: baseline; justify-content: space-between; }
-.passos-titulo { font: 600 20px/1.2 var(--fonte-titulo); color: var(--cor-titulo); }
+.passos-topo { display: flex; align-items: center; gap: var(--esp-2); }
+.passos-abrir {
+    display: flex; flex: 1; align-items: center; gap: var(--esp-2); min-height: 44px; padding: 0;
+    border: 0; background: none; color: inherit; text-align: left; cursor: pointer;
+}
+.passos-titulo { font: 600 16px/1.2 var(--fonte-texto); color: var(--cor-texto); white-space: nowrap; }
+.passos-abrir .passos-contagem { white-space: nowrap; }
+.passos-seta { margin-left: auto; color: var(--cor-texto-2); transform: rotate(90deg); transition: transform var(--dur-media) var(--ease-ios); }
+.primeiros-passos.aberto .passos-seta { transform: rotate(-90deg); }
+/* Abre e fecha com a altura animada (truque do grid 0fr → 1fr) */
+.passos-corpo { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-media) var(--ease-ios); }
+.passos-corpo > div { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s var(--dur-media); }
+.primeiros-passos.aberto .passos-corpo > div { visibility: visible; transition-delay: 0s; }
+.primeiros-passos.aberto .passos-corpo { grid-template-rows: 1fr; }
+.passos-topo .link-discreto { flex: none; min-height: 44px; }
 .passos-contagem { font-size: 14px; font-weight: 600; color: var(--cor-texto-2); }
-.passos-barra { height: 6px; margin: 10px 0 6px; border-radius: 3px; background: var(--cor-superficie-rebaixada); overflow: hidden; }
+.passos-barra { height: 6px; margin: 2px 0 var(--esp-2); border-radius: 3px; background: var(--cor-superficie-rebaixada); overflow: hidden; }
 .passos-barra span {
     display: block; height: 100%; border-radius: inherit;
     background: var(--verde);
@@ -1775,7 +1920,6 @@ html[data-tema="escuro"] .segmentos::before { background: #342D2B; box-shadow: n
 .passo.feito .passo-marca { background: var(--verde); border-color: var(--verde); animation: marcaFeita 0.5s var(--mola); }
 @keyframes marcaFeita { from { transform: scale(0.4); } }
 .passo-seta { color: var(--cor-texto-3); }
-.passos-rodape { display: flex; justify-content: flex-end; margin-top: 4px; }
 /* Tamanho do texto (D87) */
 .aparencia-texto { margin-top: var(--esp-3); }
 .aparencia-rotulo { font-weight: 600; color: var(--cor-texto); margin-bottom: 10px; }
