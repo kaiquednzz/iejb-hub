@@ -273,8 +273,9 @@ export function blocoMural(conta, { aoCarregar } = {}) {
     // para o lado com o dedo (scroll-snap, a rolagem nativa do navegador, sem
     // biblioteca). Pontinhos e "1/4" dizem quantas são.
     //
-    // A proporção vem da primeira foto (entre 4:5 em pé e 1,91:1 deitada),
-    // e todas as outras se ajustam a ela, para o post não mudar de altura.
+    // A proporção vem da primeira foto (entre 4:5 em pé e 1,91:1 deitada).
+    // Nenhuma foto é cortada: a que tem outro formato aparece inteira, com
+    // faixa nas bordas (object-fit: contain).
     //
     // Nitidez sem pesar: entra a miniatura (480 px, já baixada com o mural) e,
     // quando a foto aparece de verdade na tela, a grande é pedida e trocada
