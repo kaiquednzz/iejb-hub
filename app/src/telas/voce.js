@@ -140,7 +140,7 @@ function carteirinha(conta, pessoa, nome) {
         .map((m) => `${m.ministerio?.nome ?? 'Louvor'}${m.e_lider ? ' (líder)' : ''}`);
     const ministerios = vinculos.length ? vinculos.join(' · ') : null;
     const desde = conta.criado_em ? `${MESES[Number(conta.criado_em.slice(5, 7)) - 1]} de ${conta.criado_em.slice(0, 4)}` : null;
-    const cartao = h('section', { class: 'carteirinha', 'aria-label': `Carteirinha de ${nome}` },
+    const cartao = h('section', { class: 'carteirinha', 'data-skin': pessoa.visual?.card, 'aria-label': `Carteirinha de ${nome}` },
         h('div', { class: 'carteirinha-topo' },
             h('img', { src: '/simbolo-fogo-iejb.png', alt: '', width: 15, height: 30 }),
             h('span', null, `IEJB · ${nomeDoTitulo(pessoa.titulo)}`)),

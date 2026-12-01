@@ -443,6 +443,26 @@ test('Conquistas: nível, ranking do mês com a minha posição e extrato (D156)
     await expect(page.getByRole('link', { name: 'Voltar para Você' })).toBeVisible();
 });
 
+test('Conquistas: personalizar com o que já desbloqueou; o resto fica travado com o nível (D158)', async ({ page, simular }) => {
+    await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING, escolher_visual: { cor: 'oliveira' } } });
+    await expect(page.locator('.item-visual')).toHaveCount(16); // 4 categorias × (padrão + 3)
+    // 310 pontos (Brasa): Oliveira (Faísca) e Céu (Brasa) livres; Ametista (Fogueira) travada
+    await expect(page.getByRole('button', { name: 'Oliveira' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Céu' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Ametista, libera no nível Fogueira' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Oliveira' }).click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'escolher_visual')?.args).toEqual({ p_categoria: 'cor', p_item: 'oliveira' });
+    await expect(page.locator('html')).toHaveAttribute('data-cor', 'oliveira');
+    await expect(page.getByRole('button', { name: 'Oliveira' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => localStorage.getItem('iejb-visual'))).toBe('{"cor":"oliveira"}');
+});
+
+test('Perfil mostra a carteirinha que a pessoa escolheu (D158)', async ({ page, simular }) => {
+    await simular.abrir('#/pessoa/p-bia', umaConta(), { rpc: { perfil_da_pessoa: { ...PERFIL_BIA, visual: { card: 'noite', cor: 'ceu' } } } });
+    await expect(page.locator('.perfil-cartao')).toHaveAttribute('data-skin', 'noite');
+    await expect(page.locator('.perfil-cartao')).toHaveAttribute('style', /--capa-ceu/);
+});
+
 test('Conquistas: quem está em ministério não vê o aviso (nem "false" solto)', async ({ page, simular }) => {
     await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: { ...CONQUISTAS, em_ministerio: true }, ranking_do_mes: RANKING } });
     await expect(page.locator('.conquistas-nome')).toHaveText('Brasa');

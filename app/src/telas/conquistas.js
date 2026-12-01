@@ -5,6 +5,9 @@ import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { cabecalhoApp, avatar } from './moldura.js';
 import { nomeCurto } from '../sessao.js';
+import { ITENS, CATEGORIAS, aplicarVisual } from '../util/visual.js';
+import { avisar } from '../util/folha.js';
+import { mensagemDoBanco } from '../util/erros.js';
 
 // Os estágios do fogo do logo (Q29). O total nunca cai.
 export const NIVEIS = [
@@ -59,6 +62,7 @@ export function telaConquistas(conta) {
                 'Você ainda não está em nenhum ministério. Fale com o líder para entrar e ganhar 40 pontos por mês.'),
             h('p', { class: 'conquistas-como' },
                 'Servir num culto 10 · Estar num ministério 40 por mês · Postar 5 por semana · Entrar no app 1 por dia · Semana seguida +5'),
+            conta.pessoa ? secaoItens(c.total) : null,
             secaoRanking(ranking.error ? null : ranking.data),
             secaoExtrato(c.extrato),
         ].filter(Boolean));
@@ -77,6 +81,45 @@ export function telaConquistas(conta) {
             h('span', { class: 'conquistas-falta' },
                 n.proximo ? `Faltam ${pts(n.proximo.faltam)} para ${n.proximo.nome}` : 'Você chegou no nível mais alto'),
             h('span', { class: 'conquistas-mes' }, `Este mês: ${pts(mes)}`));
+    }
+
+    // Os 12 itens (D158): o que já desbloqueou dá para vestir; o resto mostra
+    // o nível que libera. Quem confere de verdade é o banco (escolher_visual).
+    function secaoItens(total) {
+        const visual = conta.pessoa.visual ?? {};
+        const grupo = ([categoria, nomeGrupo]) => {
+            const botoes = [];
+            const opcao = (item) => {
+                const livre = !item || total >= item.pontos;
+                const nivel = item && NIVEIS.find(([, p]) => p === item.pontos)?.[0];
+                const b = h('button', {
+                    type: 'button', class: 'item-visual', disabled: !livre,
+                    'aria-pressed': String((visual[categoria] ?? null) === (item?.id ?? null)),
+                    'aria-label': item ? `${item.nome}${livre ? '' : `, libera no nível ${nivel}`}` : `${nomeGrupo}: padrão`,
+                },
+                    h('span', { class: 'item-amostra', style: item ? { background: item.amostra } : null },
+                        !livre && icone('cadeado', 'icone icone-p')),
+                    h('span', null, item?.nome ?? 'Padrão'),
+                    !livre && h('span', { class: 'item-trava' }, nivel));
+                b.addEventListener('click', async () => {
+                    if (b.getAttribute('aria-pressed') === 'true') return;
+                    const { data, error } = await supabase.rpc('escolher_visual', { p_categoria: categoria, p_item: item?.id ?? null });
+                    if (error) { avisar(mensagemDoBanco(error)); return; }
+                    conta.pessoa.visual = data ?? {};
+                    botoes.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+                    aplicarVisual(conta.pessoa.visual);
+                    avisar(item ? `${item.nome} escolhido.` : 'Voltou ao padrão.');
+                });
+                botoes.push(b);
+                return h('li', null, b);
+            };
+            return h('div', { class: 'itens-grupo' },
+                h('h3', { class: 'itens-nome-grupo' }, nomeGrupo),
+                h('ul', { class: 'itens-lista' }, opcao(null), ITENS.filter((i) => i.categoria === categoria).map(opcao)));
+        };
+        return h('section', null,
+            h('h2', { class: 'rotulo-secao' }, 'Personalizar'),
+            CATEGORIAS.map(grupo));
     }
 
     function secaoRanking(linhas) {

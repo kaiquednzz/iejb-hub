@@ -22,7 +22,7 @@ async function buscarConta(idUsuario) {
     const { data, error } = await supabase
         .from('conta')
         .select(`id, login, estado, e_administrador, senha_temporaria, nome_informado, apresentou_em, foto_informada, criado_em,
-                 pessoa:pessoa_id ( id, nome, apelido, foto, titulo, aniversario_dia, aniversario_mes,
+                 pessoa:pessoa_id ( id, nome, apelido, foto, titulo, aniversario_dia, aniversario_mes, visual,
                    membro_ministerio ( e_lider, ativo, ministerio_id, ministerio ( nome ) ), cargo_pessoa ( cargo ),
                    escalado:escala_item ( id ) )`)
         .eq('id', idUsuario)

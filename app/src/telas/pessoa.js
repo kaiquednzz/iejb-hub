@@ -8,6 +8,7 @@ import { cabecalhoApp, avatar } from './moldura.js';
 import { nomeCurto } from '../sessao.js';
 import { nomeDoTitulo } from '../util/titulos.js';
 import { nivelDe } from './conquistas.js';
+import { CORES } from '../util/visual.js';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const miniatura = (nome) => nome.replace(/\.(webp|jpg)$/, '-mini.$1');
@@ -51,7 +52,10 @@ export function telaPessoa(conta, id) {
 
 function cartao(p, nome, nivel) {
     const desde = p.membro_desde ? `${MESES[Number(p.membro_desde.slice(5, 7)) - 1]} de ${p.membro_desde.slice(0, 4)}` : null;
-    return h('section', { class: 'carteirinha perfil-cartao', 'aria-label': `Carteirinha de ${p.nome}` },
+    // A carteirinha e a cor que a pessoa escolheu (D158): a cor pinta o cartão padrão
+    // (sempre a dela: sem isso o cartão padrão sairia na cor de quem está olhando)
+    const cor = CORES.includes(p.visual?.cor) ? p.visual.cor : 'padrao';
+    return h('section', { class: 'carteirinha perfil-cartao', 'data-skin': p.visual?.card, style: { '--cor-marca-capa': `var(--capa-${cor})` }, 'aria-label': `Carteirinha de ${p.nome}` },
         h('div', { class: 'carteirinha-topo' },
             h('img', { src: '/simbolo-fogo-iejb.png', alt: '', width: 15, height: 30 }),
             h('span', null, `IEJB${p.titulo ? ` · ${nomeDoTitulo(p.titulo)}` : ''}`)),

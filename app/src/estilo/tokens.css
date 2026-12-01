@@ -228,3 +228,40 @@ html[data-tema="escuro"] {
         --mola: linear(0, 0.027, 0.096, 0.191, 0.300, 0.413, 0.523, 0.625, 0.717, 0.796, 0.863, 0.917, 0.959, 0.992, 1.015, 1.031, 1.040, 1.045, 1.046, 1.044, 1.041, 1.036, 1.031, 1.026, 1.021, 1.016, 1.012, 1.009, 1.006, 1.003, 1.002, 1.000, 0.999, 0.998, 0.998, 0.998, 0.998, 0.998, 0.998, 0.998, 1);
     }
 }
+
+/* --- Cor do app (D158): item que se desbloqueia com os pontos -----------------
+   Troca as primitivas do vermelho, então tudo que é "marca" acompanha; o
+   vermelho de erro (--cor-perigo) fica, porque erro tem que parecer erro.
+   --capa-<cor> é o fundo do cartão; o perfil usa para mostrar a cor de quem é. */
+:root {
+    --capa-padrao: #8F0D0B; --capa-oliveira: #3F6B2A; --capa-ceu: #1D5A8C; --capa-ametista: #6A3A8C;
+}
+html[data-tema="escuro"] {
+    --capa-padrao: #5E1713; --capa-oliveira: #24401A; --capa-ceu: #143452; --capa-ametista: #3E2453;
+}
+html[data-cor] { --cor-perigo: #BF262B; --cor-perigo-sutil: #FBF1EF; }
+html[data-cor][data-tema="escuro"] { --cor-perigo: #FF7A70; --cor-perigo-sutil: #3A1714; }
+html[data-cor="oliveira"] {
+    --vermelho-900: #1F3512; --vermelho-800: #2F5420; --vermelho-700: #3F6B2A; --vermelho-500: #5A8F3C;
+    --vermelho-100: #E6EEDD; --vermelho-50: #F3F7EE; --marca-rgb: 63 107 42; --cor-marca-capa: var(--capa-oliveira);
+}
+html[data-cor="ceu"] {
+    --vermelho-900: #0E2D47; --vermelho-800: #174A75; --vermelho-700: #1D5A8C; --vermelho-500: #2F78B5;
+    --vermelho-100: #E1ECF6; --vermelho-50: #F0F5FA; --marca-rgb: 29 90 140; --cor-marca-capa: var(--capa-ceu);
+}
+html[data-cor="ametista"] {
+    --vermelho-900: #2E1640; --vermelho-800: #53296F; --vermelho-700: #6A3A8C; --vermelho-500: #8A55B0;
+    --vermelho-100: #EEE5F4; --vermelho-50: #F7F2FA; --marca-rgb: 106 58 140; --cor-marca-capa: var(--capa-ametista);
+}
+html[data-cor="oliveira"][data-tema="escuro"] {
+    --vermelho-900: #1C2219; --vermelho-800: #B5D99A; --vermelho-700: #9CCB7A; --vermelho-500: #B5D99A;
+    --vermelho-100: #252C21; --vermelho-50: #1F231D; --marca-rgb: 156 203 122; --cor-marca-fundo: #3F7A2A;
+}
+html[data-cor="ceu"][data-tema="escuro"] {
+    --vermelho-900: #1A2029; --vermelho-800: #A9CCF0; --vermelho-700: #8DB8E8; --vermelho-500: #A9CCF0;
+    --vermelho-100: #222A33; --vermelho-50: #1D2127; --marca-rgb: 141 184 232; --cor-marca-fundo: #2F6FA8;
+}
+html[data-cor="ametista"][data-tema="escuro"] {
+    --vermelho-900: #241D2A; --vermelho-800: #D2B4EA; --vermelho-700: #C29BE2; --vermelho-500: #D2B4EA;
+    --vermelho-100: #2B2530; --vermelho-50: #221F25; --marca-rgb: 194 155 226; --cor-marca-fundo: #7A48A0;
+}

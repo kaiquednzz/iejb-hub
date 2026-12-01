@@ -60,6 +60,7 @@ export function telaInicio(conta) {
         cabecalhoApp(conta),
         h('main', { id: 'conteudo', class: 'app-conteudo' },
             h('div', { class: 'inicio-ola-area' },
+                h('span', { class: 'inicio-enfeite', 'aria-hidden': 'true' }), // enfeite escolhido (D158); some sem escolha
                 h('p', { class: 'inicio-data' }, dataDeHoje()),
                 h('h1', { tabindex: -1, class: 'titulo-tela inicio-ola' }, `${saudacao()}${primeiroNome ? `, ${primeiroNome}` : ''}`)),
             faixaDeDestaques({ semEste: eventoDoCartao }),
