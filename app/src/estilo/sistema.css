@@ -1540,7 +1540,9 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 .mural-escolhidas { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .mural-escolhidas:empty { display: none; }
 .mural-escolhida { position: relative; aspect-ratio: 1; border-radius: var(--raio-1); overflow: hidden; background: var(--cor-superficie-rebaixada); animation: reacaoPula 0.45s var(--mola); }
-.mural-escolhida img { width: 100%; height: 100%; object-fit: cover; }
+.mural-escolhida img { width: 100%; height: 100%; object-fit: contain; }
+.mural-escolhida-enquadrar { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 4px 10px; border: 0; border-radius: 999px; background: rgba(31, 21, 19, 0.7); color: #fff; font: 600 12px/1 var(--fonte-texto); white-space: nowrap; cursor: pointer; }
+.mural-escolhidas:not(:has(> :only-child)) .mural-escolhida-enquadrar { font-size: 0; gap: 0; padding: 4px 7px; } /* miniatura pequena: só o ícone */
 .mural-escolhida-tirar { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(31, 21, 19, 0.6); color: #fff; cursor: pointer; }
 .mural-escolhida-tirar::before { content: ''; position: absolute; inset: -8px; } /* área de toque de 44 px */
 .mural-separador { width: 100%; margin: var(--esp-2) 0; border: 0; border-top: 1px solid var(--cor-borda); }

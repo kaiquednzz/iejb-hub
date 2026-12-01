@@ -109,15 +109,17 @@ export async function trocarFoto(pessoa, arquivo, recorte = null, imagem = null,
 
 // Imagem de evento (vai para o Google pelo site): sem cortar, só reduz para
 // no máximo 1200 px no lado maior. Fica entre 80 e 200 KB; o bucket aceita 400.
-export async function reduzirImagem(arquivo, maior = 1200) {
+// `recorte` (opcional, D163): o enquadramento escolhido no mural ({ sx, sy, largura, altura }).
+export async function reduzirImagem(arquivo, maior = 1200, recorte = null) {
     const imagem = await carregar(arquivo);
-    const escala = Math.min(1, maior / Math.max(imagem.width, imagem.height));
+    const r = recorte ?? { sx: 0, sy: 0, largura: imagem.width, altura: imagem.height };
+    const escala = Math.min(1, maior / Math.max(r.largura, r.altura));
     const tela = document.createElement('canvas');
-    tela.width = Math.round(imagem.width * escala);
-    tela.height = Math.round(imagem.height * escala);
+    tela.width = Math.round(r.largura * escala);
+    tela.height = Math.round(r.altura * escala);
     const ctx = tela.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(imagem, 0, 0, tela.width, tela.height);
+    ctx.drawImage(imagem, r.sx, r.sy, r.largura, r.altura, 0, 0, tela.width, tela.height);
     imagem.close?.();
 
     for (const qualidade of [0.82, 0.7, 0.55]) {

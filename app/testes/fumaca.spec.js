@@ -61,6 +61,19 @@ test('Comunicação publica fotos com texto, sem escolher o tipo (D154)', async 
         .toMatchObject({ p_tipo: 'fotos', p_titulo: null, p_texto: 'Que culto!', p_referencia: null, p_fotos: [expect.stringMatching(/^[0-9a-f-]{36}.(webp|jpg)$/), expect.any(String)] });
 });
 
+test('Enquadrar a foto antes de publicar: formato 16:9 corta a foto (D163)', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta({ cargos: ['comunicacao'] }), { rpc: { publicar_no_mural: 'novo' } });
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.locator('#mural-escolher-fotos').setInputFiles('public/icone-192.png'); // quadrada
+    await page.getByRole('button', { name: 'Enquadrar a foto 1' }).click();
+    await page.getByRole('radio', { name: '16:9' }).click();
+    await page.getByRole('button', { name: 'Usar foto' }).click();
+    // A prévia já é o recorte: deitada, 16:9
+    await expect.poll(() => page.locator('.mural-escolhida img').evaluate((img) => img.complete && img.naturalWidth / img.naturalHeight)).toBeCloseTo(16 / 9, 1);
+    await page.locator('.mural-form button[type=submit]').click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'publicar_no_mural')?.args?.p_tipo).toBe('fotos');
+});
+
 test('quem publica edita o texto do aviso', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta({ cargos: ['comunicacao'] }), { mural_publicacao: [PUBLICACAO] });
     await page.getByRole('button', { name: 'Opções da publicação' }).click();

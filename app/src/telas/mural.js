@@ -15,7 +15,8 @@ import { supabase } from '../supabase.js';
 import { abrirFolha, confirmar, avisar, anunciar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { hojeEmBrasilia, somarDias } from '../util/datas.js';
-import { reduzirImagem } from '../util/foto.js';
+import { reduzirImagem, carregar } from '../util/foto.js';
+import { recortarFoto } from '../util/recorte.js';
 import { avatar, caixaDeAviso } from './moldura.js';
 import { interruptor } from './equipe/pecas.js';
 import { botaoWhats } from '../util/compartilhar.js';
@@ -770,7 +771,10 @@ function folhaNovaPublicacao({ conta, membro, aoPublicar }) {
         grade.replaceChildren(...fotos.map((f, i) => {
             const tirar = h('button', { type: 'button', class: 'mural-escolhida-tirar', 'aria-label': `Remover a foto ${i + 1}` }, icone('fechar', 'icone icone-p'));
             tirar.addEventListener('click', () => { URL.revokeObjectURL(f.url); fotos.splice(i, 1); desenharFotos(); });
-            return h('li', { class: 'mural-escolhida' }, h('img', { src: f.url, alt: '' }), tirar);
+            const ajustar = h('button', { type: 'button', class: 'mural-escolhida-enquadrar', 'aria-label': `Enquadrar a foto ${i + 1}` },
+                icone('imagem', 'icone icone-p'), 'Enquadrar');
+            ajustar.addEventListener('click', () => enquadrar(f));
+            return h('li', { class: 'mural-escolhida' }, h('img', { src: f.url, alt: '' }), tirar, ajustar);
         }));
         botaoEscolher.hidden = fotos.length >= maxFotos;
         botaoEscolher.replaceChildren(icone('imagem', 'icone icone-p'), membro ? 'Pôr uma foto' : fotos.length ? 'Pôr mais fotos' : 'Pôr fotos');
@@ -778,6 +782,26 @@ function folhaNovaPublicacao({ conta, membro, aoPublicar }) {
         ajustar();
     }
     desenharFotos();
+
+    // Enquadrar como no Instagram (D163): formato, posição e zoom. O que fica
+    // fora é cortado antes de subir; a prévia passa a mostrar o recorte.
+    async function enquadrar(f) {
+        try {
+            const imagem = await carregar(f.arquivo);
+            const original = imagem.width / imagem.height;
+            const recorte = await recortarFoto(f.arquivo, imagem, {
+                formatos: [['Original', original], ['Quadrado', 1], ['4:5', 4 / 5], ['16:9', 16 / 9]],
+            });
+            imagem.close?.();
+            if (!recorte) return;
+            const previa = await reduzirImagem(f.arquivo, 600, recorte);
+            URL.revokeObjectURL(f.url);
+            Object.assign(f, { recorte, url: URL.createObjectURL(previa) });
+            desenharFotos();
+        } catch (erro) {
+            avisar(erro.message || 'Não deu para abrir a foto.');
+        }
+    }
 
     escolher.addEventListener('change', () => {
         const novas = [...escolher.files].filter((a) => a.type.startsWith('image/'));
@@ -815,7 +839,7 @@ function folhaNovaPublicacao({ conta, membro, aoPublicar }) {
         const nomes = [];
         for (const [i, f] of fotos.entries()) {
             enviar.textContent = fotos.length > 1 ? `Enviando foto ${i + 1} de ${fotos.length}…` : 'Enviando…';
-            const [grande, mini] = await Promise.all([reduzirImagem(f.arquivo, lado), reduzirImagem(f.arquivo, 480)]);
+            const [grande, mini] = await Promise.all([reduzirImagem(f.arquivo, lado, f.recorte), reduzirImagem(f.arquivo, 480, f.recorte)]);
             const nome = `${pasta}${crypto.randomUUID()}.${grande.type === 'image/webp' ? 'webp' : 'jpg'}`;
             for (const [caminho, blob] of [[nome, grande], [miniatura(nome), mini]]) {
                 const { error } = await supabase.storage.from('mural').upload(caminho, blob, { contentType: blob.type, upsert: false });

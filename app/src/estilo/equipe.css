@@ -630,7 +630,7 @@ fieldset.campo { border: none; padding: 0; margin: 0; min-width: 0; }
 .recorte-janela {
     position: relative;
     width: var(--lado);
-    height: var(--lado);
+    height: var(--alto, var(--lado));
     overflow: hidden;
     border-radius: 28px;
     background: #1c1213;
@@ -659,6 +659,12 @@ fieldset.campo { border: none; padding: 0; margin: 0; min-width: 0; }
     box-shadow: 0 0 0 999px rgba(20, 8, 9, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.85);
     pointer-events: none;
 }
+/* Mural (D163): a janela inteira é a foto; sem círculo */
+.recorte-janela.retangulo { border-radius: 10px; transition: width 0.3s var(--ease-out, ease), height 0.3s var(--ease-out, ease); }
+.recorte-janela.retangulo .recorte-mascara { border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85); }
+.recorte-formatos { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.recorte-formato { min-height: 36px; padding: 6px 14px; border: 0; border-radius: 999px; background: var(--cor-superficie-rebaixada, #eee); color: inherit; font: 600 14px/1 var(--fonte-texto, inherit); cursor: pointer; }
+.recorte-formato[aria-checked="true"] { background: var(--cor-marca, var(--principal)); color: #fff; }
 .recorte-controle { display: flex; align-items: center; gap: 12px; width: min(100%, var(--lado, 320px)); }
 .recorte-zoom { flex: 1; accent-color: var(--principal); }
 .recorte-icone-menor { opacity: 0.6; }
