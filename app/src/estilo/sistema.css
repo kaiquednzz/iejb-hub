@@ -561,6 +561,39 @@ html[data-tema="escuro"] .aba-gota {
 .barra-abas .aba[aria-current="page"] .icone { color: var(--cor-marca); }
 ::view-transition-group(barra-fundo) { z-index: 1; }
 ::view-transition-group(aba-gota) { z-index: 2; animation-duration: 0.45s; animation-timing-function: var(--ease-ios); }
+/* --- Gota arrastável (util/gota-elastica.js) -----------------------------------
+   Camada SVG com o contorno deformado por física. --t (tensão) e --lift
+   (levantar) vêm do JS por quadro e movem aro, sombra e brilho junto com a
+   forma. Enquanto ela está na tela, a gota estática some e o ícone/nome da
+   aba SOB a gota é que ganha a cor da marca (prévia de onde vai parar). */
+.barra-abas { touch-action: none; }   /* só aqui: arrastar a barra não rola a página */
+.gota-arrasto {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    z-index: -1; overflow: visible; pointer-events: none;
+    --t: 0; --lift: 0;
+    filter: drop-shadow(0 calc(3px + var(--lift) * 3px) calc(8px + var(--lift) * 4px + var(--t) * 4px) rgb(var(--marca-rgb) / calc(0.16 + var(--t) * 0.1)));
+}
+.gota-corpo { fill: var(--cor-marca-sutil); }
+.gota-aro { fill: none; stroke-width: calc(1.1px + var(--t) * 0.9px); }
+.gota-dedo { opacity: calc(var(--lift) * 0.55); }
+.gota-luz-topo { stop-color: rgb(255 255 255 / 0.5); }
+.gota-luz-fim { stop-color: rgb(255 255 255 / 0); }
+.gota-aro-topo { stop-color: rgb(255 255 255 / calc(0.7 + var(--t) * 0.3)); }
+.gota-aro-base { stop-color: rgb(var(--marca-rgb) / 0.18); }
+.gota-dedo-centro { stop-color: rgb(255 255 255 / 0.65); }
+.gota-dedo-borda { stop-color: rgb(255 255 255 / 0); }
+html[data-tema="escuro"] .gota-luz-topo { stop-color: rgb(255 255 255 / 0.1); }
+html[data-tema="escuro"] .gota-aro-topo { stop-color: rgb(255 255 255 / calc(0.22 + var(--t) * 0.25)); }
+html[data-tema="escuro"] .gota-aro-base { stop-color: rgb(0 0 0 / 0.4); }
+html[data-tema="escuro"] .gota-dedo-centro { stop-color: rgb(255 255 255 / 0.22); }
+html[data-tema="escuro"] .gota-arrasto { filter: drop-shadow(0 calc(3px + var(--lift) * 3px) calc(9px + var(--lift) * 4px) rgb(0 0 0 / 0.5)); }
+.barra-abas.arrastando .aba-gota { opacity: 0; }
+/* !important: ganha das regras do :has(:nth-child(4)) acima, só enquanto arrasta */
+.barra-abas.arrastando .aba[aria-current="page"]:not(.na-gota) { color: var(--cor-texto-3) !important; }
+.barra-abas.arrastando .aba[aria-current="page"]:not(.na-gota) .icone { color: var(--cor-texto-3) !important; stroke-width: 1.75 !important; }
+.barra-abas.arrastando .aba.na-gota { color: var(--cor-marca) !important; }
+.barra-abas.arrastando .aba.na-gota .icone { color: var(--cor-marca) !important; stroke-width: 2.1 !important; }
+
 /* Em voo a gota se estica ao longo do caminho e assenta (squash & stretch):
    alonga no eixo do movimento, afina no perpendicular, e o aro de luz vai
    junto porque é parte da mesma imagem. A largura/posição continuam sendo

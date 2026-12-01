@@ -51,18 +51,32 @@ Só na **gota** da aba atual, o único elemento "líquido" da navegação:
   assenta com leve contra-pulso. O aro vai junto porque é parte da imagem.
 - Movimento reduzido: sem animação.
 
-### Limite conhecido
-O esticar é `scale` sobre o snapshot da view transition. **Não é deformação de
-contorno** (a skill pede path/malha para arrastar). Dentro de uma view
-transition não há geometria para deformar.
+### Gota arrastável (implementada: `src/util/gota-elastica.js`)
+Arrastar a barra leva a gota junto com o dedo; ao soltar ela assenta na aba
+mais próxima e abre a tela. Tocar numa aba continua sendo um link comum (só
+vira arrasto depois de 6 px).
+- **Geometria real:** contorno SVG gerado por quadro a partir de duas bordas.
+  Junções com tangente horizontal (sem quinas), cintura côncava no meio, ponta
+  de trás afinando e a da frente engordando com a tensão, altura quase
+  conservando o volume. Largura limitada a 1,85× a da aba; elástico além da
+  primeira/última aba.
+- **Física:** cada borda é uma mola. A que lidera segue firme (rigidez 520,
+  ζ 0,9); a de trás atrasa e estica o corpo (rigidez 190, ζ 0,55). Ao soltar,
+  as duas vão à aba destino com uma sobra pequena (ζ 0,62), e a velocidade do
+  dedo empurra a escolha (arremesso curto vale a aba vizinha). Subpassos de
+  1/120 s; quadro longo é cortado. Tudo em `CONFIG`, no topo do arquivo.
+- **Óptica acoplada à física:** `--t` (tensão) e `--lift` alimentam espessura e
+  luz do aro, sombra e brilho sob o dedo, que seguem o contorno deformado.
+- **Estados:** `idle → pressed → dragging → releasing → idle`. Pointer capture,
+  `pointercancel` devolve a gota à aba de origem sem navegar, clique pós-arrasto
+  descartado, `touch-action: none` só na barra.
+- **Sem loop ocioso:** o rAF descansa com o dedo parado e ao assentar.
+- **Movimento reduzido:** o arrasto fica desligado; os links seguem funcionando.
+- **Teclado/leitor de tela:** as abas são links; a camada é `aria-hidden`.
+- **Integração:** ao chegar, abre a tela sem view transition (`semTransicao`,
+  o mesmo mecanismo do gesto de voltar), senão a gota animaria duas vezes.
 
-### Próximo passo recomendado (não feito)
-Gota arrastável ("scrub" da barra, como no iOS 26): SVG path gerado por frame,
-spring-damper com parâmetros nomeados (rigidez, amortecimento, esticar máximo),
-estados `idle → pressed → dragging → releasing → settled`, pointer capture,
-`requestAnimationFrame` que para ao assentar, alternativa por teclado (as abas
-já são links). Não foi feito porque mexe na navegação principal e muda o modelo
-de camadas da barra; precisa de decisão de produto.
+Continua sendo vidro por camadas, não refração.
 
 ## 3. O que foi realmente verificado
 
@@ -72,9 +86,18 @@ de camadas da barra; precisa de decisão de produto.
 | Suíte de fumaça (Playwright, Chromium) | 56 passam, 3 falham; **as mesmas 3 falham sem as minhas mudanças** (época de Advento vs. teste "fora de época", zoom do texto, giro do caderno) |
 | Gota em Chromium real, tema claro e escuro | estilos computados conferem; capturas em repouso/assentada conferidas |
 | `gotaEsticar` ativa no pseudo-elemento certo (450 ms) | confirmado via `document.getAnimations()` |
-| Movimento reduzido | nenhuma animação de view transition roda |
+| Movimento reduzido | nenhuma animação de view transition roda; arrasto desligado |
+| Arrasto Início → Você (Chromium, mouse) | tensão chegou a 0,25–0,28, largura dentro do limite, abriu `#/voce`, aba sob a gota ganhou a cor da marca |
+| Loop após assentar | 0 quadros ociosos (contado por patch em `requestAnimationFrame`) |
+| Toque simples numa aba | continua navegando |
+| Soltar na própria aba / `pointercancel` | não navega; gota volta (o cancelamento navegava até eu corrigir) |
+| Arremesso curto | vale a aba vizinha |
+| Capturas: pressionada, arrasto rápido, escuro | contorno deformado com cintura visível; aro e sombra acompanham |
 
-**Não verificado:** o esticar em si quadro a quadro (a captura em 160 ms já
-mostra a gota no destino; ela é rápida demais para um quadro isolado), toque
-real em iOS/Safari (o teste usa o perfil iPhone 13 num Chromium) e desempenho
-em aparelho modesto.
+Os testes de arrasto foram feitos com uma spec descartável, não incluída na
+suíte (dependem da abertura de ~2,65 s e de medidas do layout).
+
+**Não verificado:** toque real em iOS/Safari (os eventos foram de mouse num
+Chromium com perfil iPhone 13, então `pointercancel` de gesto do sistema e
+`touch-action` em toque de verdade não foram exercitados), desempenho em
+aparelho modesto, e o esticar da view transition quadro a quadro.

@@ -1,5 +1,6 @@
 // Peças de layout repetidas entre as telas.
 import { acenderNoAvatar } from '../util/chama.js';
+import { ligarGotaElastica } from '../util/gota-elastica.js';
 import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, temCargo, ePastor, veEscalaDoLouvor } from '../sessao.js';
@@ -175,7 +176,7 @@ export function barraAbas(conta, rota) {
     };
     const ministerios = aba('#/ministerios', 'Ministérios', 'igreja');
     if (conta.e_administrador) contadorDePedidos(ministerios, 'aba-contador');
-    return h('nav', { class: 'barra-abas', 'aria-label': 'Menu principal' },
+    const nav = h('nav', { class: 'barra-abas', 'aria-label': 'Menu principal' },
         // Fundo separado dos ícones: na troca de tela a "gota" passa ENTRE os
         // dois (fundo embaixo, gota no meio, ícones por cima). Ver sistema.css.
         h('span', { class: 'barra-fundo', 'aria-hidden': 'true' }),
@@ -184,6 +185,9 @@ export function barraAbas(conta, rota) {
         ministerios,
         aba('#/voce', 'Você', 'pessoa'),
     );
+    // Arrastar a gota entre as abas (os links continuam sendo o caminho do teclado e do toque)
+    ligarGotaElastica(nav);
+    return nav;
 }
 
 // Navegação da casa do Louvor: Escala, Montar (só o líder, RN-02),
