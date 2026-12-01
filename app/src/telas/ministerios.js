@@ -47,6 +47,9 @@ export function telaMinisterios(conta) {
                     : veEscalaDoLouvor(conta) ? 'Escala, repertórios e equipe' : 'Repertórios e quem serve'),
                 h('span', { class: 'capa-acao' }, 'Entrar', icone('seta', 'icone icone-p'))),
             outros,
+            // Todo mundo, para abrir o perfil de qualquer um (D160)
+            h('h2', { class: 'rotulo-secao' }, 'Igreja'),
+            h('ul', { class: 'grupo-lista' }, linhaLista({ href: '#/igreja', nome: 'Pessoas da igreja', texto: 'Ver o perfil de cada um', nomeIcone: 'pessoas' })),
             linhas.length ? h('h2', { class: 'rotulo-secao' }, 'Administração') : null,
             linhas.length ? h('ul', { class: 'grupo-lista' }, linhas) : null,
         ),

@@ -443,28 +443,35 @@ test('Conquistas: nível, ranking do mês com a minha posição e extrato (D156)
     await expect(page.getByRole('link', { name: 'Voltar para Você' })).toBeVisible();
 });
 
-test('Conquistas: personalizar com o que já desbloqueou; o resto fica travado com o nível (D158)', async ({ page, simular }) => {
+test('Conquistas: a coleção mostra níveis, itens e quanto falta; usar o que já liberou (D158/D160)', async ({ page, simular }) => {
     await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING, escolher_visual: { cor: 'oliveira' } } });
-    await expect(page.locator('.item-visual')).toHaveCount(16); // 4 categorias × (padrão + 3)
-    // 310 pontos (Brasa): Oliveira (Faísca) e Céu (Brasa) livres; Ametista (Fogueira) travada
-    await expect(page.getByRole('button', { name: 'Oliveira' })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Céu' })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Ametista, libera no nível Fogueira' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Oliveira' }).click();
+    await expect(page.locator('.item-visual')).toHaveCount(28); // 4 categorias × (padrão + 6)
+    await expect(page.locator('.nivel-linha')).toHaveCount(6);
+    await expect(page.locator('.nivel-linha.atual')).toContainText('Brasa');
+    // 310 pontos (Brasa): Púrpura Real (Fogueira) travada; a folha diz quanto falta e não deixa usar
+    await page.getByRole('button', { name: 'Púrpura Real, nível Fogueira' }).click();
+    await expect(page.locator('dialog .item-previa-status').first()).toHaveText('Faltam 890 pontos para o nível Fogueira.');
+    await expect(page.locator('dialog .item-previa-passagem')).toContainText('At 16:14');
+    await expect(page.locator('dialog').getByRole('button', { name: 'Usar' })).toHaveCount(0);
+    await page.locator('dialog .folha-fechar').click();
+    await expect(page.locator('dialog')).toHaveCount(0);
+    // Oliveira (Faísca) liberada: abre e usa
+    await page.getByRole('button', { name: 'Oliveira', exact: true }).click();
+    await page.locator('dialog').getByRole('button', { name: 'Usar' }).click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'escolher_visual')?.args).toEqual({ p_categoria: 'cor', p_item: 'oliveira' });
     await expect(page.locator('html')).toHaveAttribute('data-cor', 'oliveira');
-    await expect(page.getByRole('button', { name: 'Oliveira' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Oliveira', exact: true })).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => localStorage.getItem('iejb-visual'))).toBe('{"cor":"oliveira"}');
 });
 
 test('Admin dá itens de presente no perfil: um a um e todos (D159)', async ({ page, simular }) => {
     await simular.abrir('#/pessoa/p-bia', umaConta({ admin: true }), { rpc: { perfil_da_pessoa: PERFIL_BIA }, item_presente: [] });
     await page.getByRole('button', { name: 'Dar itens' }).click();
-    await page.getByText('Ouro', { exact: true }).click();
+    await page.getByText('Nova Jerusalém', { exact: true }).click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'presentear_itens')?.args).toEqual({ p_pessoa: 'p-bia', p_itens: ['ouro'], p_dar: true });
     await page.getByRole('button', { name: 'Dar todos' }).click();
     await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'presentear_itens').at(-1)?.args).toEqual({ p_pessoa: 'p-bia', p_itens: null, p_dar: true });
-    await expect(page.locator('dialog .interruptor-entrada:checked')).toHaveCount(12);
+    await expect(page.locator('dialog .interruptor-entrada:checked')).toHaveCount(24);
 });
 
 test('Quem não é admin não vê "Dar itens" (D159)', async ({ page, simular }) => {
@@ -475,8 +482,22 @@ test('Quem não é admin não vê "Dar itens" (D159)', async ({ page, simular })
 
 test('Item de presente fica liberado nas Conquistas, mesmo sem o nível (D159)', async ({ page, simular }) => {
     await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING }, item_presente: [{ item_id: 'ouro' }] });
-    await expect(page.getByRole('button', { name: 'Ouro' })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Ouro' })).toContainText('Presente');
+    await expect(page.getByRole('button', { name: 'Nova Jerusalém', exact: true })).toContainText('Presente');
+    await page.getByRole('button', { name: 'Nova Jerusalém', exact: true }).click();
+    await expect(page.locator('dialog .item-previa-status').first()).toHaveText('Você ganhou de presente.');
+    await expect(page.locator('dialog').getByRole('button', { name: 'Usar' })).toBeVisible();
+});
+
+test('Pessoas da igreja: buscar e abrir o perfil de quem nunca postou (D160)', async ({ page, simular }) => {
+    await simular.abrir('#/ministerios', umaConta(), { pessoa: [{ id: 'p-bia', nome: 'Bia Lima', apelido: 'Bia', foto: null, ativa: true }, { id: 'p-joao', nome: 'João Pereira', apelido: null, foto: null, ativa: true }],
+        rpc: { perfil_da_pessoa: PERFIL_BIA } });
+    await page.getByRole('link', { name: /Pessoas da igreja/ }).click();
+    await expect(page.locator('.igreja-lista a')).toHaveCount(2);
+    await page.getByRole('searchbox', { name: 'Buscar pelo nome' }).fill('joao');
+    await expect(page.locator('.igreja-lista a')).toHaveCount(1);
+    await page.getByRole('searchbox', { name: 'Buscar pelo nome' }).fill('bia');
+    await page.locator('.igreja-lista a').first().click();
+    await expect(page).toHaveURL(/#\/pessoa\/p-bia$/);
 });
 
 test('Perfil mostra a carteirinha que a pessoa escolheu (D158)', async ({ page, simular }) => {

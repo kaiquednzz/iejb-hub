@@ -445,10 +445,12 @@ export function blocoMural(conta, { aoCarregar } = {}) {
                 h('h3', { class: 'reagiram-titulo' },
                     tipo === 'amem' ? h('span', { class: 'reagiram-amem' }, 'Amém') : icone('coracao', 'icone reagiram-coracao'),
                     h('span', { class: 'reagiram-n' }, String(pessoas.length)), h('span', { class: 'sr-only' }, titulo)),
+                // Cada pessoa abre o perfil dela (D157); a folha fecha antes
                 h('ul', { class: 'reagiram-lista' }, pessoas.map((x) => h('li', null,
-                    avatar(x, 'pessoa-avatar'), h('span', null, x.id === meuId ? 'Você' : nomeCurto(x))))));
+                    h('a', { class: 'reagiram-pessoa', href: `#/pessoa/${x.id}`, onclick: () => folha.fechar() },
+                        avatar(x, 'pessoa-avatar'), h('span', null, x.id === meuId ? 'Você' : nomeCurto(x)))))));
         };
-        abrirFolha({
+        const folha = abrirFolha({
             titulo: 'Quem reagiu',
             conteudo: h('div', { class: 'reagiram' }, [grupo('amem', 'deram Amém'), grupo('coracao', 'deram coração')].filter(Boolean)),
         });

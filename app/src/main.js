@@ -50,7 +50,7 @@ import { barraLateral, barraAbas } from './telas/moldura.js';
 import { telaVoce } from './telas/voce.js';
 import { telaOracao } from './telas/oracao.js';
 import { telaConquistas, registrarAcesso } from './telas/conquistas.js';
-import { telaPessoa } from './telas/pessoa.js';
+import { telaPessoa, telaIgreja } from './telas/pessoa.js';
 import { telaAgenda } from './telas/agenda.js';
 import { corDoTopo } from './util/tema.js';
 import { aplicarVisual } from './util/visual.js';
@@ -89,6 +89,7 @@ const ROTAS_DA_CONTA = {
     '#/voce': telaVoce,
     '#/oracao': telaOracao,
     '#/conquistas': telaConquistas,
+    '#/igreja': telaIgreja,
     '#/agenda': telaAgenda,
     '#/ministerios': telaMinisterios,
     '#/privacidade': (conta) => telaDocumento('privacidade', conta),

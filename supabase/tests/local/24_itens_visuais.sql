@@ -8,9 +8,9 @@ select pessoa_id as p_g2 from public.conta where login = 'g2@teste' \gset
 delete from public.ponto where pessoa_id = :'p_g3';
 update public.pessoa set visual = '{}'::jsonb, perfil_oculto = false where id = :'p_g3';
 
-select teste.ok((select count(*) from privado.item_visual) = 12
-  and (select bool_and(n = 3) from (select count(*) n from privado.item_visual group by categoria) x),
-  'D158: 12 itens, 3 por categoria');
+select teste.ok((select count(*) from privado.item_visual) = 24
+  and (select bool_and(n = 6) from (select count(*) n from privado.item_visual group by categoria) x),
+  'D160: 24 itens, 6 por categoria');
 
 -- Sem pontos: nada desbloqueado
 set role authenticated;

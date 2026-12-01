@@ -56,6 +56,38 @@ export function telaPessoa(conta, id) {
     }
 }
 
+// Pessoas da igreja: todo mundo, com busca, e cada um abre o perfil (D160).
+// Assim dá para ver o perfil de quem nunca postou nem reagiu.
+export function telaIgreja(conta) {
+    const busca = h('input', { type: 'search', class: 'busca-musica igreja-busca', placeholder: 'Buscar pelo nome', 'aria-label': 'Buscar pelo nome', autocomplete: 'off', enterkeyhint: 'search' });
+    const lista = h('ul', { class: 'igreja-lista', 'aria-busy': 'true' });
+    let pessoas = [];
+    const sem = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const desenhar = () => {
+        const t = sem(busca.value.trim());
+        const achadas = pessoas.filter((x) => !t || sem(`${x.nome} ${x.apelido ?? ''}`).includes(t));
+        lista.replaceChildren(...(achadas.length ? achadas.map((x) => h('li', null,
+            h('a', { class: 'reagiram-pessoa', href: `#/pessoa/${x.id}` },
+                avatar(x, 'pessoa-avatar'),
+                h('span', { class: 'igreja-nomes' }, h('span', null, x.id === conta.pessoa?.id ? `${nomeCurto(x)} (você)` : nomeCurto(x)),
+                    x.apelido && x.apelido !== x.nome && h('span', { class: 'igreja-nome-todo' }, x.nome)),
+                icone('seta', 'icone icone-p igreja-seta'))))
+            : [h('li', { class: 'conquistas-vazio' }, t ? 'Ninguém com esse nome.' : 'Ninguém por aqui ainda.')]));
+    };
+    busca.addEventListener('input', desenhar);
+    supabase.from('pessoa').select('id, nome, apelido, foto').eq('ativa', true).order('nome').then(({ data, error }) => {
+        lista.removeAttribute('aria-busy');
+        if (error) { lista.replaceChildren(h('li', { class: 'conquistas-vazio' }, 'Não deu para carregar agora.')); return; }
+        pessoas = data;
+        desenhar();
+    });
+    return h('div', { class: 'tela tela-app tela-igreja' },
+        cabecalhoApp(conta, { modulo: 'Pessoas da igreja' }),
+        h('main', { id: 'conteudo', class: 'app-conteudo' },
+            h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Pessoas da igreja'),
+            busca, lista));
+}
+
 function botaoPresentear(p) {
     const botao = h('button', { type: 'button', class: 'botao-secundario botao-largo perfil-presentear' },
         icone('estrela', 'icone icone-p'), 'Dar itens');
@@ -142,7 +174,8 @@ async function gradeDePosts(p) {
             const foto = x.fotos?.length ? links.get(miniatura(x.fotos[0])) : null;
             const resumo = x.titulo || x.texto || '';
             return h('li', null, h('a', { class: `perfil-post${foto ? ' com-foto' : ''}`, href: `#/mural/${x.id}`, 'aria-label': resumo || 'Foto no mural' },
-                foto ? h('img', { src: foto, alt: '', loading: 'lazy', decoding: 'async' }) : h('span', { class: 'perfil-post-texto' }, resumo),
+                foto ? h('img', { src: foto, alt: '', loading: 'lazy', decoding: 'async' })
+                    : [icone(x.tipo === 'aviso' ? 'megafone' : 'livro', 'icone icone-p perfil-post-icone'), h('span', { class: 'perfil-post-texto' }, resumo)],
                 x.fotos?.length > 1 && h('span', { class: 'perfil-post-mais', 'aria-hidden': 'true' }, icone('imagem', 'icone icone-p'))));
         })));
 }
