@@ -383,6 +383,29 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
 .compacto .compromisso-seta { width: 18px; height: 18px; opacity: 0.85; }
 .inicio-destaque:has(> .compacto) { margin-top: var(--esp-4); }
 
+/* Semana normal, quem toca (D153): "Próximo culto" (claro) e "Seu compromisso"
+   (vermelho, o destaque) lado a lado. O seu é o que leva ao culto. */
+.inicio-destaque:has(> .meia) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-3); margin-top: var(--esp-4); }
+.inicio-compromisso.meia { position: relative; align-content: start; gap: 2px; min-width: 0; padding: var(--esp-3) var(--esp-4) var(--esp-4); transition: transform 0.35s var(--mola); }
+.inicio-compromisso.meia:active { transform: scale(0.97); transition-duration: 0.1s; }
+.meia .compromisso-rotulo { justify-content: flex-start; padding-right: 22px; font-size: 11px; }
+.meia .compromisso-titulo {
+    margin-top: 4px; font: 600 16px/1.25 var(--fonte-texto);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.meia .compromisso-quando { display: grid; margin-top: 2px; font-size: 14px; }
+.meia .compromisso-hora { font-weight: 600; }
+.meia .compromisso-falta { margin-top: 2px; font: 600 13px/1.3 var(--fonte-texto); color: #fff; }
+.meia .compromisso-chips { gap: 6px; margin-top: var(--esp-2); }
+.meia .compromisso-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; font-size: 12px; }
+.meia .compromisso-chip .icone-instrumento { width: 14px; height: 14px; }
+.meia .compromisso-seta { position: absolute; top: var(--esp-3); right: var(--esp-3); width: 16px; height: 16px; opacity: 0.85; }
+/* O do culto da igreja é claro: o vermelho fica para o que é seu */
+.meia:not(.meu) { background: var(--cor-superficie); color: var(--cor-texto); border: 1px solid var(--cor-borda); box-shadow: none; }
+.meia:not(.meu) .compromisso-rotulo, .meia:not(.meu) .compromisso-quando { color: var(--cor-texto-2); }
+.meia:not(.meu) .compromisso-falta { color: var(--cor-marca); }
+.meia:not(.meu) .compromisso-seta { color: var(--cor-texto-3); }
+
 /* Sem escala: cartão claro tracejado (estado vazio), não vermelho */
 .inicio-compromisso.vazio {
     background: var(--cor-superficie);
@@ -618,7 +641,8 @@ html[data-tema="escuro"] .gota-arrasto { filter: drop-shadow(0 calc(3px + var(--
    elemento nomeado no meio da transição faz o Chrome encerrá-la na hora. Com
    dado em cache isso acontecia ~10 ms depois de começar: a troca para o
    Início durava ~30 ms em vez de ~480 ms, a mais seca de todas as abas. */
-.inicio-destaque > .inicio-compromisso:first-child:not(.esqueleto),
+.inicio-destaque > .inicio-compromisso:first-child:not(.esqueleto):not(.meia),
+.inicio-destaque > .inicio-compromisso.meu,
 .destaque.inicio-compromisso { view-transition-name: compromisso; }
 ::view-transition-group(compromisso) { animation-duration: 0.5s; animation-timing-function: var(--ease-ios); }
 

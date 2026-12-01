@@ -368,6 +368,35 @@ test('Início: quem toca amanhã vê a capa mesmo com outro culto antes', async 
     await expect(page.locator('.dia-titulo')).toHaveText('Culto de Oração');
 });
 
+test('Início: quem está escalado vê "Seu compromisso" ao lado do próximo culto', async ({ page, simular }) => {
+    // Hoje é segunda 23/11 às 15h. A EBD (domingo 9h) é o próximo culto da igreja;
+    // a pessoa toca no culto das 18h, que vem depois
+    await simular.abrir('#/inicio', umaConta({ louvor: true }), {
+        culto: [culto('c0', 'EBD', '2026-11-29', '09:00:00'), culto('c1', 'Culto da Família', '2026-11-29', '18:00:00', true)],
+    });
+    const cartoes = page.locator('.inicio-destaque .inicio-compromisso');
+    await expect(cartoes).toHaveCount(2);
+    const proximo = cartoes.nth(0);
+    await expect(proximo).toContainText('Próximo culto');
+    await expect(proximo.locator('.compromisso-titulo')).toHaveText('EBD');
+    await expect(proximo).toHaveAttribute('href', '#/agenda');
+    const meu = page.getByRole('link', { name: /Seu compromisso/ });
+    await expect(meu.locator('.compromisso-titulo')).toHaveText('Culto da Família');
+    await expect(meu.locator('.compromisso-chip')).toContainText('Violão');   // o que ela toca
+    await expect(meu).toHaveAttribute('href', '#/culto/c1');                  // leva direto ao culto
+    // O seu é o vermelho; o do culto é claro
+    await expect(proximo).not.toHaveCSS('background-color', await meu.evaluate((el) => getComputedStyle(el).backgroundColor));
+});
+
+test('Início: quem não está escalado vê só o cartão do culto', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta(), {
+        culto: [culto('c0', 'EBD', '2026-11-29', '09:00:00'), culto('c1', 'Culto da Família', '2026-11-29', '18:00:00')],
+    });
+    await expect(page.locator('.inicio-destaque .inicio-compromisso')).toHaveCount(1);
+    await expect(page.locator('.compromisso-titulo')).toHaveText('EBD');
+    await expect(page.getByText('Seu compromisso')).toHaveCount(0);
+});
+
 test('Aparência: escolher Escuro vale na hora e fica salvo', async ({ page, simular }) => {
     await simular.abrir('#/voce', umaConta());
     await page.getByRole('button', { name: 'Escuro' }).click();

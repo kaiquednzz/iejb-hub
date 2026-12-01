@@ -1,6 +1,7 @@
 // Início (D40, redesign v2): a porta de entrada do Hub. Mostra o que importa
 // para a pessoa HOJE, e muda com o ritmo da semana da igreja:
-//   * semana normal: o próximo compromisso, num cartão vermelho;
+//   * semana normal: o próximo culto num cartão vermelho; quem está escalado
+//     vê também "Seu compromisso" ao lado (o do culto fica claro, D153);
 //   * véspera ("Amanhã você toca") e dia de culto ("Hoje você toca"): o
 //     cartão vira uma capa com a contagem, a ordem do louvor com os tons e
 //     os rostos de quem toca junto (a cor do topo do celular fica vermelha);
@@ -160,7 +161,7 @@ async function carregarCompromisso(conta, destaque) {
         destaque.remove();
         return null;
     }
-    destaque.replaceChildren(cartaoNormal(comEvento(proximo), meuId, escalado(proximo)));
+    destaque.replaceChildren(...cartoesDoProximo(comEvento(proximo), meu ? comEvento(meu) : null, meuId));
     return eventoDoCulto(proximo, eventos);
 }
 
@@ -199,6 +200,43 @@ function cartaoNormal(proximo, meuId, participa) {
             h('span', { class: 'compromisso-titulo' }, nomeDoCulto(proximo)),
             h('span', { class: 'compromisso-quando' }, `${rotuloDoDia(proximo.data)} · ${formatarHorario(proximo.horario)}`)),
         instrumentos.length > 0 && h('span', { class: 'compromisso-chips' }, instrumentos.map((x) => h('span', { class: 'compromisso-chip', title: x }, iconeInstrumento(x), h('span', { class: 'compromisso-chip-nome' }, x)))),
+        icone('seta', 'icone icone-p compromisso-seta'));
+}
+
+// Semana normal (D153): o próximo culto da igreja e, ao lado, quem está
+// escalado ganha o "Seu compromisso": o próximo culto em que toca (pode ser
+// outro, como a EBD das 9h antes do culto das 18h), com o que toca, que leva
+// direto a esse culto. A pessoa pode não lembrar; o cartão lembra por ela.
+// Quem não está escalado vê só o cartão do culto, como sempre.
+function cartoesDoProximo(proximo, meu, meuId) {
+    if (!meu) return [cartaoNormal(proximo, meuId, false)];
+    const falta = quantoFalta(proximo.data);
+    const faltaMeu = quantoFalta(meu.data);
+    const funcoes = meusInstrumentos(meu, meuId);
+    // O culto fica a até 6 semanas na Escala; mais longe, abre a Escala no topo (como a Agenda)
+    const destino = diasEntre(hojeEmBrasilia(), meu.data) < 42 ? `#/culto/${meu.id}` : '#/escala';
+    return [
+        cartaoMeia({
+            rotulo: 'Próximo culto', culto: proximo, falta, href: '#/agenda',
+            aria: `Próximo culto: ${nomeDoCulto(proximo)}, ${rotuloDoDia(proximo.data)} às ${formatarHorario(proximo.horario)}${falta ? `, ${falta}` : ''}. Ver agenda`,
+        }),
+        cartaoMeia({
+            rotulo: 'Seu compromisso', culto: meu, falta: faltaMeu, href: destino, funcoes, meu: true,
+            aria: `Seu compromisso: ${nomeDoCulto(meu)}, ${rotuloDoDia(meu.data)} às ${formatarHorario(meu.horario)}${faltaMeu ? `, ${faltaMeu}` : ''}${funcoes.length ? `. Você: ${funcoes.join(', ')}` : ''}. Ver o culto na escala`,
+        }),
+    ];
+}
+
+function cartaoMeia({ rotulo, culto, falta, href, aria, funcoes = [], meu = false }) {
+    return h('a', { class: `inicio-compromisso meia${meu ? ' meu' : ''}`, href, 'aria-label': aria },
+        h('span', { class: 'compromisso-rotulo' }, rotulo),
+        h('span', { class: 'compromisso-titulo' }, nomeDoCulto(culto)),
+        // Dia e hora em linhas separadas: em meia tela "Domingo, 29 de nov. · 9h" quebrava no meio
+        h('span', { class: 'compromisso-quando' },
+            h('span', null, rotuloDoDia(culto.data)),
+            h('span', { class: 'compromisso-hora' }, formatarHorario(culto.horario))),
+        falta ? h('span', { class: 'compromisso-falta' }, falta) : null,
+        funcoes.length ? h('span', { class: 'compromisso-chips' }, funcoes.map((x) => h('span', { class: 'compromisso-chip', title: x }, iconeInstrumento(x), h('span', { class: 'compromisso-chip-nome' }, x)))) : null,
         icone('seta', 'icone icone-p compromisso-seta'));
 }
 
