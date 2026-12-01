@@ -1,0 +1,63 @@
+// A pergunta do dia (D161): uma pergunta bíblica por dia, no Início. Acertou,
+// 1 ponto e festa; errou, mostra a certa e a passagem, e só amanhã de novo.
+// Quem escolhe a pergunta, embaralha e confere é o banco (quiz_do_dia,
+// responder_quiz): a certa nunca chega ao celular antes da resposta.
+import { h, icone } from '../util/dom.js';
+import { supabase } from '../supabase.js';
+import { avisar } from '../util/folha.js';
+import { mensagemDoBanco } from '../util/erros.js';
+import { comemorar } from '../util/comemorar.js';
+
+const LETRAS = ['A', 'B', 'C', 'D'];
+
+export function blocoQuiz(conta) {
+    const caixa = h('section', { class: 'quiz', 'aria-label': 'Pergunta do dia', hidden: true });
+    if (!conta.pessoa) return caixa;
+    supabase.rpc('quiz_do_dia').then(({ data, error }) => {
+        if (error || !data?.pergunta) return; // sem pergunta, o bloco não aparece
+        caixa.hidden = false;
+        desenhar(data, false);
+    });
+
+    function desenhar(q, agora) {
+        const botoes = q.opcoes.map((opcao, i) => {
+            const certa = q.respondida && opcao === q.correta;
+            const errada = q.respondida && !q.acertou && opcao === q.resposta;
+            const b = h('button', {
+                type: 'button', class: `quiz-opcao${certa ? ' certa' : ''}${errada ? ' errada' : ''}${agora && (certa || errada) ? ' agora' : ''}`,
+                disabled: q.respondida, 'aria-label': `${LETRAS[i]}: ${opcao}${certa ? ', resposta certa' : ''}${errada ? ', sua resposta' : ''}`,
+            },
+                h('span', { class: 'quiz-letra', 'aria-hidden': 'true' }, certa ? icone('certo', 'icone icone-p') : errada ? icone('fechar', 'icone icone-p') : LETRAS[i]),
+                h('span', null, opcao),
+                agora && certa && q.acertou ? h('span', { class: 'quiz-mais', 'aria-hidden': 'true' }, '+1') : null);
+            b.addEventListener('click', () => responder(opcao, b));
+            return b;
+        });
+        caixa.classList.toggle('respondida', q.respondida);
+        caixa.replaceChildren(...[
+            h('div', { class: 'quiz-topo' },
+                h('span', { class: 'quiz-selo' }, icone('livro', 'icone icone-p'), 'Pergunta do dia'),
+                h('span', { class: 'quiz-premio' }, q.respondida ? `${q.acertos} ${q.acertos === 1 ? 'acerto' : 'acertos'}` : 'vale 1 ponto')),
+            h('p', { class: 'quiz-pergunta' }, q.pergunta),
+            h('div', { class: 'quiz-opcoes' }, botoes),
+            q.respondida ? h('p', { class: `quiz-resultado${q.acertou ? ' acertou' : ''}` },
+                h('strong', null, q.acertou ? 'Acertou! +1 ponto.' : 'Não foi dessa vez.'),
+                ` ${q.referencia} · Amanhã tem outra.`) : null,
+        ].filter(Boolean));
+
+        async function responder(opcao, b) {
+            botoes.forEach((x) => { x.disabled = true; });
+            b.classList.add('escolhendo');
+            const { data, error } = await supabase.rpc('responder_quiz', { p_resposta: opcao });
+            if (error || !data) {
+                avisar(mensagemDoBanco(error));
+                botoes.forEach((x) => { x.disabled = false; });
+                b.classList.remove('escolhendo');
+                return;
+            }
+            desenhar(data, true);
+            if (data.acertou) comemorar('Acertou!', `+1 ponto. ${data.referencia}`);
+        }
+    }
+    return caixa;
+}

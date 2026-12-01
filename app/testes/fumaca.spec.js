@@ -445,8 +445,8 @@ test('Conquistas: nível, ranking do mês com a minha posição e extrato (D156)
 
 test('Conquistas: a coleção mostra níveis, itens e quanto falta; usar o que já liberou (D158/D160)', async ({ page, simular }) => {
     await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING, escolher_visual: { cor: 'oliveira' } } });
-    await expect(page.locator('.item-visual')).toHaveCount(28); // 4 categorias × (padrão + 6)
-    await expect(page.locator('.nivel-linha')).toHaveCount(6);
+    await expect(page.locator('.item-visual')).toHaveCount(41); // 37 itens + o padrão de cada categoria
+    await expect(page.locator('.nivel-linha')).toHaveCount(8);
     await expect(page.locator('.nivel-linha.atual')).toContainText('Brasa');
     // 310 pontos (Brasa): Púrpura Real (Fogueira) travada; a folha diz quanto falta e não deixa usar
     await page.getByRole('button', { name: 'Púrpura Real, nível Fogueira' }).click();
@@ -471,7 +471,7 @@ test('Admin dá itens de presente no perfil: um a um e todos (D159)', async ({ p
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'presentear_itens')?.args).toEqual({ p_pessoa: 'p-bia', p_itens: ['ouro'], p_dar: true });
     await page.getByRole('button', { name: 'Dar todos' }).click();
     await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'presentear_itens').at(-1)?.args).toEqual({ p_pessoa: 'p-bia', p_itens: null, p_dar: true });
-    await expect(page.locator('dialog .interruptor-entrada:checked')).toHaveCount(24);
+    await expect(page.locator('dialog .interruptor-entrada:checked')).toHaveCount(37);
 });
 
 test('Quem não é admin não vê "Dar itens" (D159)', async ({ page, simular }) => {
@@ -486,6 +486,46 @@ test('Item de presente fica liberado nas Conquistas, mesmo sem o nível (D159)',
     await page.getByRole('button', { name: 'Nova Jerusalém', exact: true }).click();
     await expect(page.locator('dialog .item-previa-status').first()).toHaveText('Você ganhou de presente.');
     await expect(page.locator('dialog').getByRole('button', { name: 'Usar' })).toBeVisible();
+});
+
+const QUIZ = { pergunta: 'Quem construiu a arca antes do dilúvio?', opcoes: ['Moisés', 'Noé', 'Davi', 'Abraão'], respondida: false, acertos: 0 };
+const respondido = (resposta, acertou) => ({ ...QUIZ, respondida: true, resposta, acertou, correta: 'Noé', referencia: 'Gn 6:14', acertos: acertou ? 1 : 0 });
+
+test('Pergunta do dia: acertar dá +1 e mostra a passagem (D161)', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta(), { rpc: { quiz_do_dia: QUIZ, responder_quiz: respondido('Noé', true) } });
+    const quiz = page.locator('.quiz');
+    await expect(quiz.locator('.quiz-pergunta')).toHaveText(QUIZ.pergunta);
+    await expect(quiz.locator('.quiz-opcao')).toHaveCount(4);
+    await quiz.getByRole('button', { name: 'B: Noé' }).click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'responder_quiz')?.args).toEqual({ p_resposta: 'Noé' });
+    await expect(quiz.locator('.quiz-opcao.certa')).toContainText('Noé');
+    await expect(quiz.locator('.quiz-resultado')).toContainText('Acertou! +1 ponto.');
+    await expect(quiz.locator('.quiz-resultado')).toContainText('Gn 6:14');
+    await expect(quiz.locator('.quiz-opcao:disabled')).toHaveCount(4);
+});
+
+test('Pergunta do dia: errou, mostra a certa e só amanhã (D161)', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta(), { rpc: { quiz_do_dia: respondido('Davi', false) } });
+    const quiz = page.locator('.quiz');
+    await expect(quiz.locator('.quiz-opcao.errada')).toContainText('Davi');
+    await expect(quiz.locator('.quiz-opcao.certa')).toContainText('Noé');
+    await expect(quiz.locator('.quiz-resultado')).toContainText('Não foi dessa vez.');
+    await expect(quiz.locator('.quiz-resultado')).toContainText('Amanhã tem outra.');
+});
+
+test('Pergunta do dia: sem pergunta, o bloco não aparece (D161)', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta());
+    await expect(page.locator('.inicio-ola')).toBeVisible();
+    await expect(page.locator('.quiz')).toBeHidden();
+});
+
+test('Conquistas: mostra o que o próximo nível libera e festeja quando sobe (D161)', async ({ page, simular }) => {
+    await page.addInitScript(() => localStorage.setItem('iejb-nivel-visto', '1'));
+    await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING } });
+    await expect(page.locator('.conquistas-proxima')).toContainText('No nível Chama:');
+    await expect(page.locator('.conquistas-proxima .conquistas-mini')).toHaveCount(5); // 2 carteirinhas, cor, gota, enfeite
+    await expect(page.locator('.festa-titulo')).toHaveText('Você chegou em Brasa!');
+    expect(await page.evaluate(() => localStorage.getItem('iejb-nivel-visto'))).toBe('2');
 });
 
 test('Pessoas da igreja: buscar e abrir o perfil de quem nunca postou (D160)', async ({ page, simular }) => {

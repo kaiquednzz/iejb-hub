@@ -24,6 +24,7 @@ import { nomeCurto } from '../sessao.js';
 import { blocoConferir } from './financeiro/conferir.js';
 import { faixaDeDestaques } from './destaques.js';
 import { blocoMural } from './mural.js';
+import { blocoQuiz } from './quiz.js';
 import { pedidosSemResposta } from './oracao.js';
 import { mostrarBoasVindasSePrimeiraVez } from './tour.js';
 import { blocoPrimeirosPassos } from './primeiros-passos.js';
@@ -68,6 +69,7 @@ export function telaInicio(conta) {
             conferir,
             avisosAdmin,
             destaque,
+            blocoQuiz(conta), // a pergunta do dia (D161)
             blocoMural(conta),
         ),
     );

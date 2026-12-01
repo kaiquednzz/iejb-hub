@@ -8,10 +8,12 @@ import { nomeCurto } from '../sessao.js';
 import { ITENS, CATEGORIAS, aplicarVisual } from '../util/visual.js';
 import { avisar, abrirFolha } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
+import { comemorar } from '../util/comemorar.js';
 
 // Os estágios do fogo do logo (Q29). O total nunca cai.
 export const NIVEIS = [
-    ['Centelha', 0], ['Faísca', 80], ['Brasa', 250], ['Chama', 600], ['Fogueira', 1200], ['Labareda', 2400],
+    ['Centelha', 0], ['Faísca', 80], ['Brasa', 250], ['Chama', 600], ['Fogueira', 1200], ['Labareda', 2000],
+    ['Fornalha', 3200], ['Fogo Consumidor', 4800], // D161: o topo leva anos
 ];
 
 export function nivelDe(total) {
@@ -58,17 +60,39 @@ export function telaConquistas(conta) {
             return;
         }
         const c = conq.data;
+        festejarNivel(c.total);
         // replaceChildren escreve "false" na tela: só entra o que existe
         corpo.replaceChildren(...[
             cartaoNivel(c.total, c.mes),
             c.em_ministerio ? null : h('p', { class: 'conquistas-aviso' }, icone('info', 'icone icone-p'),
-                'Você ainda não está em nenhum ministério. Fale com o líder para entrar e ganhar 40 pontos por mês.'),
+                'Você ainda não está em nenhum ministério. Fale com o líder para entrar e ganhar 10 pontos por mês, além dos cultos em que servir.'),
             h('p', { class: 'conquistas-como' },
-                'Servir num culto 10 · Estar num ministério 40 por mês · Postar 5 por semana · Entrar no app 1 por dia · Semana seguida +5'),
+                'Servir num culto 10 · Estar num ministério 10 por mês · Postar 5 por semana · Semana seguida +5 · Entrar no app 1 por dia · Acertar a pergunta do dia 1'),
             conta.pessoa ? secaoColecao(c.total) : null,
             secaoRanking(ranking.error ? null : ranking.data),
             secaoExtrato(c.extrato),
         ].filter(Boolean));
+    }
+
+    // O que o próximo nível libera, em miniatura: para dar vontade (D161)
+    function proximaRecompensa(n) {
+        if (!n.proximo) return null;
+        const itens = ITENS.filter((x) => x.pontos === NIVEIS[n.indice + 1][1]);
+        return h('span', { class: 'conquistas-proxima' },
+            h('span', null, `No nível ${n.proximo.nome}:`),
+            itens.map((x) => h('span', { class: 'conquistas-mini', title: x.nome, style: { background: x.amostra } })),
+            h('span', { class: 'conquistas-proxima-nomes' }, itens.map((x) => x.nome).join(', ')));
+    }
+
+    // Subiu de nível desde a última vez que abriu: festa (o aparelho lembra o último visto)
+    function festejarNivel(total) {
+        const n = nivelDe(total);
+        let visto = null;
+        try { visto = localStorage.getItem('iejb-nivel-visto'); localStorage.setItem('iejb-nivel-visto', String(n.indice)); } catch { /* sem armazenamento */ }
+        if (visto !== null && n.indice > Number(visto)) {
+            const novos = ITENS.filter((x) => x.pontos > NIVEIS[Number(visto)][1] && x.pontos <= NIVEIS[n.indice][1]).length;
+            comemorar(`Você chegou em ${n.nome}!`, `${novos} ${novos === 1 ? 'item novo liberado' : 'itens novos liberados'} na Coleção.`);
+        }
     }
 
     function cartaoNivel(total, mes) {
@@ -83,7 +107,8 @@ export function telaConquistas(conta) {
                 'aria-valuenow': Math.round(n.progresso * 100), 'aria-label': n.proximo ? `Caminho até ${n.proximo.nome}` : 'Nível máximo' }, barra),
             h('span', { class: 'conquistas-falta' },
                 n.proximo ? `Faltam ${pts(n.proximo.faltam)} para ${n.proximo.nome}` : 'Você chegou no nível mais alto'),
-            h('span', { class: 'conquistas-mes' }, `Este mês: ${pts(mes)}`));
+            h('span', { class: 'conquistas-mes' }, `Este mês: ${pts(mes)}`),
+            proximaRecompensa(n));
     }
 
     // A coleção (D158, ampliada na D160): os 6 níveis com o que cada um libera,
@@ -118,7 +143,7 @@ export function telaConquistas(conta) {
                 const presente = Boolean(item && total < item.pontos && presentes.has(item.id));
                 const livre = !item || total >= item.pontos || presente;
                 const b = h('button', {
-                    type: 'button', class: `item-visual${livre ? '' : ' travado'}`,
+                    type: 'button', class: `item-visual${livre ? '' : ' travado'}${item?.pontos >= 3200 ? ' lendario' : ''}`,
                     'aria-label': item ? `${item.nome}${livre ? '' : `, nível ${nomeDoNivel(item.pontos)}`}` : `${nomeGrupo}: padrão`,
                 },
                     h('span', { class: 'item-amostra', style: item ? { background: item.amostra } : null },
@@ -135,7 +160,7 @@ export function telaConquistas(conta) {
         };
         return h('section', null,
             h('h2', { class: 'rotulo-secao' }, 'Coleção'),
-            h('p', { class: 'conquistas-como' }, 'Cada nível libera um item de cada tipo. Toque num item para ver como fica e quanto falta.'),
+            h('p', { class: 'conquistas-como' }, 'Cada nível libera itens novos. Toque num item para ver como fica e quanto falta.'),
             niveis,
             CATEGORIAS.map(grupo));
     }
@@ -153,7 +178,7 @@ export function telaConquistas(conta) {
             : livre ? 'Liberado para você.'
             : `Faltam ${pts(item.pontos - total)} para o nível ${nivel}.`;
         const acao = !livre
-            ? h('p', { class: 'item-previa-status' }, 'Ganhe pontos servindo nos cultos (10), estando num ministério (40 por mês), postando (5 por semana) e entrando no app (1 por dia).')
+            ? h('p', { class: 'item-previa-status' }, 'Ganhe pontos servindo nos cultos (10), estando num ministério (10 por mês), postando (5 por semana), entrando no app e acertando a pergunta do dia (1 cada).')
             : emUso ? h('button', { type: 'button', class: 'botao-secundario', disabled: true }, 'Em uso')
             : h('button', { type: 'button', class: 'botao-principal', onclick: async () => { if (await usar(item)) folha.fechar(); } }, 'Usar');
         const folha = abrirFolha({

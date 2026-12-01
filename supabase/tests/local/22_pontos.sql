@@ -32,9 +32,9 @@ insert into public.escala_item (escala_id, pessoa_id)
 select e.id, :'p_g3' from public.escala e
 where e.culto_id in ('c0000000-0000-0000-0000-00000000000c', 'c0000000-0000-0000-0000-00000000000f');
 
--- O G3 recebeu os 40 do ministério no mês passado; o G2, não
+-- O G3 recebeu os 10 do ministério no mês passado; o G2, não (D161: soma com os cultos)
 insert into public.ponto (pessoa_id, motivo, chave, dia, pontos, descricao)
-values (:'p_g3', 'ministerio', to_char(:'mes_passado'::date, 'YYYY-MM'), :'mes_passado', 40, 'Ativo em ministério neste mês');
+values (:'p_g3', 'ministerio', to_char(:'mes_passado'::date, 'YYYY-MM'), :'mes_passado', 10, 'Ativo em ministério neste mês');
 set session_replication_role = origin;
 
 -- O G3 abre as Conquistas: apura tudo
@@ -46,21 +46,18 @@ reset role;
 select teste.ok((select count(*) = 5 from public.ponto p join culto_teste ct on p.chave = ct.id::text
                  where p.pessoa_id = :'p_g3' and p.motivo = 'servir'),
   'D156: servir conta os 5 cultos em que foi (o do "não vou" fica de fora)');
-select teste.ok((select count(*) filter (where pontos = 0) = 4 and sum(pontos) = 10
+select teste.ok((select bool_and(pontos = 10) and sum(pontos) = 50
                  from public.ponto p join culto_teste ct on p.chave = ct.id::text
                  where p.pessoa_id = :'p_g3' and p.motivo = 'servir'),
-  'D156: com os 40 do mês, os 4 primeiros cultos já contam nos 40 e o 5º vale 10 (o maior, sem somar)');
-select teste.ok((select descricao like '%já conta nos 40%' from public.ponto p join culto_teste ct on p.chave = ct.id::text
-                 where p.pessoa_id = :'p_g3' and p.motivo = 'servir' and ct.n = 0),
-  'D156: o extrato diz por que o culto ficou com 0');
+  'D161: cada culto vale 10 e soma com os 10 do ministério');
 select teste.ok((select count(*) = 6 and sum(pontos) = 60 from public.ponto p join culto_teste ct on p.chave = ct.id::text
                  where p.pessoa_id = :'p_g2' and p.motivo = 'servir'),
-  'D156: sem os 40 do mês, cada culto vale 10');
+  'D156: cada culto vale 10');
 select teste.ok((select count(*) = 0 from public.ponto where chave in ('c0000000-0000-0000-0000-00000000000c', 'c0000000-0000-0000-0000-00000000000f')),
   'D156: culto cancelado e culto que ainda não aconteceu não dão ponto');
 select teste.ok((select count(*) = 1 from public.ponto
-                 where pessoa_id = :'p_g3' and motivo = 'ministerio' and dia = date_trunc('month', now() at time zone 'America/Sao_Paulo')::date and pontos = 40),
-  'D156: quem está ativo no Louvor ganha os 40 deste mês');
+                 where pessoa_id = :'p_g3' and motivo = 'ministerio' and dia = date_trunc('month', now() at time zone 'America/Sao_Paulo')::date and pontos = 10),
+  'D161: quem está ativo no Louvor ganha os 10 deste mês');
 select teste.ok(((:'conq')::jsonb ->> 'em_ministerio')::boolean, 'D156: as conquistas dizem que a pessoa está num ministério');
 select teste.ok(((:'conq')::jsonb ->> 'total')::int = (select sum(pontos) from public.ponto where pessoa_id = :'p_g3'),
   'D156: o total é a soma do extrato');

@@ -36,7 +36,7 @@ set role authenticated;
 select teste.entrar('lider@teste');
 select public.presentear_itens(:'p_g3', null, true);
 reset role;
-select teste.ok((select count(*) from public.item_presente where pessoa_id = :'p_g3') = 24, 'D159: "dar todos" dá os 24');
+select teste.ok((select count(*) from public.item_presente where pessoa_id = :'p_g3') = 37, 'D159: "dar todos" dá os 37');
 set role authenticated;
 select teste.entrar('lider@teste');
 select public.presentear_itens(:'p_g3', null, false);
