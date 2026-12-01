@@ -193,6 +193,7 @@ export function telaVoce(conta) {
             conta.login && h('p', { class: 'voce-login' }, `Você entra com ${conta.login}`),
             h('h2', { class: 'rotulo-secao' }, 'Você na igreja'),
             h('ul', { class: 'grupo-lista' },
+                conta.pessoa && linhaLista({ href: '#/conquistas', nome: 'Conquistas', texto: 'Nível, pontos e ranking do mês', nomeIcone: 'estrela' }),
                 conta.pessoa && linhaBotao({ nome: 'Seu perfil', texto: 'Foto e nome', nomeIcone: 'pessoa',
                     aoTocar: () => folhaPerfil(conta) }),
                 conta.pessoa && linhaBotao({ nome: 'Aniversário', texto: textoAniversario(conta.pessoa) ?? 'Adicionar', nomeIcone: 'presente',

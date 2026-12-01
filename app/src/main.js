@@ -49,6 +49,7 @@ import { telaDocumento } from './telas/documentos.js';
 import { barraLateral, barraAbas } from './telas/moldura.js';
 import { telaVoce } from './telas/voce.js';
 import { telaOracao } from './telas/oracao.js';
+import { telaConquistas, registrarAcesso } from './telas/conquistas.js';
 import { telaAgenda } from './telas/agenda.js';
 import { corDoTopo } from './util/tema.js';
 import { ligarTituloCompacto, ligarPuxarParaAtualizar } from './util/rolagem.js';
@@ -85,6 +86,7 @@ const ROTAS_DA_CONTA = {
     '#/pessoas': (conta) => (conta.e_administrador ? telaEquipe(conta, { area: 'pessoas' }) : telaInicio(conta)),
     '#/voce': telaVoce,
     '#/oracao': telaOracao,
+    '#/conquistas': telaConquistas,
     '#/agenda': telaAgenda,
     '#/ministerios': telaMinisterios,
     '#/privacidade': (conta) => telaDocumento('privacidade', conta),
@@ -175,6 +177,7 @@ async function decidirTela() {
             contaPronta = conta;
             tela = telaDaConta(conta);
             sincronizarPush(); // sem await: não atrasa a tela
+            registrarAcesso(); // 1 ponto por dia (D156), também sem await
         }
     }
 

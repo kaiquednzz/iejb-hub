@@ -413,6 +413,45 @@ test('Início: quem não está escalado vê só o cartão do culto', async ({ pa
     await expect(page.getByText('Seu compromisso')).toHaveCount(0);
 });
 
+const CONQUISTAS = {
+    total: 310, mes: 55, em_ministerio: false,
+    extrato: [
+        { motivo: 'servir', dia: '2026-11-22', pontos: 10, descricao: 'Serviu no Culto da Família, 22/11' },
+        { motivo: 'servir', dia: '2026-11-15', pontos: 0, descricao: 'Serviu no Culto da Família, 15/11 (já conta nos 40 do mês)' },
+        { motivo: 'acesso', dia: '2026-11-14', pontos: 1, descricao: 'Entrou no app' },
+    ],
+};
+const RANKING = [
+    { posicao: 1, pessoa_id: 'p-a', nome: 'Bia Lima', apelido: 'Bia', foto: null, pontos: 90, eu: false },
+    { posicao: 2, pessoa_id: 'p-b', nome: 'João Pedro', apelido: null, foto: null, pontos: 70, eu: false },
+    { posicao: 12, pessoa_id: 'p-eu', nome: 'Ana Souza', apelido: null, foto: null, pontos: 55, eu: true },
+];
+
+test('Conquistas: nível, ranking do mês com a minha posição e extrato (D156)', async ({ page, simular }) => {
+    await simular.abrir('#/voce', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING } });
+    await page.getByRole('link', { name: /Conquistas/ }).click();
+    await expect(page).toHaveURL(/#\/conquistas$/);
+    await expect(page.locator('.conquistas-nome')).toHaveText('Brasa');           // 310: entre 250 e 600
+    await expect(page.locator('.conquistas-falta')).toHaveText('Faltam 290 pontos para Chama');
+    await expect(page.locator('.conquistas-mes')).toHaveText('Este mês: 55 pontos');
+    await expect(page.locator('.conquistas-aviso')).toContainText('não está em nenhum ministério');
+    await expect(page.locator('.ranking-linha')).toHaveCount(3);
+    await expect(page.locator('.ranking-linha.eu')).toContainText('12º');           // fora do top 10, depois do "…"
+    await expect(page.locator('.ranking-linha.eu .ranking-nome')).toHaveText('Você');
+    await expect(page.locator('.extrato-linha')).toHaveCount(3);
+    await expect(page.locator('.extrato-pontos.zero')).toHaveText('0');
+    await expect(page.getByRole('link', { name: 'Voltar para Você' })).toBeVisible();
+});
+
+test('entrar no app registra o ponto do dia uma vez só (D156)', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta());
+    await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'registrar_acesso').length).toBe(1);
+    await page.getByRole('link', { name: 'Agenda' }).last().click();
+    await page.reload();
+    await expect(page.locator('#conteudo')).toBeVisible();
+    expect(simular.chamadas.filter((c) => c.rpc === 'registrar_acesso').length).toBe(1);
+});
+
 test('Aparência: escolher Escuro vale na hora e fica salvo', async ({ page, simular }) => {
     await simular.abrir('#/voce', umaConta());
     await page.getByRole('button', { name: 'Escuro' }).click();

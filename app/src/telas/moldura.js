@@ -124,7 +124,7 @@ export function barraLateral(conta, atual) {
 // não é aba, como Financeiro e Eventos); à direita o avatar, que leva à tela
 // Você. O Sair e o selo "Admin" saíram daqui: o Sair mora no fim da tela Você
 // e o admin se diferencia pelo que vê (avisos no Início, número no avatar).
-const AREAS_DA_VOCE = new Set(['Privacidade', 'Termos']);
+const AREAS_DA_VOCE = new Set(['Privacidade', 'Termos', 'Conquistas']);
 export function cabecalhoApp(conta, opcoes = {}) {
     // Áreas que não são aba (Louvor, Financeiro, Eventos, Pessoas) moram em
     // Ministérios e voltam para lá; Privacidade e Termos voltam para o Você.
