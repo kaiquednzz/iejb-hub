@@ -24,7 +24,6 @@ import './estilo/toques.css';
 import './estilo/sistema.css';
 import './estilo/esqueletos.css';
 import './estilo/caderno.css';
-import './estilo/enfeites.css';
 
 import { supabase } from './supabase.js';
 import { carregarConta } from './sessao.js';
@@ -40,8 +39,6 @@ import { telaEventos } from './telas/eventos.js';
 import { telaInicio } from './telas/inicio.js';
 import { telaRepertorios } from './telas/repertorios.js';
 import { telaCaderno } from './telas/caderno.js';
-import { enfeitar, atualizarEnfeites } from './enfeites/index.js';
-import { carregarEscolhaDaIgreja } from './util/epocas.js';
 import { telaFinanceiro } from './telas/financeiro/index.js';
 import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, veEscalaDoLouvor } from './sessao.js';
 import { sincronizarPush } from './util/push.js';
@@ -71,7 +68,6 @@ ligarDetalhes();
 
 const raiz = document.getElementById('app');
 let rodada = 0;          // descarta resultados de decisões antigas que chegarem atrasadas
-let escolhaDaIgrejaPedida = false; // enfeites do admin (D151): busca uma vez por abertura
 let usuarioAtual;        // undefined = ainda não decidiu nenhuma vez
 let contaPronta = null;  // conta ativa e sem senha temporária: pode navegar pelas abas
 
@@ -125,7 +121,6 @@ function telaDaConta(conta) {
     if (rota === '#/caderno') return tela;
     tela.prepend(barraLateral(conta, rota));
     tela.append(barraAbas(conta, rota));
-    enfeitar(tela, rota); // Natal, Páscoa... (D93)
     return tela;
 }
 // Sem login, além de entrar só dá para pedir acesso e ler os documentos
@@ -180,11 +175,6 @@ async function decidirTela() {
             contaPronta = conta;
             tela = telaDaConta(conta);
             sincronizarPush(); // sem await: não atrasa a tela
-            // Enfeites escolhidos pelo admin (D151): uma vez por abertura do app
-            if (!escolhaDaIgrejaPedida) {
-                escolhaDaIgrejaPedida = true;
-                carregarEscolhaDaIgreja().then((mudou) => { if (mudou) atualizarEnfeites(); }, () => {});
-            }
         }
     }
 

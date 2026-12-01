@@ -9,11 +9,10 @@ import { textoAniversario, folhaAniversario } from './aniversarios.js';
 import { abrirTour } from './tour.js';
 import { nomeDoTitulo } from '../util/titulos.js';
 import { definirPreferenciaTema, preferenciaTema, preferenciaTexto, definirTexto } from '../util/tema.js';
-import { interruptor, blocoFoto } from './equipe/pecas.js';
+import { blocoFoto } from './equipe/pecas.js';
 import { abrirFolha, avisar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { supabase } from '../supabase.js';
-import { enfeitesLigados, ligarEnfeites } from '../util/epocas.js';
 
 // Linha de lista: ícone, nome, texto de apoio e seta. Toda a linha é o link.
 export function linhaLista({ href, nome, texto, nomeIcone }) {
@@ -88,11 +87,7 @@ function secaoAparencia() {
         h('h2', { id: 'titulo-aparencia', class: 'rotulo-secao' }, 'Aparência'),
         h('div', { class: 'grupo-lista aparencia-cartao' },
             h('div', { class: 'aparencia-controles' }, grupo, descricao)),
-        seletorTexto(),
-        // Datas especiais (D79): Natal, Páscoa, Pentecostes... no Início
-        h('div', { class: 'grupo-lista aparencia-cartao aparencia-enfeites' },
-            interruptor({ rotulo: 'Enfeites das datas especiais', descricao: 'Natal, Páscoa, Pentecostes e outras: o céu da época no Início e companhia',
-                ligado: enfeitesLigados(), aoMudar: (v) => { ligarEnfeites(v); return true; } })));
+        seletorTexto());
 }
 
 // Seu perfil (D83): a pessoa troca a própria foto, corrige o nome e diz como

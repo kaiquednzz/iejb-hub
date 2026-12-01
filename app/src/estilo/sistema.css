@@ -1855,10 +1855,6 @@ html[data-tema="escuro"] .cabecalho { background: rgb(var(--fundo-rgb) / 0.96); 
 .item-lista .item-icone { transition: scale 0.45s var(--mola); }
 .item-lista:active .item-icone { scale: 0.88; transition-duration: 0.1s; }
 
-/* Interruptor "Enfeites das datas especiais" no Você (os enfeites: enfeites.css) */
-.aparencia-enfeites { margin-top: var(--esp-3); padding: 0; }
-.aparencia-enfeites .interruptor { padding: var(--esp-3) var(--esp-4); }
-
 /* --- Primeiros passos (D86) ---------------------------------------------------- */
 .primeiros-passos {
     margin-top: var(--esp-4);
