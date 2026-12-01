@@ -11,7 +11,8 @@ export function ligarTituloCompacto(tela) {
     const titulo = tela.querySelector('main h1:not(.sr-only)');
     const cabecalho = tela.querySelector('.cabecalho');
     const compacto = cabecalho?.querySelector('.cabecalho-compacto');
-    if (!titulo || !compacto || !('IntersectionObserver' in window)) return;
+    // no Início o título é o "Boa noite": não sobe para o cabeçalho
+    if (!titulo || titulo.classList.contains('inicio-ola') || !compacto || !('IntersectionObserver' in window)) return;
     // Nas áreas, o nome da área já está no cabeçalho; nas abas, usa o título
     if (!compacto.textContent) compacto.textContent = titulo.firstChild?.textContent?.trim() ?? titulo.textContent.trim();
     const observador = new IntersectionObserver(([e]) => {
