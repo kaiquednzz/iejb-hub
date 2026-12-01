@@ -612,8 +612,13 @@ html[data-tema="escuro"] .gota-arrasto { filter: drop-shadow(0 calc(3px + var(--
 @keyframes sair-icones { to { opacity: 0; } }
 @keyframes entrar-icones { from { opacity: 0; } }
 
-/* O cartão do compromisso "vira" o da Escala (mesmo nome nas duas telas) */
-.inicio-destaque > .inicio-compromisso:first-child,
+/* O cartão do compromisso "vira" o da Escala (mesmo nome nas duas telas).
+   Só o cartão REAL leva o nome, nunca o esqueleto: o Início descarta o esqueleto
+   (ou o contêiner todo, sem compromisso) assim que o dado chega, e remover um
+   elemento nomeado no meio da transição faz o Chrome encerrá-la na hora. Com
+   dado em cache isso acontecia ~10 ms depois de começar: a troca para o
+   Início durava ~30 ms em vez de ~480 ms, a mais seca de todas as abas. */
+.inicio-destaque > .inicio-compromisso:first-child:not(.esqueleto),
 .destaque.inicio-compromisso { view-transition-name: compromisso; }
 ::view-transition-group(compromisso) { animation-duration: 0.5s; animation-timing-function: var(--ease-ios); }
 

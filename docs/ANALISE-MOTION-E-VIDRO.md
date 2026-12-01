@@ -26,6 +26,7 @@ Stack: JS puro + Vite + CSS, sem biblioteca de animação.
 | 6 | `.aba` e `.barra-abas` têm regras duplicadas entre `equipe.css` (originais) e `sistema.css` (overrides): risco de manutenção | Aberto |
 | 7 | `html[data-tema="escuro"] .botao-secundario:hover` (sistema.css) já tinha override; o `color-mix` do hover que adicionei vale só no claro | Informativo. **Correção de um erro meu**: na rodada anterior afirmei que o hover era rosa no escuro; não era |
 | 8 | Reset global usa 0,01 ms em vez de decidir caso a caso | Aberto, baixo risco |
+| 9 | **A troca para o Início era "seca"**: vindo de Ministérios/Você a view transition acabava em ~30 ms (as outras, ~480 ms). O esqueleto do cartão de compromisso tinha `view-transition-name: compromisso`; o Início o remove assim que o dado chega, e remover um elemento nomeado no meio da transição faz o Chrome encerrá-la | **Corrigido** (nome só no cartão real, `:not(.esqueleto)`). Medido: 481–496 ms nas três trocas. Confirmado por experimento (com o nome desligado por CSS o resultado era o mesmo) |
 
 ## 2. Vidro (lente liquid-glass-elastic)
 
