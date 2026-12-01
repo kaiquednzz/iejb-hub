@@ -532,14 +532,42 @@ main .rotulo-secao {
     position: absolute;
     inset: 0;
     border-radius: var(--raio-pilula);
-    background: var(--cor-marca-sutil);
+    /* Material de vidro por camadas (aproximação, não refração: embaixo há a
+       base opaca da barra, então não há o que dobrar). Tinta da marca que
+       clareia para cima, aro de luz no topo, aro de sombra embaixo e uma
+       sombra curta que a separa da barra. */
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 55%),
+        var(--cor-marca-sutil);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.7),
+        inset 0 -1px 0 rgb(var(--marca-rgb) / 0.14),
+        0 0 0 1px rgb(var(--marca-rgb) / 0.08),
+        0 3px 10px rgb(var(--marca-rgb) / 0.16);
     view-transition-name: aba-gota;
     z-index: -1;
+}
+html[data-tema="escuro"] .aba-gota {
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 55%),
+        var(--cor-marca-sutil);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.22),
+        inset 0 -1px 0 rgb(0 0 0 / 0.35),
+        0 0 0 1px rgb(var(--marca-rgb) / 0.14),
+        0 3px 12px rgb(0 0 0 / 0.45);
 }
 .barra-abas .aba .icone { position: relative; }
 .barra-abas .aba[aria-current="page"] .icone { color: var(--cor-marca); }
 ::view-transition-group(barra-fundo) { z-index: 1; }
 ::view-transition-group(aba-gota) { z-index: 2; animation-duration: 0.45s; animation-timing-function: var(--ease-ios); }
+/* Em voo a gota se estica ao longo do caminho e assenta (squash & stretch):
+   alonga no eixo do movimento, afina no perpendicular, e o aro de luz vai
+   junto porque é parte da mesma imagem. A largura/posição continuam sendo
+   do grupo (ease-ios); aqui só a deformação, com o mesmo tempo. */
+::view-transition-image-pair(aba-gota) { animation: 0.45s var(--ease-ios) gotaEsticar; }
+@keyframes gotaEsticar { 35% { scale: 1.22 0.9; } 70% { scale: 0.98 1.03; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-image-pair(aba-gota) { animation: none; } }
 ::view-transition-group(barra-abas) { z-index: 3; }
 .cabecalho { view-transition-name: cabecalho; }
 ::view-transition-old(barra-abas), ::view-transition-new(barra-abas),
