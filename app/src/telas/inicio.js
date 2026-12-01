@@ -16,7 +16,7 @@
 import { iconeInstrumento, instrumentosComIcone } from '../util/instrumentos.js';
 import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
-import { hojeEmBrasilia, rotuloDoDia, formatarHorario, diasEntre } from '../util/datas.js';
+import { hojeEmBrasilia, rotuloDoDia, formatarHorario, diasEntre, partesDaData } from '../util/datas.js';
 import { escalaGuardada } from '../offline.js';
 import { naoVai, FUNCAO_MESA } from '../util/escala.js';
 import { cabecalhoApp, avatar } from './moldura.js';
@@ -208,6 +208,12 @@ function cartaoNormal(proximo, meuId, participa) {
 // outro, como a EBD das 9h antes do culto das 18h), com o que toca, que leva
 // direto a esse culto. A pessoa pode não lembrar; o cartão lembra por ela.
 // Quem não está escalado vê só o cartão do culto, como sempre.
+// "Dom 6 dez"
+function diaCurto(dataISO) {
+    const p = partesDaData(dataISO);
+    return `${p.semana.charAt(0).toUpperCase()}${p.semana.slice(1)} ${p.dia} ${p.mes}`;
+}
+
 function cartoesDoProximo(proximo, meu, meuId) {
     if (!meu) return [cartaoNormal(proximo, meuId, false)];
     const falta = quantoFalta(proximo.data);
@@ -215,29 +221,36 @@ function cartoesDoProximo(proximo, meu, meuId) {
     const funcoes = meusInstrumentos(meu, meuId);
     // O culto fica a até 6 semanas na Escala; mais longe, abre a Escala no topo (como a Agenda)
     const destino = diasEntre(hojeEmBrasilia(), meu.data) < 42 ? `#/culto/${meu.id}` : '#/escala';
-    return [
-        cartaoMeia({
-            rotulo: 'Próximo culto', culto: proximo, falta, href: '#/agenda',
-            aria: `Próximo culto: ${nomeDoCulto(proximo)}, ${rotuloDoDia(proximo.data)} às ${formatarHorario(proximo.horario)}${falta ? `, ${falta}` : ''}. Ver agenda`,
-        }),
-        cartaoMeia({
-            rotulo: 'Seu compromisso', culto: meu, falta: faltaMeu, href: destino, funcoes, meu: true,
-            aria: `Seu compromisso: ${nomeDoCulto(meu)}, ${rotuloDoDia(meu.data)} às ${formatarHorario(meu.horario)}${faltaMeu ? `, ${faltaMeu}` : ''}${funcoes.length ? `. Você: ${funcoes.join(', ')}` : ''}. Ver o culto na escala`,
-        }),
-    ];
-}
+    // Uma linha só, da altura da faixa compacta: o culto da igreja num
+    // quadradinho (abre ao tocar) e o seu compromisso numa faixa vermelha
+    const p = partesDaData(proximo.data);
+    const detalhes = h('span', { class: 'quadradinho-detalhes', id: 'quadradinho-detalhes' },
+        h('span', { class: 'compromisso-titulo' }, nomeDoCulto(proximo)),
+        h('span', { class: 'compromisso-quando' }, `${rotuloDoDia(proximo.data)} · ${formatarHorario(proximo.horario)}${falta ? ` · ${falta}` : ''}`),
+        h('a', { class: 'quadradinho-agenda', href: '#/agenda' }, 'Ver agenda', icone('seta', 'icone icone-p')));
+    const botao = h('button', { type: 'button', class: 'quadradinho-botao', 'aria-expanded': 'false', 'aria-controls': 'quadradinho-detalhes',
+        'aria-label': `Próximo culto: ${nomeDoCulto(proximo)}, ${rotuloDoDia(proximo.data)} às ${formatarHorario(proximo.horario)}` },
+        h('span', { class: 'quadradinho-rotulo' }, 'Próximo'),
+        h('span', { class: 'quadradinho-dia' }, `${p.semana} ${p.dia}`),
+        h('span', { class: 'quadradinho-hora' }, formatarHorario(proximo.horario)));
+    const quadradinho = h('div', { class: 'inicio-quadradinho' }, botao, detalhes);
+    botao.addEventListener('click', () => {
+        const abrir = !quadradinho.classList.contains('aberto');
+        const trocar = () => { quadradinho.classList.toggle('aberto', abrir); botao.setAttribute('aria-expanded', String(abrir)); };
+        if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(trocar);
+        else trocar();
+    });
 
-function cartaoMeia({ rotulo, culto, falta, href, aria, funcoes = [], meu = false }) {
-    return h('a', { class: `inicio-compromisso meia${meu ? ' meu' : ''}`, href, 'aria-label': aria },
-        h('span', { class: 'compromisso-rotulo' }, rotulo),
-        h('span', { class: 'compromisso-titulo' }, nomeDoCulto(culto)),
-        // Dia e hora em linhas separadas: em meia tela "Domingo, 29 de nov. · 9h" quebrava no meio
-        h('span', { class: 'compromisso-quando' },
-            h('span', null, rotuloDoDia(culto.data)),
-            h('span', { class: 'compromisso-hora' }, formatarHorario(culto.horario))),
-        falta ? h('span', { class: 'compromisso-falta' }, falta) : null,
-        funcoes.length ? h('span', { class: 'compromisso-chips' }, funcoes.map((x) => h('span', { class: 'compromisso-chip', title: x }, iconeInstrumento(x), h('span', { class: 'compromisso-chip-nome' }, x)))) : null,
+    const compromisso = h('a', { class: 'inicio-compromisso compacto meu', href: destino,
+        'aria-label': `Seu compromisso: ${nomeDoCulto(meu)}, ${rotuloDoDia(meu.data)} às ${formatarHorario(meu.horario)}${faltaMeu ? `, ${faltaMeu}` : ''}${funcoes.length ? `. Você: ${funcoes.join(', ')}` : ''}. Ver o culto na escala` },
+        // Curto para caber numa linha cada: "Dom 6 dez · 18h" (quanto falta vai só no aria)
+        h('span', { class: 'compromisso-textos' },
+            h('span', { class: 'compromisso-rotulo' }, 'Seu compromisso'),
+            h('span', { class: 'compromisso-titulo' }, nomeDoCulto(meu)),
+            h('span', { class: 'compromisso-quando' }, `${diaCurto(meu.data)} · ${formatarHorario(meu.horario)}`)),
+        funcoes.length > 0 && h('span', { class: 'compromisso-chips' }, funcoes.map((x) => h('span', { class: 'compromisso-chip', title: x }, iconeInstrumento(x), h('span', { class: 'compromisso-chip-nome' }, x)))),
         icone('seta', 'icone icone-p compromisso-seta'));
+    return [quadradinho, compromisso];
 }
 
 // A capa do dia de culto (e da véspera): o momento mais importante da semana

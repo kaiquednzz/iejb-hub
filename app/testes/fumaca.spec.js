@@ -388,18 +388,20 @@ test('Início: quem está escalado vê "Seu compromisso" ao lado do próximo cul
     await simular.abrir('#/inicio', umaConta({ louvor: true }), {
         culto: [culto('c0', 'EBD', '2026-11-29', '09:00:00'), culto('c1', 'Culto da Família', '2026-11-29', '18:00:00', true)],
     });
-    const cartoes = page.locator('.inicio-destaque .inicio-compromisso');
-    await expect(cartoes).toHaveCount(2);
-    const proximo = cartoes.nth(0);
-    await expect(proximo).toContainText('Próximo culto');
-    await expect(proximo.locator('.compromisso-titulo')).toHaveText('EBD');
-    await expect(proximo).toHaveAttribute('href', '#/agenda');
+    // Uma linha só, baixinha: o quadradinho do culto e a faixa do compromisso
     const meu = page.getByRole('link', { name: /Seu compromisso/ });
     await expect(meu.locator('.compromisso-titulo')).toHaveText('Culto da Família');
     await expect(meu.locator('.compromisso-chip')).toContainText('Violão');   // o que ela toca
     await expect(meu).toHaveAttribute('href', '#/culto/c1');                  // leva direto ao culto
-    // O seu é o vermelho; o do culto é claro
-    await expect(proximo).not.toHaveCSS('background-color', await meu.evaluate((el) => getComputedStyle(el).backgroundColor));
+    expect((await page.locator('.inicio-destaque').boundingBox()).height).toBeLessThan(100);
+    // O quadradinho mostra o dia e a hora; tocar abre o nome e o link da Agenda
+    const quadradinho = page.getByRole('button', { name: /Próximo culto: EBD/ });
+    await expect(quadradinho).toContainText('9h');
+    await expect(page.getByRole('link', { name: 'Ver agenda' })).toBeHidden();
+    await quadradinho.click();
+    await expect(quadradinho).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.quadradinho-detalhes .compromisso-titulo')).toHaveText('EBD');
+    await expect(page.getByRole('link', { name: 'Ver agenda' })).toHaveAttribute('href', '#/agenda');
 });
 
 test('Início: quem não está escalado vê só o cartão do culto', async ({ page, simular }) => {
