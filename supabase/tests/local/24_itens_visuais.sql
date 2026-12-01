@@ -20,14 +20,14 @@ select teste.deve_falhar($$select public.escolher_visual('cor', 'noite')$$, 'D15
 select teste.deve_falhar($$select public.escolher_visual('chapeu', null)$$, 'D158: categoria que não existe');
 reset role;
 
--- Chega na Faísca (80): libera os itens do nível 2, não os de cima
+-- Chega na Faísca (40): libera os itens do nível 2, não os de cima
 insert into public.ponto (pessoa_id, motivo, chave, dia, pontos, descricao)
 values (:'p_g3', 'ministerio', 'teste-24', current_date, 40, 't'), (:'p_g3', 'ministerio', 'teste-24b', current_date, 40, 't');
 set role authenticated;
 select teste.entrar('g3@teste');
 select public.escolher_visual('cor', 'oliveira');
 select public.escolher_visual('card', 'vitral');
-select teste.deve_falhar($$select public.escolher_visual('cor', 'ceu')$$, 'D158: Céu só na Brasa (250)');
+select teste.deve_falhar($$select public.escolher_visual('cor', 'ceu')$$, 'D158: Céu só na Brasa (120)');
 reset role;
 select teste.ok((select visual = '{"cor": "oliveira", "card": "vitral"}'::jsonb from public.pessoa where id = :'p_g3'), 'D158: a escolha fica na pessoa');
 

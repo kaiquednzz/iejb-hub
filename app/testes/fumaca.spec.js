@@ -414,7 +414,7 @@ test('Início: quem não está escalado vê só o cartão do culto', async ({ pa
 });
 
 const CONQUISTAS = {
-    total: 310, mes: 55, em_ministerio: false,
+    total: 180, mes: 55, em_ministerio: false,
     extrato: [
         { motivo: 'servir', dia: '2026-11-22', pontos: 10, descricao: 'Serviu no Culto da Família, 22/11' },
         { motivo: 'servir', dia: '2026-11-15', pontos: 0, descricao: 'Serviu no Culto da Família, 15/11 (já conta nos 40 do mês)' },
@@ -431,8 +431,8 @@ test('Conquistas: nível, ranking do mês com a minha posição e extrato (D156)
     await simular.abrir('#/voce', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING } });
     await page.getByRole('link', { name: /Conquistas/ }).click();
     await expect(page).toHaveURL(/#\/conquistas$/);
-    await expect(page.locator('.conquistas-nome')).toHaveText('Brasa');           // 310: entre 250 e 600
-    await expect(page.locator('.conquistas-falta')).toHaveText('Faltam 290 pontos para Chama');
+    await expect(page.locator('.conquistas-nome')).toHaveText('Brasa');           // 180: entre 120 e 250
+    await expect(page.locator('.conquistas-falta')).toHaveText('Faltam 70 pontos para Chama');
     await expect(page.locator('.conquistas-mes')).toHaveText('Este mês: 55 pontos');
     await expect(page.locator('.conquistas-aviso')).toContainText('não está em nenhum ministério');
     await expect(page.locator('.ranking-linha')).toHaveCount(3);
@@ -448,9 +448,9 @@ test('Conquistas: a coleção mostra níveis, itens e quanto falta; usar o que j
     await expect(page.locator('.item-visual')).toHaveCount(41); // 37 itens + o padrão de cada categoria
     await expect(page.locator('.nivel-linha')).toHaveCount(8);
     await expect(page.locator('.nivel-linha.atual')).toContainText('Brasa');
-    // 310 pontos (Brasa): Púrpura Real (Fogueira) travada; a folha diz quanto falta e não deixa usar
+    // 180 pontos (Brasa): Púrpura Real (Fogueira) travada; a folha diz quanto falta e não deixa usar
     await page.getByRole('button', { name: 'Púrpura Real, nível Fogueira' }).click();
-    await expect(page.locator('dialog .item-previa-status').first()).toHaveText('Faltam 890 pontos para o nível Fogueira.');
+    await expect(page.locator('dialog .item-previa-status').first()).toHaveText('Faltam 270 pontos para o nível Fogueira.');
     await expect(page.locator('dialog .item-previa-passagem')).toContainText('At 16:14');
     await expect(page.locator('dialog').getByRole('button', { name: 'Usar' })).toHaveCount(0);
     await page.locator('dialog .folha-fechar').click();
@@ -502,15 +502,22 @@ test('Pergunta do dia: acertar dá +1 e mostra a passagem (D161)', async ({ page
     await expect(quiz.locator('.quiz-resultado')).toContainText('Acertou! +1 ponto.');
     await expect(quiz.locator('.quiz-resultado')).toContainText('Gn 6:14');
     await expect(quiz.locator('.quiz-opcao:disabled')).toHaveCount(4);
+    // D162: depois de uns segundos encolhe numa linha, para o mural aparecer
+    await expect(quiz.locator('.quiz-resumo')).toContainText('Acertou · 1 acerto', { timeout: 8000 });
+    await expect(quiz.locator('.quiz-opcao')).toHaveCount(0);
 });
 
-test('Pergunta do dia: errou, mostra a certa e só amanhã (D161)', async ({ page, simular }) => {
+test('Pergunta do dia: já respondida, fica numa linha e abre ao tocar (D161/D162)', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta(), { rpc: { quiz_do_dia: respondido('Davi', false) } });
     const quiz = page.locator('.quiz');
+    await expect(quiz.locator('.quiz-resumo')).toContainText('Errou · 0 acertos');
+    await quiz.locator('.quiz-resumo').click();
     await expect(quiz.locator('.quiz-opcao.errada')).toContainText('Davi');
     await expect(quiz.locator('.quiz-opcao.certa')).toContainText('Noé');
     await expect(quiz.locator('.quiz-resultado')).toContainText('Não foi dessa vez.');
     await expect(quiz.locator('.quiz-resultado')).toContainText('Amanhã tem outra.');
+    await quiz.getByRole('button', { name: 'Recolher a pergunta do dia' }).click();
+    await expect(quiz.locator('.quiz-resumo')).toBeVisible();
 });
 
 test('Pergunta do dia: sem pergunta, o bloco não aparece (D161)', async ({ page, simular }) => {
@@ -554,14 +561,14 @@ test('Conquistas: quem está em ministério não vê o aviso (nem "false" solto)
 });
 
 const PERFIL_BIA = { id: 'p-bia', nome: 'Bia Lima', apelido: 'Bia', foto: null, titulo: 'membro', oculto: false, eu: false, perfil_oculto: false,
-    instrumentos: ['Violão'], membro_desde: '2026-03-10', total: 310, ministerios: [{ nome: 'Louvor', e_lider: true }, { nome: 'Kids', e_lider: false }] };
+    instrumentos: ['Violão'], membro_desde: '2026-03-10', total: 180, ministerios: [{ nome: 'Louvor', e_lider: true }, { nome: 'Kids', e_lider: false }] };
 
 test('Perfil: tocar no nome de quem postou abre o perfil, com nível, onde serve e os posts (D157)', async ({ page, simular }) => {
     const post = { ...PUBLICACAO, id: 'pub-b', criado_por: 'p-bia', autor: { nome: 'Bia Lima', apelido: 'Bia', foto: null }, titulo: 'Ensaio sábado', texto: null };
     await simular.abrir('#/inicio', umaConta(), { mural_publicacao: [post], rpc: { perfil_da_pessoa: PERFIL_BIA } });
     await page.locator('#mural-pub-b a.mural-autor-nome').click();
     await expect(page).toHaveURL(/#\/pessoa\/p-bia$/);
-    await expect(page.locator('.perfil-nivel')).toHaveText('Brasa · 310 pontos');
+    await expect(page.locator('.perfil-nivel')).toHaveText('Brasa · 180 pontos');
     await expect(page.locator('.perfil-chip')).toHaveText(['Louvor · líder', 'Kids', 'Violão']);
     await expect(page.locator('.carteirinha-desde')).toHaveText('No IEJB Hub desde março de 2026');
     await expect(page.locator('.perfil-post')).toHaveCount(1);

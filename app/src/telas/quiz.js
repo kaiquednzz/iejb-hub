@@ -19,7 +19,23 @@ export function blocoQuiz(conta) {
         desenhar(data, false);
     });
 
+    // Respondida, a pergunta vira uma linha só e deixa o mural aparecer (D162)
+    let aberto = false;
+    function resumo(q) {
+        caixa.classList.add('encolhida');
+        caixa.replaceChildren(h('button', {
+            type: 'button', class: 'quiz-resumo', 'aria-expanded': 'false',
+            onclick: () => { aberto = true; desenhar(q, false); },
+        },
+            h('span', { class: 'quiz-selo' }, icone('livro', 'icone icone-p'), 'Pergunta do dia'),
+            h('span', { class: `quiz-resumo-texto${q.acertou ? ' acertou' : ''}` },
+                h('strong', null, q.acertou ? 'Acertou' : 'Errou'), ` · ${q.acertos} ${q.acertos === 1 ? 'acerto' : 'acertos'}`),
+            icone('seta', 'icone icone-p')));
+    }
+
     function desenhar(q, agora) {
+        if (q.respondida && !aberto && !agora) { resumo(q); return; }
+        caixa.classList.remove('encolhida');
         const botoes = q.opcoes.map((opcao, i) => {
             const certa = q.respondida && opcao === q.correta;
             const errada = q.respondida && !q.acertou && opcao === q.resposta;
@@ -35,7 +51,9 @@ export function blocoQuiz(conta) {
         });
         caixa.classList.toggle('respondida', q.respondida);
         caixa.replaceChildren(...[
-            h('div', { class: 'quiz-topo' },
+            h(q.respondida ? 'button' : 'div', q.respondida
+                ? { type: 'button', class: 'quiz-topo', 'aria-expanded': 'true', 'aria-label': 'Recolher a pergunta do dia', onclick: () => { aberto = false; desenhar(q, false); } }
+                : { class: 'quiz-topo' },
                 h('span', { class: 'quiz-selo' }, icone('livro', 'icone icone-p'), 'Pergunta do dia'),
                 h('span', { class: 'quiz-premio' }, q.respondida ? `${q.acertos} ${q.acertos === 1 ? 'acerto' : 'acertos'}` : 'vale 1 ponto')),
             h('p', { class: 'quiz-pergunta' }, q.pergunta),
@@ -56,6 +74,7 @@ export function blocoQuiz(conta) {
                 return;
             }
             desenhar(data, true);
+            setTimeout(() => { if (caixa.isConnected) { aberto = false; desenhar(data, false); } }, 4500);
             if (data.acertou) comemorar('Acertou!', `+1 ponto. ${data.referencia}`);
         }
     }

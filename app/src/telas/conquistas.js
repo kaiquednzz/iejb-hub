@@ -12,8 +12,8 @@ import { comemorar } from '../util/comemorar.js';
 
 // Os estágios do fogo do logo (Q29). O total nunca cai.
 export const NIVEIS = [
-    ['Centelha', 0], ['Faísca', 80], ['Brasa', 250], ['Chama', 600], ['Fogueira', 1200], ['Labareda', 2000],
-    ['Fornalha', 3200], ['Fogo Consumidor', 4800], // D161: o topo leva anos
+    ['Centelha', 0], ['Faísca', 40], ['Brasa', 120], ['Chama', 250], ['Fogueira', 450], ['Labareda', 700],
+    ['Fornalha', 1000], ['Fogo Consumidor', 1500], // D162: o topo em cerca de 1 ano
 ];
 
 export function nivelDe(total) {
@@ -65,9 +65,11 @@ export function telaConquistas(conta) {
         corpo.replaceChildren(...[
             cartaoNivel(c.total, c.mes),
             c.em_ministerio ? null : h('p', { class: 'conquistas-aviso' }, icone('info', 'icone icone-p'),
-                'Você ainda não está em nenhum ministério. Fale com o líder para entrar e ganhar 10 pontos por mês, além dos cultos em que servir.'),
-            h('p', { class: 'conquistas-como' },
-                'Servir num culto 10 · Estar num ministério 10 por mês · Postar 5 por semana · Semana seguida +5 · Entrar no app 1 por dia · Acertar a pergunta do dia 1'),
+                'Você não está em nenhum ministério: entrar vale 10 por mês.'),
+            // as regras ficam fechadas: só abre quem quer saber (D162)
+            h('details', { class: 'conquistas-como' }, h('summary', null, 'Como ganhar pontos'),
+                h('ul', null, ['Servir num culto: 10', 'Estar num ministério: 10 por mês', 'Postar no mural: 5 por semana',
+                    'Semana seguida: +5', 'Entrar no app: 1 por dia', 'Acertar a pergunta do dia: 1'].map((t) => h('li', null, t)))),
             conta.pessoa ? secaoColecao(c.total) : null,
             secaoRanking(ranking.error ? null : ranking.data),
             secaoExtrato(c.extrato),
@@ -80,9 +82,9 @@ export function telaConquistas(conta) {
         const itens = ITENS.filter((x) => x.pontos === NIVEIS[n.indice + 1][1]);
         return h('span', { class: 'conquistas-proxima' },
             h('span', null, `No nível ${n.proximo.nome}:`),
-            itens.map((x) => h('span', { class: 'conquistas-mini', title: x.nome, style: { background: x.amostra } })),
-            h('span', { class: 'conquistas-proxima-nomes' }, itens.map((x) => x.nome).join(', ')));
+            minis(itens));
     }
+    function minis(itens) { return itens.map((x) => h('span', { class: 'conquistas-mini', title: x.nome, style: { background: x.amostra } })); }
 
     // Subiu de nível desde a última vez que abriu: festa (o aparelho lembra o último visto)
     function festejarNivel(total) {
@@ -118,12 +120,12 @@ export function telaConquistas(conta) {
         const nivelAtual = nivelDe(total).indice;
         const nomeDoNivel = (pontos) => NIVEIS.find(([, p]) => p === pontos)?.[0];
         const niveis = h('ol', { class: 'niveis', 'aria-label': 'Níveis e o que cada um libera' }, NIVEIS.map(([nome, pontos], i) => {
-            const itens = ITENS.filter((x) => x.pontos === pontos).map((x) => x.nome).join(', ');
+            const itens = ITENS.filter((x) => x.pontos === pontos);
             return h('li', { class: `nivel-linha${i === nivelAtual ? ' atual' : ''}${i > nivelAtual ? ' travado' : ''}` },
                 h('span', { class: 'nivel-numero' }, String(i + 1)),
-                h('span', { class: 'nivel-nome' }, nome, i === nivelAtual ? ' · você está aqui' : ''),
+                h('span', { class: 'nivel-nome' }, nome, i === nivelAtual ? ' · você' : ''),
                 h('span', { class: 'nivel-pontos' }, pontos ? pts(pontos) : 'de graça'),
-                h('span', { class: 'nivel-itens' }, itens));
+                h('span', { class: 'nivel-itens', role: 'img', 'aria-label': itens.map((x) => x.nome).join(', ') }, minis(itens)));
         }));
 
         const grupo = ([categoria, nomeGrupo]) => {
@@ -143,13 +145,13 @@ export function telaConquistas(conta) {
                 const presente = Boolean(item && total < item.pontos && presentes.has(item.id));
                 const livre = !item || total >= item.pontos || presente;
                 const b = h('button', {
-                    type: 'button', class: `item-visual${livre ? '' : ' travado'}${item?.pontos >= 3200 ? ' lendario' : ''}`,
+                    type: 'button', class: `item-visual${livre ? '' : ' travado'}${item?.pontos >= 1000 ? ' lendario' : ''}`,
                     'aria-label': item ? `${item.nome}${livre ? '' : `, nível ${nomeDoNivel(item.pontos)}`}` : `${nomeGrupo}: padrão`,
                 },
                     h('span', { class: 'item-amostra', style: item ? { background: item.amostra } : null },
                         !livre && icone('cadeado', 'icone icone-p')),
                     h('span', null, item?.nome ?? 'Padrão'),
-                    item && h('span', { class: 'item-trava' }, presente ? 'Presente' : livre ? 'Liberado' : nomeDoNivel(item.pontos)));
+                    item && (presente || !livre) && h('span', { class: 'item-trava' }, presente ? 'Presente' : nomeDoNivel(item.pontos)));
                 b.addEventListener('click', () => (item ? folhaItem(item, { livre, presente, total, usar }) : usar(null)));
                 botoes.push({ b, item });
                 return h('li', null, b);
@@ -160,7 +162,6 @@ export function telaConquistas(conta) {
         };
         return h('section', null,
             h('h2', { class: 'rotulo-secao' }, 'Coleção'),
-            h('p', { class: 'conquistas-como' }, 'Cada nível libera itens novos. Toque num item para ver como fica e quanto falta.'),
             niveis,
             CATEGORIAS.map(grupo));
     }
@@ -177,8 +178,7 @@ export function telaConquistas(conta) {
         const status = presente ? 'Você ganhou de presente.'
             : livre ? 'Liberado para você.'
             : `Faltam ${pts(item.pontos - total)} para o nível ${nivel}.`;
-        const acao = !livre
-            ? h('p', { class: 'item-previa-status' }, 'Ganhe pontos servindo nos cultos (10), estando num ministério (10 por mês), postando (5 por semana), entrando no app e acertando a pergunta do dia (1 cada).')
+        const acao = !livre ? null
             : emUso ? h('button', { type: 'button', class: 'botao-secundario', disabled: true }, 'Em uso')
             : h('button', { type: 'button', class: 'botao-principal', onclick: async () => { if (await usar(item)) folha.fechar(); } }, 'Usar');
         const folha = abrirFolha({
