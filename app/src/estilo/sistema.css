@@ -1519,8 +1519,10 @@ blockquote.mural-palavra { position: relative; margin: 0; padding: 46px var(--es
 .reacao-amem-texto { display: inline-block; }
 
 /* Publicar */
-.mural-tipos { margin: 0 0 var(--esp-2); }
-.mural-form .campo[hidden] { display: none; }
+.mural-form .campo[hidden], .mural-escolher[hidden] { display: none; }
+/* Uma foto só ocupa a largura toda, como a prévia do Instagram */
+.mural-escolhidas:has(> :only-child) { grid-template-columns: 1fr; }
+.mural-escolhida:only-child { aspect-ratio: 4 / 3; border-radius: var(--raio-3); }
 .campo-rotulo { font-size: 15px; font-weight: 600; color: var(--cor-texto); }
 .mural-escolher { cursor: pointer; }
 .mural-escolher:has(+ input:focus-visible) { outline: 3px solid var(--cor-foco); outline-offset: 2px; }
@@ -1772,19 +1774,6 @@ blockquote.mural-palavra { position: relative; margin: 0; padding: 46px var(--es
 }
 .mural-convite-foto:active { transform: scale(0.98); transition-duration: 0.12s; }
 @media (hover: hover) { .mural-convite-foto:hover { border-color: var(--cor-marca); } }
-.foto-membro-quadro {
-    position: relative;
-    display: grid; place-items: center; align-content: center; gap: var(--esp-2);
-    aspect-ratio: 4 / 3; overflow: hidden;
-    border: 1px dashed var(--cor-borda-forte); border-radius: var(--raio-3);
-    background: var(--cor-superficie-rebaixada); color: var(--cor-texto-2);
-    font: 600 15px/1 var(--fonte-texto); cursor: pointer;
-}
-.foto-membro-quadro:has(+ input:focus-visible) { outline: 3px solid var(--cor-foco); outline-offset: 2px; }
-.foto-membro-icone { width: 32px; height: 32px; }
-.foto-membro-quadro.com-foto { border-style: solid; }
-.foto-membro-quadro img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: fundoEntra 0.3s ease; }
-.foto-membro-trocar { position: absolute; right: var(--esp-2); bottom: var(--esp-2); padding: 6px 12px; border-radius: var(--raio-pilula); background: rgba(31, 21, 19, 0.6); color: #fff; font-size: 14px; }
 .foto-membro-contador { justify-self: end; align-self: flex-end; font-variant-numeric: tabular-nums; }
 .foto-membro-regras { margin: 0; text-align: center; }
 

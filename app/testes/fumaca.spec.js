@@ -50,6 +50,17 @@ test('Comunicação publica um aviso no mural', async ({ page, simular }) => {
         .toMatchObject({ p_tipo: 'aviso', p_titulo: 'Mutirão de limpeza', p_avisar: false });
 });
 
+test('Comunicação publica fotos com texto, sem escolher o tipo (D154)', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta({ cargos: ['comunicacao'] }), { rpc: { publicar_no_mural: 'novo' } });
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.locator('#mural-escolher-fotos').setInputFiles(['public/icone-192.png', 'public/icone-512.png']);
+    await expect(page.locator('.mural-escolhida')).toHaveCount(2);
+    await page.getByLabel('Legenda (opcional)').fill('Que culto!');
+    await page.locator('.mural-form button[type=submit]').click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'publicar_no_mural')?.args)
+        .toMatchObject({ p_tipo: 'fotos', p_titulo: null, p_texto: 'Que culto!', p_referencia: null, p_fotos: [expect.stringMatching(/^[0-9a-f-]{36}.(webp|jpg)$/), expect.any(String)] });
+});
+
 test('quem publica edita o texto do aviso', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta({ cargos: ['comunicacao'] }), { mural_publicacao: [PUBLICACAO] });
     await page.getByRole('button', { name: 'Opções da publicação' }).click();
@@ -79,7 +90,11 @@ test('membro compartilha uma foto depois do culto', async ({ page, simular }) =>
     const espaco = { pode: true, volta_em: '2026-11-29', culto_recente: 'Culto da Família' };
     await simular.abrir('#/inicio', umaConta(), { rpc: { posso_compartilhar: [espaco], compartilhar_no_mural: 'novo' } });
     await page.getByRole('button', { name: /Foi no Culto da Família\?/ }).click();
-    await page.locator('#foto-membro').setInputFiles('public/icone-192.png');
+    await expect(page.locator('#mural-texto')).toHaveAttribute('maxlength', '280');
+    await page.locator('#mural-escolher-fotos').setInputFiles('public/icone-192.png');
+    // Com foto, o texto vira legenda: até 140, e a referência some
+    await expect(page.locator('#mural-texto')).toHaveAttribute('maxlength', '140');
+    await expect(page.getByLabel('Referência (opcional)')).toBeHidden();
     await page.getByLabel('Legenda (opcional)').fill('Que culto!');
     await page.locator('form').getByRole('button', { name: 'Compartilhar' }).click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'compartilhar_no_mural')?.args)
@@ -93,9 +108,8 @@ test('membro compartilha uma palavra, sem culto recente', async ({ page, simular
     await simular.abrir('#/inicio', umaConta(), { rpc: { posso_compartilhar: [espaco], compartilhar_no_mural: 'novo' } });
     await expect(page.getByRole('button', { name: /Foi no/ })).toHaveCount(0);
     await page.locator('.mural-publicar').click();
-    await page.getByRole('tab', { name: 'Palavra' }).click();
-    await expect(page.locator('#compartilhar-texto')).toHaveAttribute('maxlength', '280');
-    await page.getByLabel('Versículo ou mensagem').fill('O Senhor é o meu pastor; nada me faltará.');
+    await expect(page.getByRole('tab')).toHaveCount(0); // sem escolher o tipo antes (D154)
+    await page.getByLabel('Texto', { exact: true }).fill('O Senhor é o meu pastor; nada me faltará.');
     await page.getByLabel('Referência (opcional)').fill('Salmo 23:1');
     await page.locator('form').getByRole('button', { name: 'Compartilhar' }).click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'compartilhar_no_mural')?.args)

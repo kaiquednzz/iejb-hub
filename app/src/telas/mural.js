@@ -177,11 +177,11 @@ export function blocoMural(conta, { aoCarregar } = {}) {
             h('h2', { id: 'titulo-mural', class: 'rotulo-secao' }, 'Mural'));
         if (publica) {
             const novo = h('button', { type: 'button', class: 'rotulo-secao-acao mural-publicar' }, icone('mais', 'icone icone-p'), 'Publicar');
-            novo.addEventListener('click', () => folhaPublicar(conta, carregar));
+            novo.addEventListener('click', () => folhaNovaPublicacao({ conta, membro: false, aoPublicar: carregar }));
             cabeca.append(novo);
         } else if (possoCompartilhar) {
             const novo = h('button', { type: 'button', class: 'rotulo-secao-acao mural-publicar' }, icone('mais', 'icone icone-p'), 'Compartilhar');
-            novo.addEventListener('click', () => folhaCompartilhar('fotos'));
+            novo.addEventListener('click', compartilhar);
             cabeca.append(novo);
         }
         const itens = publicacoes.map((p, i) => h('li', { style: { '--i': Math.min(i, 5) } }, cartao(p)));
@@ -209,106 +209,12 @@ export function blocoMural(conta, { aoCarregar } = {}) {
                 h('span', { class: 'item-nome' }, `Foi no ${nomeDoCulto}?`),
                 h('span', { class: 'item-apoio' }, 'Compartilhe uma foto ou uma palavra')),
             icone('mais', 'icone icone-p item-seta'));
-        b.addEventListener('click', () => folhaCompartilhar('fotos'));
+        b.addEventListener('click', compartilhar);
         return b;
     }
 
-    function folhaCompartilhar(inicial) {
-        let tipo = inicial;
-        let arquivo = null;
-        let previa = null;
-        const aviso = caixaDeAviso();
-        const segmentos = h('div', { class: 'segmentos mural-tipos', role: 'tablist', 'aria-label': 'O que compartilhar', style: { '--n': 2 } });
-
-        const escolher = h('input', { type: 'file', accept: 'image/*', class: 'sr-only', id: 'foto-membro' });
-        const quadro = h('label', { for: 'foto-membro', class: 'foto-membro-quadro' },
-            icone('imagem', 'icone foto-membro-icone'), h('span', null, 'Escolher a foto'));
-        const texto = h('textarea', { id: 'compartilhar-texto', class: 'campo-texto', rows: 2 });
-        const rotuloTexto = h('label', { for: 'compartilhar-texto' });
-        const contador = h('span', { class: 'campo-dica foto-membro-contador', 'aria-live': 'polite' });
-        const referencia = h('input', { id: 'compartilhar-referencia', maxlength: 60, autocomplete: 'off', placeholder: 'Ex.: Salmo 23:1' });
-        const campoFoto = h('div', { class: 'campo' }, quadro, escolher);
-        const campoReferencia = h('div', { class: 'campo' }, h('label', { for: 'compartilhar-referencia' }, 'Referência (opcional)'), referencia);
-        const postar = h('button', { type: 'submit', class: 'botao-principal botao-largo' }, 'Compartilhar');
-        const form = h('form', { class: 'form', novalidate: true },
-            segmentos, campoFoto,
-            h('div', { class: 'campo' }, rotuloTexto, texto, contador),
-            campoReferencia, aviso.elemento, postar,
-            h('p', { class: 'campo-dica foto-membro-regras' }, 'Um por semana. Some em 90 dias.'));
-        const folha = abrirFolha({ titulo: 'Compartilhar no mural', conteudo: form, aoFechar: () => previa && URL.revokeObjectURL(previa) });
-
-        const limite = () => (tipo === 'fotos' ? 140 : 280);
-        const contar = () => { contador.textContent = `${texto.value.length}/${limite()}`; };
-        texto.addEventListener('input', contar);
-
-        function desenharTipo() {
-            const OPCOES = [['fotos', 'Foto'], ['palavra', 'Palavra']];
-            segmentos.style.setProperty('--ativo', OPCOES.findIndex(([id]) => id === tipo));
-            segmentos.replaceChildren(...OPCOES.map(([id, nome]) => {
-                const b = h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === tipo) }, nome);
-                b.addEventListener('click', () => { tipo = id; aviso.limpar(); desenharTipo(); });
-                return b;
-            }));
-            campoFoto.hidden = tipo !== 'fotos';
-            campoReferencia.hidden = tipo !== 'palavra';
-            rotuloTexto.textContent = tipo === 'fotos' ? 'Legenda (opcional)' : 'Versículo ou mensagem';
-            texto.placeholder = tipo === 'fotos' ? 'Escreva algo' : '';
-            texto.rows = tipo === 'fotos' ? 2 : 4;
-            texto.maxLength = limite();
-            if (texto.value.length > limite()) texto.value = texto.value.slice(0, limite());
-            contar();
-        }
-        desenharTipo();
-
-        escolher.addEventListener('change', () => {
-            const a = escolher.files?.[0];
-            if (!a || !a.type.startsWith('image/')) return;
-            arquivo = a;
-            if (previa) URL.revokeObjectURL(previa);
-            previa = URL.createObjectURL(a);
-            quadro.classList.add('com-foto');
-            quadro.replaceChildren(h('img', { src: previa, alt: 'A foto escolhida' }), h('span', { class: 'foto-membro-trocar' }, 'Trocar'));
-            aviso.limpar();
-        });
-
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            aviso.limpar();
-            if (tipo === 'fotos' && !arquivo) return aviso.mostrar('Escolha a foto.');
-            if (tipo === 'palavra' && !texto.value.trim()) return aviso.mostrar('Escreva a palavra.');
-            comCarregando(postar, async () => {
-                const subidas = [];
-                try {
-                    let nome = null;
-                    if (tipo === 'fotos') {
-                        postar.textContent = 'Enviando…';
-                        // 1280 px: menor que as fotos da Comunicação (1600), para pesar pouco
-                        const [grande, mini] = await Promise.all([reduzirImagem(arquivo, 1280), reduzirImagem(arquivo, 480)]);
-                        nome = `membros/${meuId}/${crypto.randomUUID()}.${grande.type === 'image/webp' ? 'webp' : 'jpg'}`;
-                        for (const [caminho, blob] of [[nome, grande], [miniatura(nome), mini]]) {
-                            const { error } = await supabase.storage.from('mural').upload(caminho, blob, { contentType: blob.type, upsert: false });
-                            if (error) throw error;
-                            subidas.push(caminho);
-                        }
-                    }
-                    const { error } = await supabase.rpc('compartilhar_no_mural', {
-                        p_tipo: tipo,
-                        p_texto: texto.value.trim() || null,
-                        p_referencia: tipo === 'palavra' ? (referencia.value.trim() || null) : null,
-                        p_foto: nome,
-                    });
-                    if (error) throw error;
-                    folha.fechar();
-                    avisar('Compartilhado no mural.');
-                    carregar();
-                } catch (erro) {
-                    console.error(erro);
-                    if (subidas.length) supabase.storage.from('mural').remove(subidas);
-                    postar.textContent = 'Compartilhar';
-                    aviso.mostrar(mensagemDoBanco(erro, 'Não foi possível compartilhar. Tente de novo.'));
-                }
-            });
-        });
+    function compartilhar() {
+        folhaNovaPublicacao({ conta, membro: true, aoPublicar: carregar });
     }
 
     // --- Um cartão -----------------------------------------------------------
@@ -790,63 +696,69 @@ export function abrirVisorDeFotos({ titulo, urls, inicio = 0, origem }) {
     fechar.focus();
 }
 
-// --- Publicar ---------------------------------------------------------------
-function folhaPublicar(conta, aoPublicar) {
-    let tipo = 'aviso';
+// --- Nova publicação (D154) ---------------------------------------------------
+// Uma folha só, como no Instagram: fotos em cima, texto embaixo, sem escolher
+// o tipo antes. O tipo sai do que a pessoa pôs:
+//   * com foto → 'fotos' (o texto vira legenda);
+//   * sem foto, com título e sem referência (só a equipe) → 'aviso';
+//   * sem foto, o resto → 'palavra' (texto, com a referência opcional).
+// Membro (D72): 1 foto, legenda até 140 ou texto até 280, um post por semana.
+// Equipe (pastor, Comunicação, admin): até 10 fotos, título, fixar e notificar.
+function folhaNovaPublicacao({ conta, membro, aoPublicar }) {
+    const maxFotos = membro ? 1 : MAX_FOTOS;
+    const nomeDoBotao = membro ? 'Compartilhar' : 'Publicar';
     let fotos = []; // { arquivo, url (prévia local) }
     const aviso = caixaDeAviso();
 
-    const segmentos = h('div', { class: 'segmentos mural-tipos', role: 'tablist', 'aria-label': 'O que publicar', style: { '--n': 3 } });
-    const titulo = h('input', { id: 'mural-titulo', name: 'titulo', maxlength: 80, autocomplete: 'off' });
-    const texto = h('textarea', { id: 'mural-texto', name: 'texto', class: 'campo-texto', rows: 4, maxlength: 1000 });
-    const referencia = h('input', { id: 'mural-referencia', name: 'referencia', maxlength: 60, autocomplete: 'off', placeholder: 'Ex.: Salmo 23:1' });
-    const rotuloTitulo = h('label', { for: 'mural-titulo' });
-    const rotuloTexto = h('label', { for: 'mural-texto' });
-    const campoTitulo = h('div', { class: 'campo' }, rotuloTitulo, titulo);
-    const campoTexto = h('div', { class: 'campo' }, rotuloTexto, texto);
-    const campoReferencia = h('div', { class: 'campo' }, h('label', { for: 'mural-referencia' }, 'Referência (opcional)'), referencia);
-
-    const escolher = h('input', { type: 'file', accept: 'image/*', multiple: true, class: 'sr-only', id: 'mural-escolher-fotos' });
+    const escolher = h('input', { type: 'file', accept: 'image/*', multiple: !membro, class: 'sr-only', id: 'mural-escolher-fotos' });
     const grade = h('ul', { class: 'mural-escolhidas' });
+    const botaoEscolher = h('label', { for: 'mural-escolher-fotos', class: 'botao-secundario botao-largo mural-escolher' });
     const contadorFotos = h('p', { class: 'campo-dica', 'aria-live': 'polite' });
-    const campoFotos = h('div', { class: 'campo' },
-        h('span', { class: 'campo-rotulo' }, 'Fotos'),
-        grade,
-        h('label', { for: 'mural-escolher-fotos', class: 'botao-secundario botao-largo mural-escolher' }, icone('imagem', 'icone icone-p'), 'Escolher fotos'),
-        escolher, contadorFotos);
+    const campoFotos = h('div', { class: 'campo' }, grade, botaoEscolher, escolher, !membro && contadorFotos);
+
+    const titulo = h('input', { id: 'mural-titulo', name: 'titulo', maxlength: 80, autocomplete: 'off', placeholder: 'Ex.: Cantata de Natal' });
+    const texto = h('textarea', { id: 'mural-texto', name: 'texto', class: 'campo-texto', rows: 4, placeholder: 'Escreva algo' });
+    const rotuloTexto = h('label', { for: 'mural-texto' });
+    const contador = h('span', { class: 'campo-dica foto-membro-contador', 'aria-live': 'polite' });
+    const referencia = h('input', { id: 'mural-referencia', name: 'referencia', maxlength: 60, autocomplete: 'off', placeholder: 'Ex.: Salmo 23:1' });
+    const campoReferencia = h('div', { class: 'campo' }, h('label', { for: 'mural-referencia' }, 'Referência (opcional)'), referencia);
 
     const hoje = hojeEmBrasilia();
     const dataFixar = h('input', { type: 'date', id: 'mural-fixar', min: hoje, value: somarDias(hoje, 7) });
     const campoFixar = h('div', { class: 'campo', hidden: true }, h('label', { for: 'mural-fixar' }, 'Fica no topo até'), dataFixar);
     let fixar = false;
     let avisar_ = false;
-    const chaveFixar = interruptor({ rotulo: 'Fixar no topo', descricao: 'Fica em primeiro até o dia escolhido', ligado: false,
-        aoMudar: (v) => { fixar = v; campoFixar.hidden = !v; return true; } });
-    const chaveAvisar = interruptor({ rotulo: 'Notificar a igreja', descricao: 'Chega no celular de todo mundo. Use só no que é importante.', ligado: false,
-        aoMudar: (v) => { avisar_ = v; return true; } });
+    const extrasDaEquipe = membro ? null : [
+        interruptor({ rotulo: 'Fixar no topo', descricao: 'Fica em primeiro até o dia escolhido', ligado: false,
+            aoMudar: (v) => { fixar = v; campoFixar.hidden = !v; return true; } }),
+        campoFixar,
+        interruptor({ rotulo: 'Notificar a igreja', descricao: 'Chega no celular de todo mundo. Use só no que é importante.', ligado: false,
+            aoMudar: (v) => { avisar_ = v; return true; } }),
+    ];
 
-    const enviar = h('button', { type: 'submit', class: 'botao-principal botao-largo' }, 'Publicar');
+    const enviar = h('button', { type: 'submit', class: 'botao-principal botao-largo' }, nomeDoBotao);
     const form = h('form', { class: 'form mural-form', novalidate: true },
-        segmentos, campoFotos, campoTitulo, campoTexto, campoReferencia,
-        chaveFixar, campoFixar, chaveAvisar, aviso.elemento, enviar);
+        campoFotos,
+        !membro && h('div', { class: 'campo' }, h('label', { for: 'mural-titulo' }, 'Título (opcional)'), titulo),
+        h('div', { class: 'campo' }, rotuloTexto, texto, membro && contador),
+        campoReferencia, extrasDaEquipe, aviso.elemento, enviar,
+        membro && h('p', { class: 'campo-dica foto-membro-regras' }, 'Um por semana. Some em 90 dias.'));
 
-    const folha = abrirFolha({ titulo: 'Publicar no mural', conteudo: form, aoFechar: () => fotos.forEach((f) => URL.revokeObjectURL(f.url)) });
+    const folha = abrirFolha({ titulo: 'Nova publicação', conteudo: form, aoFechar: () => fotos.forEach((f) => URL.revokeObjectURL(f.url)) });
 
-    function desenharTipo() {
-        const TIPOS_DO_FORM = [['aviso', 'Aviso'], ['fotos', 'Fotos'], ['palavra', 'Palavra']];
-        segmentos.style.setProperty('--ativo', TIPOS_DO_FORM.findIndex(([id]) => id === tipo));
-        segmentos.replaceChildren(...TIPOS_DO_FORM.map(([id, nome]) => {
-            const b = h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === tipo) }, nome);
-            b.addEventListener('click', () => { tipo = id; aviso.limpar(); desenharTipo(); });
-            return b;
-        }));
-        campoFotos.hidden = tipo !== 'fotos';
-        campoReferencia.hidden = tipo !== 'palavra';
-        rotuloTitulo.textContent = tipo === 'palavra' ? 'Título (opcional)' : tipo === 'fotos' ? 'Do que são as fotos?' : 'Título';
-        titulo.placeholder = tipo === 'fotos' ? 'Ex.: Culto da Família' : tipo === 'aviso' ? 'Ex.: Cantata de Natal' : '';
-        rotuloTexto.textContent = tipo === 'palavra' ? 'A palavra' : 'Texto (opcional)';
+    const limite = () => (!membro ? 1000 : fotos.length ? 140 : 280);
+    const contar = () => { contador.textContent = `${texto.value.length}/${limite()}`; };
+    texto.addEventListener('input', contar);
+
+    // O que muda com ou sem foto: legenda ou texto, e a referência (só no texto)
+    function ajustar() {
+        const comFoto = fotos.length > 0;
+        rotuloTexto.textContent = comFoto ? 'Legenda (opcional)' : 'Texto';
+        campoReferencia.hidden = comFoto;
+        texto.maxLength = limite();
+        if (texto.value.length > limite()) texto.value = texto.value.slice(0, limite());
+        contar();
     }
-    desenharTipo();
 
     function desenharFotos() {
         grade.replaceChildren(...fotos.map((f, i) => {
@@ -854,25 +766,31 @@ function folhaPublicar(conta, aoPublicar) {
             tirar.addEventListener('click', () => { URL.revokeObjectURL(f.url); fotos.splice(i, 1); desenharFotos(); });
             return h('li', { class: 'mural-escolhida' }, h('img', { src: f.url, alt: '' }), tirar);
         }));
-        contadorFotos.textContent = fotos.length ? `${fotos.length} de ${MAX_FOTOS} fotos` : `Até ${MAX_FOTOS} fotos.`;
+        botaoEscolher.hidden = fotos.length >= maxFotos;
+        botaoEscolher.replaceChildren(icone('imagem', 'icone icone-p'), membro ? 'Pôr uma foto' : fotos.length ? 'Pôr mais fotos' : 'Pôr fotos');
+        contadorFotos.textContent = fotos.length ? `${fotos.length} de ${maxFotos} fotos` : `Até ${maxFotos} fotos, se quiser.`;
+        ajustar();
     }
     desenharFotos();
 
     escolher.addEventListener('change', () => {
         const novas = [...escolher.files].filter((a) => a.type.startsWith('image/'));
-        const cabem = MAX_FOTOS - fotos.length;
-        if (novas.length > cabem) avisar(`Cabem só ${MAX_FOTOS} fotos. Fiquei com as ${cabem} primeiras.`);
+        const cabem = maxFotos - fotos.length;
+        if (novas.length > cabem && !membro) avisar(`Cabem só ${maxFotos} fotos. Fiquei com as ${cabem} primeiras.`);
         fotos.push(...novas.slice(0, cabem).map((arquivo) => ({ arquivo, url: URL.createObjectURL(arquivo) })));
         escolher.value = '';
+        aviso.limpar();
         desenharFotos();
     });
 
+    const tipoDoPost = () => (fotos.length ? 'fotos'
+        : !membro && titulo.value.trim() && !referencia.value.trim() ? 'aviso' : 'palavra');
+
     function problema() {
-        const t = titulo.value.trim();
-        const x = texto.value.trim();
-        if (tipo === 'aviso' && !t) return 'Escreva o título do aviso.';
-        if (tipo === 'fotos' && !fotos.length) return 'Escolha pelo menos uma foto.';
-        if (tipo === 'palavra' && !x) return 'Escreva a palavra.';
+        const tipo = tipoDoPost();
+        if (tipo === 'palavra' && !texto.value.trim()) {
+            return membro ? 'Ponha uma foto ou escreva algo.' : (titulo.value.trim() ? 'Escreva o texto.' : 'Ponha fotos ou escreva algo.');
+        }
         if (fixar && (!dataFixar.value || dataFixar.value < hoje)) return 'Escolha até quando fica no topo.';
         return null;
     }
@@ -882,44 +800,73 @@ function folhaPublicar(conta, aoPublicar) {
         aviso.limpar();
         const erro = problema();
         if (erro) return aviso.mostrar(erro);
-        comCarregando(enviar, publicar);
+        comCarregando(enviar, membro ? compartilhar : publicar);
     });
 
-    async function publicar() {
+    // Sobe cada foto em dois tamanhos (grande e miniatura) e devolve os nomes
+    // das grandes. `subidas` junta tudo, para apagar se a publicação falhar.
+    async function subirFotos(pasta, lado, subidas) {
+        const nomes = [];
+        for (const [i, f] of fotos.entries()) {
+            enviar.textContent = fotos.length > 1 ? `Enviando foto ${i + 1} de ${fotos.length}…` : 'Enviando…';
+            const [grande, mini] = await Promise.all([reduzirImagem(f.arquivo, lado), reduzirImagem(f.arquivo, 480)]);
+            const nome = `${pasta}${crypto.randomUUID()}.${grande.type === 'image/webp' ? 'webp' : 'jpg'}`;
+            for (const [caminho, blob] of [[nome, grande], [miniatura(nome), mini]]) {
+                const { error } = await supabase.storage.from('mural').upload(caminho, blob, { contentType: blob.type, upsert: false });
+                if (error) throw error;
+                subidas.push(caminho);
+            }
+            nomes.push(nome);
+        }
+        return nomes;
+    }
+
+    async function enviarCom(chamar, mensagem) {
         const subidas = [];
         try {
-            // Sobe as fotos antes (grande e miniatura); se publicar falhar, apaga
-            for (const [i, f] of fotos.entries()) {
-                enviar.textContent = `Enviando foto ${i + 1} de ${fotos.length}…`;
-                const [grande, mini] = await Promise.all([reduzirImagem(f.arquivo, 1600), reduzirImagem(f.arquivo, 480)]);
-                const nome = `${crypto.randomUUID()}.${grande.type === 'image/webp' ? 'webp' : 'jpg'}`;
-                for (const [caminho, blob] of [[nome, grande], [miniatura(nome), mini]]) {
-                    const { error } = await supabase.storage.from('mural').upload(caminho, blob, { contentType: blob.type, upsert: false });
-                    if (error) throw error;
-                    subidas.push(caminho);
-                }
-            }
-            enviar.textContent = 'Publicando…';
-            const { error } = await supabase.rpc('publicar_no_mural', {
-                p_tipo: tipo,
-                p_titulo: titulo.value.trim() || null,
-                p_texto: texto.value.trim() || null,
-                p_referencia: tipo === 'palavra' ? (referencia.value.trim() || null) : null,
-                p_fotos: subidas.filter((n) => !n.includes('-mini.')),
-                p_fixado_ate: fixar ? dataFixar.value : null,
-                p_avisar: avisar_,
-            });
+            const { error } = await chamar(subidas);
             if (error) throw error;
             folha.fechar();
-            avisar(avisar_ ? 'Publicado. A igreja vai receber a notificação.' : 'Publicado no mural.');
-            anunciar('Publicado no mural.');
+            avisar(mensagem);
+            anunciar(mensagem);
             aoPublicar();
         } catch (erro) {
             console.error(erro);
             if (subidas.length) supabase.storage.from('mural').remove(subidas);
-            enviar.textContent = 'Publicar';
+            enviar.textContent = nomeDoBotao;
             aviso.mostrar(mensagemDoBanco(erro, erro?.message?.startsWith('A imagem') ? erro.message : 'Não foi possível publicar. Tente de novo.'));
         }
+    }
+
+    // Membro: a foto vai na pasta dele, em 1280 px (pesa menos que as da equipe)
+    function compartilhar() {
+        const tipo = tipoDoPost();
+        return enviarCom(async (subidas) => {
+            const [foto = null] = await subirFotos(`membros/${conta.pessoa.id}/`, 1280, subidas);
+            return supabase.rpc('compartilhar_no_mural', {
+                p_tipo: tipo,
+                p_texto: texto.value.trim() || null,
+                p_referencia: tipo === 'palavra' ? (referencia.value.trim() || null) : null,
+                p_foto: foto,
+            });
+        }, 'Compartilhado no mural.');
+    }
+
+    function publicar() {
+        const tipo = tipoDoPost();
+        return enviarCom(async (subidas) => {
+            const nomes = await subirFotos('', 1600, subidas);
+            enviar.textContent = 'Publicando…';
+            return supabase.rpc('publicar_no_mural', {
+                p_tipo: tipo,
+                p_titulo: titulo.value.trim() || null,
+                p_texto: texto.value.trim() || null,
+                p_referencia: tipo === 'palavra' ? (referencia.value.trim() || null) : null,
+                p_fotos: nomes,
+                p_fixado_ate: fixar ? dataFixar.value : null,
+                p_avisar: avisar_,
+            });
+        }, avisar_ ? 'Publicado. A igreja vai receber a notificação.' : 'Publicado no mural.');
     }
 }
 
