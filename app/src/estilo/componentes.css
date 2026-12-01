@@ -35,11 +35,14 @@
 
 /* Secundário: fundo vermelho bem claro, texto da marca */
 .botao-secundario { background: var(--cor-marca-sutil); color: var(--cor-marca); }
+/* Mesma cor no hover e no pressed, calculada do token: funciona no escuro */
+.botao-secundario:active:not(:disabled) { background: color-mix(in srgb, var(--cor-marca-sutil), var(--cor-marca) 12%); }
 @media (hover: hover) {
-    .botao-secundario:hover:not(:disabled) { background: #F0D6D3; }
+    .botao-secundario:hover:not(:disabled) { background: color-mix(in srgb, var(--cor-marca-sutil), var(--cor-marca) 12%); }
 }
 
 .botao-perigo { background: var(--cor-perigo); color: #fff; }
+.botao-perigo:active:not(:disabled) { background: color-mix(in srgb, var(--cor-perigo), #000 16%); }
 
 /* Ação destrutiva discreta (fim das folhas): texto vermelho, sem fundo */
 .botao-texto-perigo {
@@ -110,6 +113,17 @@
 }
 .botao-secundario.carregando::after { border-color: rgb(var(--marca-rgb) / 0.2); border-top-color: var(--principal); }
 @keyframes girar { to { rotate: 1turn; } }
+/* Movimento reduzido: o reset global (base.css) congelaria o spinner e a
+   pessoa ficaria sem saber que está esperando. Sem giro: pulso de opacidade. */
+@keyframes espera { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+    .carregando::after {
+        animation-name: espera !important;
+        animation-duration: 1.4s !important;
+        animation-iteration-count: infinite !important;
+        animation-timing-function: ease-in-out !important;
+    }
+}
 
 .link-discreto {
     align-self: center;
@@ -186,7 +200,9 @@
     padding: 12px 14px;
     background: var(--cor-sucesso-sutil);
     color: var(--cor-sucesso);
+    animation: avisoOk 0.3s var(--ease-out);
 }
+@keyframes avisoOk { from { opacity: 0; translate: 0 -6px; } }
 @keyframes tremer {
     20% { translate: -6px 0; }
     45% { translate: 5px 0; }

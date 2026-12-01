@@ -618,9 +618,11 @@ fieldset.campo { border: none; padding: 0; margin: 0; min-width: 0; }
     translate: -50% 20px;
     opacity: 0;
     pointer-events: none;
-    transition: translate 0.5s var(--mola), opacity 0.25s ease;
+    /* Saída (estado base): acelera e some rápido, sem quicar para baixo */
+    transition: translate 0.22s cubic-bezier(0.7, 0, 0.84, 0), opacity 0.18s ease-in;
 }
-.toast.visivel { translate: -50% 0; opacity: 1; }
+/* Entrada: a mola de sempre */
+.toast.visivel { translate: -50% 0; opacity: 1; transition: translate 0.5s var(--mola), opacity 0.25s ease; }
 .toast:empty { display: none; }
 
 /* --- Ajustar foto (util/recorte.js) ------------------------------------ */
