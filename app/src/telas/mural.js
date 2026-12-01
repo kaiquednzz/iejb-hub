@@ -222,10 +222,8 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         const fixado = p.fixado_ate && p.fixado_ate >= hojeEmBrasilia();
         const corpo = [];
         if (p.tipo === 'palavra') {
-            corpo.push(h('blockquote', { class: 'mural-palavra' },
-                icone('aspas', 'icone mural-aspas'),
-                h('p', { class: 'mural-palavra-texto' }, p.texto),
-                p.referencia && h('cite', { class: 'mural-referencia' }, p.referencia)));
+            // Texto de post comum, sem aspas nem caixa (D154): a referência vem embaixo
+            corpo.push(textoComLerMais(p.texto), p.referencia && h('cite', { class: 'mural-referencia' }, p.referencia));
             if (p.titulo) corpo.unshift(h('h3', { class: 'mural-titulo' }, p.titulo));
         } else if (p.tipo !== 'fotos') {
             if (p.titulo) corpo.push(h('h3', { class: 'mural-titulo' }, p.titulo));

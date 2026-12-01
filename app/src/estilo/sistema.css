@@ -1375,8 +1375,8 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 
 /* --- Mural da igreja (D68) ------------------------------------------------ */
 /* Cada publicação é um recorte do boletim: papel branco, chapéu em versalete,
-   título em Playfair. A Palavra é a exceção editorial: creme, itálico grande
-   e as aspas da marca. Amém e coração ficam embaixo, discretos até tocar. */
+   título em Playfair. A Palavra é texto de post comum, com a referência
+   embaixo (D154). Amém e coração ficam embaixo, discretos até tocar. */
 .mural-secao { margin: 0; }
 .mural-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); margin: 0; padding: 0; list-style: none; }
 /* No celular o feed vai de ponta a ponta, como nas redes: sem cartão, um
@@ -1444,10 +1444,7 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 
 /* A Palavra */
 /* Como um "post de texto": o versículo num bloco próprio dentro do post */
-blockquote.mural-palavra { position: relative; margin: 0; padding: 46px var(--esp-5) var(--esp-5); border-radius: var(--raio-3); background: var(--cor-superficie-rebaixada); }
-.mural-aspas { position: absolute; top: 14px; left: var(--esp-4); width: 36px; height: 36px; color: var(--cor-marca); opacity: 0.35; stroke-width: 2; }
-.mural-palavra-texto { position: relative; margin: 0; font: italic 600 22px/1.4 var(--fonte-titulo); color: var(--cor-titulo); white-space: pre-line; text-wrap: pretty; }
-.mural-referencia { display: block; margin-top: var(--esp-3); font: var(--texto-rotulo); font-style: normal; letter-spacing: var(--rotulo-espaco); text-transform: uppercase; color: var(--cor-texto-2); }
+.mural-referencia { display: block; margin-top: var(--esp-1); font: var(--texto-rotulo); font-style: normal; letter-spacing: var(--rotulo-espaco); text-transform: uppercase; color: var(--cor-texto-2); }
 
 /* Fotos: carrossel de uma por vez, na largura do post (D110) */
 .mural-fotos { position: relative; margin: 0 calc(-1 * var(--esp-4)); aspect-ratio: 4 / 3; max-height: min(78vh, 640px); overflow: hidden; background: var(--cor-superficie-rebaixada); }
