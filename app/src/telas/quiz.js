@@ -21,11 +21,23 @@ export function blocoQuiz(conta) {
 
     // Respondida, a pergunta vira uma linha só e deixa o mural aparecer (D162)
     let aberto = false;
+    // Encolher e abrir deslizam a altura, em vez de pular de tamanho
+    function animar(mudar) {
+        const antes = caixa.offsetHeight;
+        mudar();
+        if (!antes || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const depois = caixa.offsetHeight;
+        caixa.style.overflow = 'hidden';
+        caixa.animate([{ height: `${antes}px` }, { height: `${depois}px` }], { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+            .finished.finally(() => { caixa.style.overflow = ''; });
+        [...caixa.children].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+            { duration: 260, delay: 120 + i * 40, easing: 'ease-out', fill: 'backwards' }));
+    }
     function resumo(q) {
         caixa.classList.add('encolhida');
         caixa.replaceChildren(h('button', {
             type: 'button', class: 'quiz-resumo', 'aria-expanded': 'false',
-            onclick: () => { aberto = true; desenhar(q, false); },
+            onclick: () => animar(() => { aberto = true; desenhar(q, false); }),
         },
             h('span', { class: 'quiz-selo' }, icone('livro', 'icone icone-p'), 'Pergunta do dia'),
             h('span', { class: `quiz-resumo-texto${q.acertou ? ' acertou' : ''}` },
@@ -52,7 +64,7 @@ export function blocoQuiz(conta) {
         caixa.classList.toggle('respondida', q.respondida);
         caixa.replaceChildren(...[
             h(q.respondida ? 'button' : 'div', q.respondida
-                ? { type: 'button', class: 'quiz-topo', 'aria-expanded': 'true', 'aria-label': 'Recolher a pergunta do dia', onclick: () => { aberto = false; desenhar(q, false); } }
+                ? { type: 'button', class: 'quiz-topo', 'aria-expanded': 'true', 'aria-label': 'Recolher a pergunta do dia', onclick: () => animar(() => { aberto = false; desenhar(q, false); }) }
                 : { class: 'quiz-topo' },
                 h('span', { class: 'quiz-selo' }, icone('livro', 'icone icone-p'), 'Pergunta do dia'),
                 h('span', { class: 'quiz-premio' }, q.respondida ? `${q.acertos} ${q.acertos === 1 ? 'acerto' : 'acertos'}` : 'vale 1 ponto')),
@@ -74,7 +86,7 @@ export function blocoQuiz(conta) {
                 return;
             }
             desenhar(data, true);
-            setTimeout(() => { if (caixa.isConnected) { aberto = false; desenhar(data, false); } }, 4500);
+            setTimeout(() => { if (caixa.isConnected && !aberto) animar(() => desenhar(data, false)); }, 4500);
             if (data.acertou) comemorar('Acertou!', `+1 ponto. ${data.referencia}`);
         }
     }

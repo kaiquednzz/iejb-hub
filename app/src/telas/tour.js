@@ -16,7 +16,10 @@ import { publicaNoMural } from './mural.js';
 
 // v2: tour corrigido (o balão saía da tela no passo do Mural); quem já viu
 // a versão 1 vê de novo uma vez
-const chaveVisto = (conta) => `iejb-tour-v2-visto-${conta.id}`;
+// v3 (D162): tour com a pergunta do dia, Conquistas e Pessoas da igreja; quem
+// já tinha visto o antigo recebe um convite de "tem coisa nova"
+const chaveVisto = (conta) => `iejb-tour-v3-visto-${conta.id}`;
+const chaveAntiga = (conta) => `iejb-tour-v2-visto-${conta.id}`;
 const reduzir = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Roda `fim` quando a animação de saída acaba (ou em `ms`, se ela não
@@ -31,25 +34,29 @@ function aoTerminarSaida(el, fim, ms = 400) {
 }
 
 export function mostrarBoasVindasSePrimeiraVez(conta) {
+    let veterano = false;
     try {
         if (localStorage.getItem(chaveVisto(conta))) return false;
+        veterano = Boolean(localStorage.getItem(chaveAntiga(conta)));
         localStorage.setItem(chaveVisto(conta), new Date().toISOString());
     } catch { return false; } // sem armazenamento (modo privado): não insiste
     // Espera o Início assentar (as abas entram com animação)
-    setTimeout(() => boasVindas(conta), reduzir() ? 0 : 700);
+    setTimeout(() => boasVindas(conta, veterano), reduzir() ? 0 : 700);
     // Conta nova: as novidades da versão não fazem sentido (o tour mostra tudo)
-    try { localStorage.setItem('iejb-novidades-vistas', '9999'); } catch { /* ok */ }
+    if (!veterano) try { localStorage.setItem('iejb-novidades-vistas', '9999'); } catch { /* ok */ }
     return true;
 }
 
-function boasVindas(conta) {
+function boasVindas(conta, veterano = false) {
     const nome = conta.pessoa?.apelido?.trim() || (conta.pessoa?.nome ?? '').split(' ')[0];
     const mostrar = h('button', { type: 'button', class: 'botao-principal botao-largo', autofocus: true }, 'Começar');
     const depois = h('button', { type: 'button', class: 'botao-texto' }, 'Agora não');
     const dialogo = h('dialog', { class: 'boas-vindas', 'aria-labelledby': 'bv-titulo' },
         h('img', { class: 'boas-vindas-logo', src: '/icone-192.png', alt: '', width: 72, height: 72 }),
-        h('h2', { id: 'bv-titulo', class: 'boas-vindas-titulo' }, nome ? `Boas-vindas, ${nome}!` : 'Boas-vindas!'),
-        h('p', { class: 'boas-vindas-texto' }, 'Este é o app da IEJB. Em poucos passos, veja onde fica cada coisa.'),
+        h('h2', { id: 'bv-titulo', class: 'boas-vindas-titulo' }, veterano ? 'Tem coisa nova no app!' : nome ? `Boas-vindas, ${nome}!` : 'Boas-vindas!'),
+        h('p', { class: 'boas-vindas-texto' }, veterano
+            ? 'Pergunta do dia, Conquistas com pontos e itens, e Pessoas da igreja. Veja em poucos passos.'
+            : 'Este é o app da IEJB. Em poucos passos, veja onde fica cada coisa.'),
         h('div', { class: 'boas-vindas-acoes' }, mostrar, depois));
     document.body.append(dialogo);
     const fechar = (depoisDeFechar) => {
@@ -77,16 +84,21 @@ function passos(conta) {
         serve ? 'Cada ministério tem a sua página: escala, repertórios e equipe.' : 'Os ministérios da igreja e quem serve em cada um.',
         lidera ? 'Em Louvor → Montar, você escolhe o grupo de cada semana.' : null,
         caixa ? 'O Financeiro também fica aqui.' : null,
+        'Em Pessoas da igreja, ache qualquer um e veja o perfil.',
     ].filter(Boolean).join(' ');
     return [
         { alvo: aba('#/inicio'), titulo: 'Início', texto: serve ? 'O que importa hoje: sua próxima escala, os cultos e os avisos da igreja.' : 'O que importa hoje: o próximo culto e os avisos da igreja.' },
         // O primeiro cartão (não o mural inteiro, que pode ser mais alto que a tela)
+        { alvo: ['.quiz:not([hidden])'], titulo: 'Pergunta do dia', rolar: true,
+            texto: 'Uma pergunta da Bíblia por dia. Acertou, ganha 1 ponto; errou, vê a resposta e a passagem, e amanhã tem outra.' },
         { alvo: ['.mural-lista > li:first-child .mural-cartao', '.mural-secao:not([hidden])'], titulo: 'Mural', rolar: true,
             texto: publica ? 'Avisos, fotos e palavras da igreja. Para publicar, toque em Publicar no topo do mural.' : 'Avisos, fotos e palavras da igreja. Toque em Amém ou no coração para reagir.' },
         { alvo: ['.cabecalho-oracao', '.lateral a[href="#/oracao"]'], titulo: 'Oração', texto: 'Envie um pedido de oração a um pastor. Só ele lê, e você pode enviar sem o nome.' },
+        { alvo: ['.cabecalho-conta'], titulo: 'Seu perfil', texto: 'Sua foto fica aqui no canto. Tocar nela leva para Você. A chaminha acende na semana em que você serve.' },
         { alvo: aba('#/agenda'), titulo: 'Agenda', texto: serve ? 'Os cultos em que você serve e os eventos da igreja, mês a mês.' : 'Os cultos e os eventos da igreja, mês a mês.' },
         { alvo: aba('#/ministerios'), titulo: 'Ministérios', texto: ministerios },
-        { alvo: aba('#/voce'), titulo: 'Você', texto: 'Sua foto e seu nome, aparência do app e este tutorial, quando quiser rever.' },
+        { alvo: aba('#/voce'), titulo: 'Você', texto: 'Sua foto, seu perfil, a aparência do app e este tutorial, quando quiser rever.' },
+        { alvo: aba('#/voce'), titulo: 'Conquistas', texto: 'Em Você → Conquistas: servir, postar, entrar no app e acertar a pergunta do dia dão pontos. Cada nível libera carteirinhas, cores e enfeites para o seu app.' },
         // Termina onde a pessoa começa (D86): só aparece para conta nova
         { alvo: ['.primeiros-passos'], titulo: 'Comece por aqui', texto: 'Sua foto, seu aniversário e os avisos no celular. Leva um minuto.', rolar: true },
     ];
