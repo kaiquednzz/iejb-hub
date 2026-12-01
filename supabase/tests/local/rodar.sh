@@ -59,3 +59,4 @@ cenario 21_meu_perfil.sql
 cenario 22_pontos.sql
 cenario 23_perfil_da_pessoa.sql
 cenario 24_itens_visuais.sql
+cenario 25_presentes.sql

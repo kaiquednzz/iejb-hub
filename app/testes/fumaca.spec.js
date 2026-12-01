@@ -457,6 +457,28 @@ test('Conquistas: personalizar com o que já desbloqueou; o resto fica travado c
     expect(await page.evaluate(() => localStorage.getItem('iejb-visual'))).toBe('{"cor":"oliveira"}');
 });
 
+test('Admin dá itens de presente no perfil: um a um e todos (D159)', async ({ page, simular }) => {
+    await simular.abrir('#/pessoa/p-bia', umaConta({ admin: true }), { rpc: { perfil_da_pessoa: PERFIL_BIA }, item_presente: [] });
+    await page.getByRole('button', { name: 'Dar itens' }).click();
+    await page.getByText('Ouro', { exact: true }).click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'presentear_itens')?.args).toEqual({ p_pessoa: 'p-bia', p_itens: ['ouro'], p_dar: true });
+    await page.getByRole('button', { name: 'Dar todos' }).click();
+    await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'presentear_itens').at(-1)?.args).toEqual({ p_pessoa: 'p-bia', p_itens: null, p_dar: true });
+    await expect(page.locator('dialog .interruptor-entrada:checked')).toHaveCount(12);
+});
+
+test('Quem não é admin não vê "Dar itens" (D159)', async ({ page, simular }) => {
+    await simular.abrir('#/pessoa/p-bia', umaConta(), { rpc: { perfil_da_pessoa: PERFIL_BIA } });
+    await expect(page.locator('.perfil-chip').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Dar itens' })).toHaveCount(0);
+});
+
+test('Item de presente fica liberado nas Conquistas, mesmo sem o nível (D159)', async ({ page, simular }) => {
+    await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING }, item_presente: [{ item_id: 'ouro' }] });
+    await expect(page.getByRole('button', { name: 'Ouro' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Ouro' })).toContainText('Presente');
+});
+
 test('Perfil mostra a carteirinha que a pessoa escolheu (D158)', async ({ page, simular }) => {
     await simular.abrir('#/pessoa/p-bia', umaConta(), { rpc: { perfil_da_pessoa: { ...PERFIL_BIA, visual: { card: 'noite', cor: 'ceu' } } } });
     await expect(page.locator('.perfil-cartao')).toHaveAttribute('data-skin', 'noite');

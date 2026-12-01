@@ -2124,3 +2124,7 @@ html[data-enfeite="labareda"] .inicio-enfeite {
 @media (prefers-reduced-motion: reduce) {
     html[data-enfeite] .inicio-enfeite { animation: none; }
 }
+
+/* Admin dá itens de presente (D159) */
+.perfil-presentear { margin-top: var(--esp-4); gap: var(--esp-2); }
+.perfil-presentear-todos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); }

@@ -8,7 +8,10 @@ import { cabecalhoApp, avatar } from './moldura.js';
 import { nomeCurto } from '../sessao.js';
 import { nomeDoTitulo } from '../util/titulos.js';
 import { nivelDe } from './conquistas.js';
-import { CORES } from '../util/visual.js';
+import { CORES, ITENS, CATEGORIAS } from '../util/visual.js';
+import { abrirFolha, avisar } from '../util/folha.js';
+import { mensagemDoBanco } from '../util/erros.js';
+import { interruptor } from './equipe/pecas.js';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const miniatura = (nome) => nome.replace(/\.(webp|jpg)$/, '-mini.$1');
@@ -35,6 +38,9 @@ export function telaPessoa(conta, id) {
         }
         const nome = p.eu ? 'Você' : nomeCurto(p);
         titulo.textContent = `Perfil de ${p.nome}`;
+        // Admin dá itens de presente (D159), até para quem ocultou o perfil
+        const presentear = conta.e_administrador ? botaoPresentear(p) : null;
+        if (presentear) tela.querySelector('main').append(presentear);
         if (p.oculto) {
             corpo.replaceChildren(cartao(p, nome, null),
                 h('p', { class: 'perfil-oculto' }, icone('cadeado', 'icone icone-p'), `${nomeCurto(p)} preferiu deixar o perfil oculto.`));
@@ -48,6 +54,45 @@ export function telaPessoa(conta, id) {
             await gradeDePosts(p),
         ].filter(Boolean));
     }
+}
+
+function botaoPresentear(p) {
+    const botao = h('button', { type: 'button', class: 'botao-secundario botao-largo perfil-presentear' },
+        icone('estrela', 'icone icone-p'), 'Dar itens');
+    botao.addEventListener('click', async () => {
+        const { data, error } = await supabase.from('item_presente').select('item_id').eq('pessoa_id', p.id);
+        if (error) { avisar(mensagemDoBanco(error)); return; }
+        const tem = new Set(data.map((x) => x.item_id));
+        const chaves = new Map();
+        const mudar = async (itens, dar) => {
+            const { error: erro } = await supabase.rpc('presentear_itens', { p_pessoa: p.id, p_itens: itens, p_dar: dar });
+            if (erro) { avisar(mensagemDoBanco(erro)); return false; }
+            return true;
+        };
+        const todos = (dar) => h('button', {
+            type: 'button', class: dar ? 'botao-principal' : 'botao-secundario',
+            onclick: async () => {
+                if (!await mudar(null, dar)) return;
+                chaves.forEach((entrada) => { entrada.checked = dar; });
+                avisar(dar ? 'Todos os itens dados.' : 'Presentes retirados.');
+            },
+        }, dar ? 'Dar todos' : 'Tirar todos');
+        const grupos = CATEGORIAS.map(([categoria, nomeGrupo]) => h('div', { class: 'itens-grupo' },
+            h('h3', { class: 'itens-nome-grupo' }, nomeGrupo),
+            ITENS.filter((i) => i.categoria === categoria).map((item) => {
+                const linha = interruptor({ rotulo: item.nome, ligado: tem.has(item.id), aoMudar: (v) => mudar([item.id], v) });
+                chaves.set(item.id, linha.querySelector('input'));
+                return linha;
+            })));
+        abrirFolha({
+            titulo: `Dar itens para ${nomeCurto(p)}`,
+            conteudo: h('div', { class: 'form' },
+                h('p', { class: 'campo-dica' }, 'O item fica liberado mesmo sem o nível. A pessoa escolhe se usa, em Conquistas.'),
+                h('div', { class: 'perfil-presentear-todos' }, todos(true), todos(false)),
+                grupos),
+        });
+    });
+    return botao;
 }
 
 function cartao(p, nome, nivel) {

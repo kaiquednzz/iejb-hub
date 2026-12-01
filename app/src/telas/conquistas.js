@@ -39,13 +39,16 @@ export function telaConquistas(conta) {
             h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Conquistas'),
             corpo));
     let oculto = false; // a pessoa ocultou o perfil: o ranking explica por que ela não aparece
+    let presentes = new Set();
     carregar();
     return tela;
 
     async function carregar() {
-        const [conq, ranking, eu] = await Promise.all([supabase.rpc('minhas_conquistas'), supabase.rpc('ranking_do_mes'),
-            supabase.from('pessoa').select('perfil_oculto').eq('id', conta.pessoa?.id).maybeSingle()]);
+        const [conq, ranking, eu, dados] = await Promise.all([supabase.rpc('minhas_conquistas'), supabase.rpc('ranking_do_mes'),
+            supabase.from('pessoa').select('perfil_oculto').eq('id', conta.pessoa?.id).maybeSingle(),
+            supabase.from('item_presente').select('item_id').eq('pessoa_id', conta.pessoa?.id)]);
         oculto = Boolean(eu.data?.perfil_oculto);
+        presentes = new Set((dados.data ?? []).map((x) => x.item_id)); // dados pelo admin (D159)
         corpo.removeAttribute('aria-busy');
         if (conq.error) {
             console.error(conq.error);
@@ -90,7 +93,8 @@ export function telaConquistas(conta) {
         const grupo = ([categoria, nomeGrupo]) => {
             const botoes = [];
             const opcao = (item) => {
-                const livre = !item || total >= item.pontos;
+                const presente = item && total < item.pontos && presentes.has(item.id);
+                const livre = !item || total >= item.pontos || presente;
                 const nivel = item && NIVEIS.find(([, p]) => p === item.pontos)?.[0];
                 const b = h('button', {
                     type: 'button', class: 'item-visual', disabled: !livre,
@@ -100,7 +104,8 @@ export function telaConquistas(conta) {
                     h('span', { class: 'item-amostra', style: item ? { background: item.amostra } : null },
                         !livre && icone('cadeado', 'icone icone-p')),
                     h('span', null, item?.nome ?? 'Padrão'),
-                    !livre && h('span', { class: 'item-trava' }, nivel));
+                    !livre && h('span', { class: 'item-trava' }, nivel),
+                    presente && h('span', { class: 'item-trava' }, 'Presente'));
                 b.addEventListener('click', async () => {
                     if (b.getAttribute('aria-pressed') === 'true') return;
                     const { data, error } = await supabase.rpc('escolher_visual', { p_categoria: categoria, p_item: item?.id ?? null });
