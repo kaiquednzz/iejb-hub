@@ -35,11 +35,14 @@ export function telaConquistas(conta) {
         h('main', { id: 'conteudo', class: 'app-conteudo' },
             h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Conquistas'),
             corpo));
+    let oculto = false; // a pessoa ocultou o perfil: o ranking explica por que ela não aparece
     carregar();
     return tela;
 
     async function carregar() {
-        const [conq, ranking] = await Promise.all([supabase.rpc('minhas_conquistas'), supabase.rpc('ranking_do_mes')]);
+        const [conq, ranking, eu] = await Promise.all([supabase.rpc('minhas_conquistas'), supabase.rpc('ranking_do_mes'),
+            supabase.from('pessoa').select('perfil_oculto').eq('id', conta.pessoa?.id).maybeSingle()]);
+        oculto = Boolean(eu.data?.perfil_oculto);
         corpo.removeAttribute('aria-busy');
         if (conq.error) {
             console.error(conq.error);
@@ -49,14 +52,16 @@ export function telaConquistas(conta) {
             return;
         }
         const c = conq.data;
-        corpo.replaceChildren(
+        // replaceChildren escreve "false" na tela: só entra o que existe
+        corpo.replaceChildren(...[
             cartaoNivel(c.total, c.mes),
-            !c.em_ministerio && h('p', { class: 'conquistas-aviso' }, icone('info', 'icone icone-p'),
+            c.em_ministerio ? null : h('p', { class: 'conquistas-aviso' }, icone('info', 'icone icone-p'),
                 'Você ainda não está em nenhum ministério. Fale com o líder para entrar e ganhar 40 pontos por mês.'),
             h('p', { class: 'conquistas-como' },
                 'Servir num culto 10 · Estar num ministério 40 por mês · Postar 5 por semana · Entrar no app 1 por dia · Semana seguida +5'),
             secaoRanking(ranking.error ? null : ranking.data),
-            secaoExtrato(c.extrato));
+            secaoExtrato(c.extrato),
+        ].filter(Boolean));
     }
 
     function cartaoNivel(total, mes) {
@@ -80,14 +85,15 @@ export function telaConquistas(conta) {
         if (!linhas.length) return h('section', null, titulo, h('p', { class: 'conquistas-vazio' }, 'Ninguém pontuou este mês ainda. Seja o primeiro!'));
         const top = linhas.filter((l) => l.posicao <= 10);
         const eu = linhas.find((l) => l.eu && l.posicao > 10);
-        const linha = (l) => h('li', { class: `ranking-linha${l.eu ? ' eu' : ''}` },
+        // A linha inteira abre o perfil da pessoa (D157)
+        const linha = (l) => h('li', null, h('a', { class: `ranking-linha${l.eu ? ' eu' : ''}`, href: `#/pessoa/${l.pessoa_id}` },
             h('span', { class: 'ranking-posicao' }, `${l.posicao}º`),
             avatar({ nome: l.nome, apelido: l.apelido, foto: l.foto }, 'pessoa-avatar ranking-foto'),
             h('span', { class: 'ranking-nome' }, l.eu ? 'Você' : nomeCurto(l)),
-            h('span', { class: 'ranking-pontos' }, String(l.pontos)));
+            h('span', { class: 'ranking-pontos' }, String(l.pontos))));
         return h('section', null, titulo,
             h('ol', { class: 'ranking' }, top.map(linha), eu && [h('li', { class: 'ranking-reticencias', 'aria-hidden': 'true' }, '…'), linha(eu)]),
-            conta.pessoa?.perfil_oculto && h('p', { class: 'conquistas-vazio' }, 'Seu perfil está oculto, então você não aparece no ranking.'));
+            oculto && h('p', { class: 'conquistas-vazio' }, 'Seu perfil está oculto, então você não aparece no ranking.'));
     }
 
     function secaoExtrato(extrato) {

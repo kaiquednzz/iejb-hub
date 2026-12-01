@@ -1,0 +1,99 @@
+// Perfil de uma pessoa (D157), tela inteira como no Instagram: o card com o
+// nível, "Serve em" (ministérios e instrumentos), "membro desde" e os posts
+// que ainda estão no mural, em grade. Quem ocultou o perfil mostra só nome e
+// foto. Abre ao tocar no nome ou na foto de alguém (mural, ranking, ministério).
+import { h, icone } from '../util/dom.js';
+import { supabase } from '../supabase.js';
+import { cabecalhoApp, avatar } from './moldura.js';
+import { nomeCurto } from '../sessao.js';
+import { nomeDoTitulo } from '../util/titulos.js';
+import { nivelDe } from './conquistas.js';
+
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const miniatura = (nome) => nome.replace(/\.(webp|jpg)$/, '-mini.$1');
+
+export const linkDoPerfil = (id) => `#/pessoa/${id}`;
+
+export function telaPessoa(conta, id) {
+    const corpo = h('div', { class: 'perfil', 'aria-busy': 'true' }, h('div', { class: 'carteirinha esqueleto', 'aria-hidden': 'true' }));
+    const titulo = h('h1', { class: 'sr-only', tabindex: -1 }, 'Perfil');
+    const tela = h('div', { class: 'tela tela-app tela-pessoa' },
+        cabecalhoApp(conta, { modulo: 'Perfil', voltar: true }),
+        h('main', { id: 'conteudo', class: 'app-conteudo' }, titulo, corpo));
+    carregar();
+    return tela;
+
+    async function carregar() {
+        const { data: p, error } = await supabase.rpc('perfil_da_pessoa', { p_pessoa: id });
+        corpo.removeAttribute('aria-busy');
+        if (error || !p) {
+            corpo.replaceChildren(h('div', { class: 'estado' },
+                h('p', { class: 'estado-titulo' }, error?.code === 'P0002' ? 'Perfil não encontrado' : 'Não deu para abrir agora'),
+                h('p', { class: 'estado-texto' }, error?.code === 'P0002' ? 'Essa pessoa não está mais no app.' : 'Confira a internet e tente de novo.')));
+            return;
+        }
+        const nome = p.eu ? 'Você' : nomeCurto(p);
+        titulo.textContent = `Perfil de ${p.nome}`;
+        if (p.oculto) {
+            corpo.replaceChildren(cartao(p, nome, null),
+                h('p', { class: 'perfil-oculto' }, icone('cadeado', 'icone icone-p'), `${nomeCurto(p)} preferiu deixar o perfil oculto.`));
+            return;
+        }
+        // replaceChildren escreve "false" na tela: só entra o que existe
+        corpo.replaceChildren(...[
+            cartao(p, nome, nivelDe(p.total)),
+            p.eu && p.perfil_oculto ? h('p', { class: 'perfil-oculto' }, icone('cadeado', 'icone icone-p'), 'Seu perfil está oculto: os outros veem só seu nome e sua foto.') : null,
+            serveEm(p),
+            await gradeDePosts(p),
+        ].filter(Boolean));
+    }
+}
+
+function cartao(p, nome, nivel) {
+    const desde = p.membro_desde ? `${MESES[Number(p.membro_desde.slice(5, 7)) - 1]} de ${p.membro_desde.slice(0, 4)}` : null;
+    return h('section', { class: 'carteirinha perfil-cartao', 'aria-label': `Carteirinha de ${p.nome}` },
+        h('div', { class: 'carteirinha-topo' },
+            h('img', { src: '/simbolo-fogo-iejb.png', alt: '', width: 15, height: 30 }),
+            h('span', null, `IEJB${p.titulo ? ` · ${nomeDoTitulo(p.titulo)}` : ''}`)),
+        h('div', { class: 'carteirinha-meio' },
+            avatar(p, 'pessoa-avatar carteirinha-foto'),
+            h('div', null,
+                h('p', { class: 'carteirinha-nome' }, p.eu ? nomeCurto(p) : nome),
+                nivel && h('p', { class: 'carteirinha-papel perfil-nivel' }, icone('estrela', 'icone icone-p'), `${nivel.nome} · ${p.total} pontos`))),
+        desde && h('p', { class: 'carteirinha-desde' }, `No IEJB Hub desde ${desde}`),
+        h('span', { class: 'carteirinha-brilho', 'aria-hidden': 'true' }));
+}
+
+function serveEm(p) {
+    const itens = [
+        ...p.ministerios.map((m) => h('li', { class: 'perfil-chip' }, m.nome, m.e_lider && h('span', { class: 'perfil-lider' }, ' · líder'))),
+        ...(p.instrumentos ?? []).map((x) => h('li', { class: 'perfil-chip perfil-chip-instrumento' }, x)),
+    ];
+    return h('section', null,
+        h('h2', { class: 'rotulo-secao' }, 'Serve em'),
+        itens.length ? h('ul', { class: 'perfil-chips' }, itens) : h('p', { class: 'conquistas-vazio' }, 'Ainda não está em nenhum ministério.'));
+}
+
+// Os posts que ainda estão no mural (os de membro somem em 90 dias): foto vira
+// miniatura; texto vira um quadradinho com o começo dele. Toca e abre no mural.
+async function gradeDePosts(p) {
+    const titulo = h('h2', { class: 'rotulo-secao' }, 'No mural');
+    const { data: posts, error } = await supabase.from('mural_publicacao')
+        .select('id, tipo, titulo, texto, fotos').eq('criado_por', p.id).order('criado_em', { ascending: false }).limit(30);
+    if (error) return h('section', null, titulo, h('p', { class: 'conquistas-vazio' }, 'Os posts não carregaram agora.'));
+    if (!posts.length) return h('section', null, titulo, h('p', { class: 'conquistas-vazio' }, 'Nenhum post no mural agora.'));
+    const nomes = posts.filter((x) => x.fotos?.length).map((x) => miniatura(x.fotos[0]));
+    const links = new Map();
+    if (nomes.length) {
+        const { data } = await supabase.storage.from('mural').createSignedUrls(nomes, 3600);
+        for (const l of data ?? []) if (l.signedUrl) links.set(l.path, l.signedUrl);
+    }
+    return h('section', null, titulo,
+        h('ul', { class: 'perfil-grade' }, posts.map((x) => {
+            const foto = x.fotos?.length ? links.get(miniatura(x.fotos[0])) : null;
+            const resumo = x.titulo || x.texto || '';
+            return h('li', null, h('a', { class: `perfil-post${foto ? ' com-foto' : ''}`, href: `#/mural/${x.id}`, 'aria-label': resumo || 'Foto no mural' },
+                foto ? h('img', { src: foto, alt: '', loading: 'lazy', decoding: 'async' }) : h('span', { class: 'perfil-post-texto' }, resumo),
+                x.fotos?.length > 1 && h('span', { class: 'perfil-post-mais', 'aria-hidden': 'true' }, icone('imagem', 'icone icone-p'))));
+        })));
+}

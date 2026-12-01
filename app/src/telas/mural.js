@@ -242,10 +242,15 @@ export function blocoMural(conta, { aoCarregar } = {}) {
 
         const artigo = h('article', { class: `mural-cartao tipo-${p.tipo}${fixado ? ' fixado' : ''}`, id: `mural-${p.id}`, tabindex: -1 },
             h('header', { class: 'mural-topo' },
-                avatar(p.autor, 'pessoa-avatar mural-autor-foto'),
+                // Foto e nome de quem postou abrem o perfil (D157)
+                p.criado_por
+                    ? h('a', { href: `#/pessoa/${p.criado_por}`, tabindex: -1, 'aria-hidden': 'true', class: 'mural-autor-link' }, avatar(p.autor, 'pessoa-avatar mural-autor-foto'))
+                    : avatar(p.autor, 'pessoa-avatar mural-autor-foto'),
                 h('span', { class: 'mural-autor-textos' },
                     h('span', { class: 'mural-autor-linha' },
-                        h('span', { class: 'mural-autor-nome' }, nomeDoAutor),
+                        p.criado_por
+                            ? h('a', { class: 'mural-autor-nome', href: `#/pessoa/${p.criado_por}` }, nomeDoAutor)
+                            : h('span', { class: 'mural-autor-nome' }, nomeDoAutor),
                         h('span', { class: 'mural-ponto', 'aria-hidden': 'true' }, '·'),
                         h('time', { class: 'mural-quando', datetime: p.criado_em }, quandoFoi(p.criado_em))),
                     h('span', { class: 'mural-sobre' },

@@ -9,7 +9,7 @@ import { textoAniversario, folhaAniversario } from './aniversarios.js';
 import { abrirTour } from './tour.js';
 import { nomeDoTitulo } from '../util/titulos.js';
 import { definirPreferenciaTema, preferenciaTema, preferenciaTexto, definirTexto } from '../util/tema.js';
-import { blocoFoto } from './equipe/pecas.js';
+import { blocoFoto, interruptor } from './equipe/pecas.js';
 import { abrirFolha, avisar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { supabase } from '../supabase.js';
@@ -178,6 +178,31 @@ function carteirinha(conta, pessoa, nome) {
     return cartao;
 }
 
+// Perfil (D157): ver como os outros te veem e, se quiser, ocultar. O
+// interruptor só aparece depois de ler a escolha atual no banco.
+function secaoPerfilPublico(conta) {
+    const lugar = h('div', { class: 'voce-perfil-chave' });
+    supabase.from('pessoa').select('perfil_oculto').eq('id', conta.pessoa.id).maybeSingle().then(({ data, error }) => {
+        if (error || !data) return;
+        lugar.replaceChildren(interruptor({
+            rotulo: 'Ocultar meu perfil',
+            descricao: 'Os outros veem só seu nome e sua foto, e você sai do ranking do mês. Seus pontos continuam contando.',
+            ligado: data.perfil_oculto,
+            aoMudar: async (v) => {
+                const { error: erro } = await supabase.rpc('definir_perfil_oculto', { p_oculto: v });
+                if (erro) { avisar(mensagemDoBanco(erro)); return false; }
+                avisar(v ? 'Perfil oculto.' : 'Perfil visível de novo.');
+                return true;
+            },
+        }));
+    });
+    return h('section', { 'aria-labelledby': 'titulo-perfil-publico' },
+        h('h2', { id: 'titulo-perfil-publico', class: 'rotulo-secao' }, 'Perfil'),
+        h('ul', { class: 'grupo-lista' },
+            linhaLista({ href: `#/pessoa/${conta.pessoa.id}`, nome: 'Ver meu perfil', texto: 'Como os outros te veem', nomeIcone: 'olho' })),
+        lugar);
+}
+
 export function telaVoce(conta) {
     const pessoa = conta.pessoa ?? { nome: conta.nome_informado };
     const nome = pessoa.apelido || pessoa.nome || conta.nome_informado || 'Você';
@@ -200,6 +225,7 @@ export function telaVoce(conta) {
                     aoTocar: (b) => folhaAniversario(conta, () => { b.querySelector('.item-apoio').textContent = textoAniversario(conta.pessoa) ?? 'Adicionar'; }) }),
                 linhaLista({ href: '#/oracao', nome: 'Pedidos de oração', nomeIcone: 'coracao' }),
                 linhaBotao({ nome: 'Como usar o app', nomeIcone: 'info', aoTocar: () => abrirTour(conta) })),
+            conta.pessoa && secaoPerfilPublico(conta),
             secaoAparencia(),
             h('h2', { class: 'rotulo-secao' }, 'Sobre o app'),
             h('ul', { class: 'grupo-lista' },

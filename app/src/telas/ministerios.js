@@ -148,7 +148,7 @@ export function telaMinisterio(conta, id) {
             acoes.replaceChildren(opcoes);
         }
         const rosto = (p, i) => h('li', { style: { '--i': Math.min(i, 12) } },
-            h('div', { class: 'mural-pessoa' },
+            h('a', { class: 'mural-pessoa', href: `#/pessoa/${p.id}` }, // abre o perfil (D157)
                 avatar(p, 'pessoa-avatar mural-rosto'),
                 h('span', { class: 'mural-nome' }, nomeCurto(p)),
                 p.titulo && p.titulo !== 'membro' && h('span', { class: 'mural-instrumentos' }, nomeDoTitulo(p.titulo))));

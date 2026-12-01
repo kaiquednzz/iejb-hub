@@ -443,6 +443,46 @@ test('Conquistas: nível, ranking do mês com a minha posição e extrato (D156)
     await expect(page.getByRole('link', { name: 'Voltar para Você' })).toBeVisible();
 });
 
+test('Conquistas: quem está em ministério não vê o aviso (nem "false" solto)', async ({ page, simular }) => {
+    await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: { ...CONQUISTAS, em_ministerio: true }, ranking_do_mes: RANKING } });
+    await expect(page.locator('.conquistas-nome')).toHaveText('Brasa');
+    await expect(page.locator('.conquistas-aviso')).toHaveCount(0);
+    await expect(page.locator('.conquistas')).not.toContainText('false');
+});
+
+const PERFIL_BIA = { id: 'p-bia', nome: 'Bia Lima', apelido: 'Bia', foto: null, titulo: 'membro', oculto: false, eu: false, perfil_oculto: false,
+    instrumentos: ['Violão'], membro_desde: '2026-03-10', total: 310, ministerios: [{ nome: 'Louvor', e_lider: true }, { nome: 'Kids', e_lider: false }] };
+
+test('Perfil: tocar no nome de quem postou abre o perfil, com nível, onde serve e os posts (D157)', async ({ page, simular }) => {
+    const post = { ...PUBLICACAO, id: 'pub-b', criado_por: 'p-bia', autor: { nome: 'Bia Lima', apelido: 'Bia', foto: null }, titulo: 'Ensaio sábado', texto: null };
+    await simular.abrir('#/inicio', umaConta(), { mural_publicacao: [post], rpc: { perfil_da_pessoa: PERFIL_BIA } });
+    await page.locator('#mural-pub-b a.mural-autor-nome').click();
+    await expect(page).toHaveURL(/#\/pessoa\/p-bia$/);
+    await expect(page.locator('.perfil-nivel')).toHaveText('Brasa · 310 pontos');
+    await expect(page.locator('.perfil-chip')).toHaveText(['Louvor · líder', 'Kids', 'Violão']);
+    await expect(page.locator('.carteirinha-desde')).toHaveText('No IEJB Hub desde março de 2026');
+    await expect(page.locator('.perfil-post')).toHaveCount(1);
+    await expect(page.locator('.perfil-post')).toHaveAttribute('href', '#/mural/pub-b');
+    await expect(page.locator('.perfil')).not.toContainText('false'); // nada de "false" solto na tela
+    expect(simular.chamadas.find((c) => c.rpc === 'perfil_da_pessoa')?.args).toEqual({ p_pessoa: 'p-bia' });
+    await page.getByRole('link', { name: 'Voltar' }).click();
+    await expect(page).toHaveURL(/#\/inicio$/);
+});
+
+test('Perfil oculto mostra só nome e foto (D157)', async ({ page, simular }) => {
+    await simular.abrir('#/pessoa/p-bia', umaConta(), { rpc: { perfil_da_pessoa: { id: 'p-bia', nome: 'Bia Lima', apelido: 'Bia', foto: null, oculto: true, eu: false } } });
+    await expect(page.locator('.carteirinha-nome')).toHaveText('Bia');
+    await expect(page.locator('.perfil-oculto')).toContainText('preferiu deixar o perfil oculto');
+    await expect(page.locator('.perfil-chip, .perfil-grade, .perfil-nivel')).toHaveCount(0);
+});
+
+test('Você: ocultar o meu perfil (D157)', async ({ page, simular }) => {
+    await simular.abrir('#/voce', umaConta(), { pessoa: [{ id: 'p-eu', perfil_oculto: false }] });
+    await expect(page.getByRole('link', { name: /Ver meu perfil/ })).toHaveAttribute('href', '#/pessoa/p-eu');
+    await page.getByText('Ocultar meu perfil').click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'definir_perfil_oculto')?.args).toEqual({ p_oculto: true });
+});
+
 test('entrar no app registra o ponto do dia uma vez só (D156)', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta());
     await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'registrar_acesso').length).toBe(1);

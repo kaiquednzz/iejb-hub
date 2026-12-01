@@ -130,11 +130,14 @@ export function cabecalhoApp(conta, opcoes = {}) {
     // Ministérios e voltam para lá; Privacidade e Termos voltam para o Você.
     const area = opcoes.modulo ?? null;
     // Oração é da igreja toda (não de um ministério): volta para o Início.
-    const [destino, rotulo] = AREAS_DA_VOCE.has(area) ? ['#/voce', 'Você']
+    // opcoes.voltar: o perfil (D157) abre de vários lugares; volta para onde estava
+    const [destino, rotulo] = opcoes.voltar ? ['#/inicio', 'Voltar']
+        : AREAS_DA_VOCE.has(area) ? ['#/voce', 'Você']
         : area === 'Oração' ? ['#/inicio', 'Início'] : ['#/ministerios', 'Ministérios'];
+    const voltar = area && h('a', { class: 'botao-voltar', href: destino, 'aria-label': opcoes.voltar ? 'Voltar' : `Voltar para ${rotulo}` }, icone('seta', 'icone icone-p seta-esquerda'), h('span', null, rotulo));
+    if (voltar && opcoes.voltar) voltar.addEventListener('click', (e) => { if (history.length > 1) { e.preventDefault(); history.back(); } });
     const esquerda = area
-        ? h('div', { class: 'cabecalho-marca cabecalho-modulo' },
-            h('a', { class: 'botao-voltar', href: destino, 'aria-label': `Voltar para ${rotulo}` }, icone('seta', 'icone icone-p seta-esquerda'), h('span', null, rotulo)))
+        ? h('div', { class: 'cabecalho-marca cabecalho-modulo' }, voltar)
         : h('a', { class: 'cabecalho-marca', href: '#/inicio', 'aria-label': 'IEJB Hub, ir para o Início' },
             h('img', { src: '/simbolo-fogo-iejb.png', alt: '', width: 14, height: 28 }),
             h('span', { class: 'cabecalho-nome' }, 'IEJB ', h('span', null, 'Hub')));

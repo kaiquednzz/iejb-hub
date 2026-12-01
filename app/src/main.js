@@ -50,6 +50,7 @@ import { barraLateral, barraAbas } from './telas/moldura.js';
 import { telaVoce } from './telas/voce.js';
 import { telaOracao } from './telas/oracao.js';
 import { telaConquistas, registrarAcesso } from './telas/conquistas.js';
+import { telaPessoa } from './telas/pessoa.js';
 import { telaAgenda } from './telas/agenda.js';
 import { corDoTopo } from './util/tema.js';
 import { ligarTituloCompacto, ligarPuxarParaAtualizar } from './util/rolagem.js';
@@ -102,12 +103,14 @@ const LINK_DO_MURAL = /^#\/mural\/[\w-]+$/;
 const linkCompartilhado = (hash) => LINK_DE_CULTO.test(hash) || LINK_DO_MURAL.test(hash);
 // Página de um ministério (D71): #/ministerio/<id>
 const PAGINA_DE_MINISTERIO = /^#\/ministerio\/([\w-]+)$/;
+// Perfil de uma pessoa (D157): #/pessoa/<id>
+const PERFIL = /^#\/pessoa\/([\w-]+)$/;
 function rotaAberta(conta) {
     const h = location.hash;
     if (LINK_DE_CULTO.test(h)) return veEscalaDoLouvor(conta) ? '#/escala' : '#/repertorios';
     if (h === '#/escala' && !veEscalaDoLouvor(conta)) return '#/repertorios';
     if (LINK_DO_MURAL.test(h)) return '#/inicio';
-    if (PAGINA_DE_MINISTERIO.test(h)) return h;
+    if (PAGINA_DE_MINISTERIO.test(h) || PERFIL.test(h)) return h;
     if (h === '#/montar' && !eLiderDeLouvor(conta)) return '#/escala';
     if ((h === '#/eventos' && !cuidaDosEventos(conta)) || (h === '#/financeiro' && !veFinanceiro(conta))
         || (h === '#/pessoas' && !conta.e_administrador)) return '#/inicio';
@@ -118,7 +121,8 @@ function rotaAberta(conta) {
 function telaDaConta(conta) {
     const rota = rotaAberta(conta);
     const pagina = PAGINA_DE_MINISTERIO.exec(rota);
-    const tela = pagina ? telaMinisterio(conta, pagina[1]) : (ROTAS_DA_CONTA[rota] ?? telaInicio)(conta);
+    const perfil = PERFIL.exec(rota);
+    const tela = pagina ? telaMinisterio(conta, pagina[1]) : perfil ? telaPessoa(conta, perfil[1]) : (ROTAS_DA_CONTA[rota] ?? telaInicio)(conta);
     // O caderno (D91) ocupa a tela toda, sem barras: é um objeto na mesa
     if (rota === '#/caderno') return tela;
     tela.prepend(barraLateral(conta, rota));
@@ -167,7 +171,7 @@ async function decidirTela() {
     } else {
         // Logado: o #/pedir-acesso não faz mais sentido (e voltaria ao sair)
         // (o link de um culto ou do mural fica: a Escala e o Início usam)
-        if (location.hash && !ROTAS_DA_CONTA[location.hash] && !linkCompartilhado(location.hash) && !PAGINA_DE_MINISTERIO.test(location.hash)) history.replaceState(null, '', location.pathname);
+        if (location.hash && !ROTAS_DA_CONTA[location.hash] && !linkCompartilhado(location.hash) && !PAGINA_DE_MINISTERIO.test(location.hash) && !PERFIL.test(location.hash)) history.replaceState(null, '', location.pathname);
         const { conta, erro } = await carregarConta(session.user.id);
         if (erro) tela = telaErro(erro, decidirTela);
         // pendente, recusada ou desativada: a tela explica cada caso
