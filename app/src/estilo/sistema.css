@@ -1346,6 +1346,15 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 .agenda-culto.nao-vai .folhinha-mes { background: var(--cor-texto-3); }
 .agenda-culto.nao-vai .folhinha-dia { color: var(--cor-texto-3) !important; }
 .agenda-culto .bloco-data-mes { color: #fff; }
+/* Na Agenda a folhinha é maior (D155): é ela que a gente bate o olho primeiro */
+.tela-agenda .bloco-data.folhinha { width: 60px; height: 68px; grid-template-rows: 19px 1fr; border-radius: 11px; }
+.tela-agenda .folhinha-mes { border-radius: 11px 11px 0 0; font-size: 11px !important; }
+.tela-agenda .folhinha-dia { font-size: 28px !important; }
+.tela-agenda .folhinha-argolas::before { left: 16px; }
+.tela-agenda .folhinha-argolas::after { right: 16px; }
+.tela-agenda .esq-data { width: 60px; height: 68px; }
+.agenda-filtro { margin: var(--esp-4) 0 0; }
+.agenda-filtro[hidden] { display: none; }
 .evento-linha.agora .bloco-data.folhinha { background: var(--cor-sucesso-sutil); }
 .evento-linha.agora .folhinha-mes { background: var(--cor-sucesso); }
 

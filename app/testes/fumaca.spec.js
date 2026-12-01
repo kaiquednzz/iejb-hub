@@ -738,3 +738,23 @@ test('Agenda: tocar no culto em que você serve abre esse culto na Escala (D124)
     await expect(page).toHaveURL(/#\/escala$/);
     await expect(page.locator('.bloco-dia[data-culto="c2"]')).toHaveClass(/\bsel\b/);
 });
+
+test('Agenda: grupos "Esta semana", "Semana que vem" e o mês; filtro Meus (D155)', async ({ page, simular }) => {
+    const item = { id: 'i9', pessoa_id: 'p-eu', instrumento_exibido: ['Violão'], saiu_em: null, pessoa: { id: 'p-eu', nome: 'Ana Souza', apelido: null, foto: null } };
+    const culto = (id, data, esc) => ({ id, nome: 'Culto da Família', rotulo: null, estado: 'ativo', data, horario: '18:00:00', repertorio_item: [],
+        escala: esc ? [{ id: `e-${id}`, estado: 'publicada', escala_item: [item], escala_grupo: [] }] : [] });
+    // Hoje é segunda, 23/11: a semana vai até sábado, 28
+    await simular.abrir('#/agenda', umaConta({ louvor: true }), { culto: [culto('c0', '2026-11-25'), culto('c1', '2026-11-29'), culto('c2', '2026-12-06', true)] });
+    await expect(page.locator('.agenda-mes-nome')).toHaveText(['Esta semana', 'Semana que vem', 'Dezembro']);
+    await page.getByRole('tab', { name: 'Meus' }).click();
+    await expect(page.locator('.agenda-mes .item-lista')).toHaveCount(1);
+    await expect(page.locator('.agenda-mes-nome')).toHaveText(['Dezembro']);
+    await page.getByRole('tab', { name: 'Tudo' }).click();
+    await expect(page.locator('.agenda-mes .item-lista')).toHaveCount(3);
+});
+
+test('Agenda: quem não serve em nenhum culto não vê o filtro', async ({ page, simular }) => {
+    await simular.abrir('#/agenda', umaConta(), { culto: [{ id: 'c1', nome: 'Culto da Família', rotulo: null, estado: 'ativo', data: '2026-11-29', horario: '18:00:00', escala: [] }] });
+    await expect(page.locator('.agenda-mes-nome')).toHaveText(['Semana que vem']);
+    await expect(page.locator('.agenda-filtro')).toBeHidden();
+});

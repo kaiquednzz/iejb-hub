@@ -1,5 +1,7 @@
-// Agenda (redesign v2): cultos da igreja, participação pessoal quando houver
-// escala publicada, e eventos do site, numa linha do tempo só por mês.
+// Agenda (redesign v2, simplificada na D155): cultos da igreja, participação
+// pessoal quando houver escala publicada, e eventos do site, numa lista só.
+// Os grupos falam como gente: "Esta semana", "Semana que vem" e depois o mês.
+// Quem serve ganha o filtro "Tudo | Meus" (só os cultos em que está escalado).
 import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { hojeEmBrasilia, somarDias, formatarHorario, partesDaData, diasEntre } from '../util/datas.js';
@@ -14,9 +16,14 @@ import { lembrado, lembrar } from '../util/memoria.js';
 
 const SEMANAS = 10;
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const FILTROS = [['tudo', 'Tudo'], ['meus', 'Meus']];
+const LEMBRAR_FILTRO = 'iejb-agenda-filtro';
 
 export function telaAgenda(conta) {
-    const lista = h('div', { class: 'agenda', 'aria-busy': 'true' }, esqueleto());
+    const lista = h('div', { class: 'agenda', id: 'agenda-lista', 'aria-busy': 'true' }, esqueleto());
+    const filtro = h('div', { class: 'segmentos agenda-filtro', role: 'tablist', 'aria-label': 'O que mostrar', style: { '--n': 2 }, hidden: true });
+    let atual = sessionStorage.getItem(LEMBRAR_FILTRO) === 'meus' ? 'meus' : 'tudo';
+    let dados = null;
     const tela = h('div', { class: 'tela tela-app tela-agenda' },
         cabecalhoApp(conta),
         h('main', { id: 'conteudo', class: 'app-conteudo' },
@@ -24,6 +31,7 @@ export function telaAgenda(conta) {
                 h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Agenda'),
                 botaoAgenda()),
             h('p', { class: 'subtitulo-tela' }, 'Onde você toca e o que vem aí na igreja.'),
+            filtro,
             lista,
         ),
     );
@@ -40,14 +48,36 @@ export function telaAgenda(conta) {
         if (lembrar(chave, { cultos, eventos })) desenhar({ cultos, eventos });
     }
 
-    function desenhar({ cultos, eventos }) {
+    function desenharFiltro(temMeus) {
+        filtro.hidden = !temMeus;
+        if (!temMeus) return;
+        filtro.style.setProperty('--ativo', FILTROS.findIndex(([id]) => id === atual));
+        filtro.replaceChildren(...FILTROS.map(([id, nome]) => {
+            const b = h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === atual), 'aria-controls': 'agenda-lista' }, nome);
+            b.addEventListener('click', () => {
+                if (atual === id) return;
+                atual = id;
+                sessionStorage.setItem(LEMBRAR_FILTRO, id);
+                desenhar(dados);
+            });
+            return b;
+        }));
+    }
+
+    function desenhar(novos) {
+        dados = novos;
+        const { cultos, eventos } = novos;
         lista.removeAttribute('aria-busy');
+        const meus = cultos.filter((c) => minhaParte(c, conta));
+        if (!meus.length) atual = 'tudo';
+        desenharFiltro(meus.length > 0);
+        const soMeus = atual === 'meus';
         // Evento no horário de um culto vira uma linha só (o culto, com o nome do evento)
         const casados = new Map(cultos.map((c) => [c, eventoDoCulto(c, eventos)]));
         const usados = new Set(casados.values());
         const itens = [
-            ...cultos.map((c) => ({ tipo: 'culto', data: c.data, hora: c.horario, c, e: casados.get(c) })),
-            ...eventos.filter((e) => !usados.has(e)).map((e) => ({ tipo: 'evento', data: e.data, hora: e.horario, e })),
+            ...(soMeus ? meus : cultos).map((c) => ({ tipo: 'culto', data: c.data, hora: c.horario, c, e: casados.get(c) })),
+            ...(soMeus ? [] : eventos.filter((e) => !usados.has(e)).map((e) => ({ tipo: 'evento', data: e.data, hora: e.horario, e }))),
         ].sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
 
         if (!itens.length) {
@@ -58,21 +88,19 @@ export function telaAgenda(conta) {
             return;
         }
 
-        // Agrupa por mês: cada mês é uma "seção" do boletim
-        const meses = new Map();
-        for (const item of itens) {
-            const chave = item.data.slice(0, 7);
-            if (!meses.has(chave)) meses.set(chave, []);
-            meses.get(chave).push(item);
-        }
+        // Agrupa como a gente fala: esta semana, a que vem, e depois por mês
         const hoje = hojeEmBrasilia();
+        const grupos = new Map();
+        for (const item of itens) {
+            const [chave, nome, ano] = grupoDe(item.data, hoje);
+            if (!grupos.has(chave)) grupos.set(chave, { nome, ano, itens: [] });
+            grupos.get(chave).itens.push(item);
+        }
         let i = 0;
-        lista.replaceChildren(...[...meses].map(([chave, doMes]) => {
-            const [ano, mes] = chave.split('-').map(Number);
-            const esteAno = Number(hoje.slice(0, 4)) === ano;
-            return h('section', { class: 'agenda-mes', 'aria-label': `${MESES[mes - 1]}${esteAno ? '' : ` de ${ano}`}` },
-                h('h2', { class: 'agenda-mes-nome' }, MESES[mes - 1], esteAno ? null : h('span', null, ` ${ano}`)),
-                h('ul', { class: 'grupo-lista' }, doMes.map((item) => {
+        lista.replaceChildren(...[...grupos.values()].map(({ nome, ano, itens: doGrupo }) => {
+            return h('section', { class: 'agenda-mes', 'aria-label': ano ? `${nome} de ${ano}` : nome },
+                h('h2', { class: 'agenda-mes-nome' }, nome, ano ? h('span', null, ` ${ano}`) : null),
+                h('ul', { class: 'grupo-lista' }, doGrupo.map((item) => {
                     const li = h('li', { style: { '--i': i++ } }, item.tipo === 'culto' ? linhaDoCulto(item.c, conta, hoje, item.e) : linhaDoEvento(item.e));
                     if (item.tipo === 'evento') li.firstChild.classList.add('agenda-evento');
                     return li;
@@ -99,9 +127,22 @@ export async function cultosDaIgreja(conta) {
     return cultos;
 }
 
+// A semana começa no domingo, como no banco (privado.domingo_da_semana).
+// Devolve [chave, nome, ano (só se não for o deste ano)].
+function grupoDe(dataISO, hoje) {
+    const domingoQueVem = somarDias(hoje, 7 - new Date(`${hoje}T12:00:00Z`).getUTCDay());
+    if (dataISO < domingoQueVem) return ['esta', 'Esta semana', null];
+    if (dataISO < somarDias(domingoQueVem, 7)) return ['proxima', 'Semana que vem', null];
+    const [ano, mes] = dataISO.split('-').map(Number);
+    return [dataISO.slice(0, 7), MESES[mes - 1], String(ano) === hoje.slice(0, 4) ? null : ano];
+}
+
+// O item da escala publicada da pessoa neste culto (ou nada)
+const minhaParte = (culto, conta) => (culto.escala ?? []).filter((e) => e.estado === 'publicada')
+    .flatMap((e) => e.escala_item ?? []).find((i) => i.pessoa_id === conta.pessoa?.id);
+
 function linhaDoCulto(culto, conta, hoje, evento = null) {
-    const eu = (culto.escala ?? []).filter((e) => e.estado === 'publicada')
-        .flatMap((e) => e.escala_item ?? []).find((i) => i.pessoa_id === conta.pessoa?.id);
+    const eu = minhaParte(culto, conta);
     const vai = Boolean(eu) && !naoVai(eu);
     const funcoes = (eu?.instrumento_exibido ?? []).map((x) => (x === FUNCAO_MESA ? 'Mesa de som' : x)).join(', ');
     const p = partesDaData(culto.data);
