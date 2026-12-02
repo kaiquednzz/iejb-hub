@@ -33,13 +33,23 @@ Testado em 14/11/2026 num Postgres local com os dados do cenário de testes: tod
    gpg -d iejb-hub-AAAA-MM-DD.sql.gz.gpg | gunzip > dados.sql
    ```
 3. Banco novo com a estrutura: crie um projeto Supabase e aplique as migrações de `supabase/migrations/` em ordem (SQL Editor ou `supabase db push`).
-4. Carregue os dados com gatilhos e chaves estrangeiras desligados durante a carga (o backup tem referências circulares, como `grupo` ↔ `grupo_membro`):
+4. Carregue os dados numa transação só, com gatilhos e chaves estrangeiras desligados (há referências circulares, como `grupo` ↔ `grupo_membro`). **Só num banco novo:**
    ```bash
-   { echo "set session_replication_role = replica;";
-     echo "truncate public.ministerio, public.tipo_culto, auth.users cascade;";
-     cat dados.sql; } | psql "ENDEREÇO-DO-BANCO-NOVO"
+   { cat <<'SQL'
+   set session_replication_role = replica;
+   do $$
+   declare lista text;
+   begin
+     select string_agg(format('%I.%I', schemaname, tablename), ', ') into lista
+     from pg_tables where schemaname = 'public';
+     execute 'truncate ' || lista || ', auth.users cascade';
+   end;
+   $$;
+   SQL
+     cat dados.sql; } | psql "ENDEREÇO-DO-BANCO-NOVO" -v ON_ERROR_STOP=1 --single-transaction
    ```
-   O `truncate` tira os dados iniciais que a migração 08 cria (Louvor, G1 a G3, tipos de culto), que também estão no backup.
+   O `truncate` esvazia o que as migrações preenchem em `public`, porque esses dados também estão no backup. A versão anterior deste passo esvaziava só três tabelas e falhava com chave duplicada (reproduzido em 02/12/2026).
+   O backup atual não leva o esquema `privado`: itens visuais e perguntas do quiz ficam como as migrações criam, e o controle interno dos pontos e dos aniversários já avisados não volta.
 5. Aponte o app para o projeto novo (`app/.env`) e faça o deploy. As chaves do push (`chave_push`) vêm no backup, então os aparelhos já inscritos continuam recebendo.
 
 > **Ponto não testado** [Chute]: no Supabase de verdade, o papel `postgres` pode não ter permissão para escrever no esquema `auth`. Se o passo 4 falhar só nas contas, restaure o resto (tire as linhas de `auth.users`/`auth.identities` do arquivo) e recrie os logins pela tela Equipe → "Criar acesso". As pessoas, escalas e repertórios voltam do mesmo jeito.
