@@ -6,7 +6,8 @@
 # como atividade.
 #
 # A chave usada é a "publishable" (pública por natureza: já está no app).
-# Sem login, o RLS devolve lista vazia; o que importa é a chamada acontecer.
+# Sem login ela não lê tabela nenhuma; por isso a chamada é na função pública
+# eventos_do_site(), a mesma que o site da igreja usa.
 name: Manter o Supabase acordado
 
 on:
@@ -21,8 +22,9 @@ jobs:
     steps:
       - name: Leitura simples na API do Supabase
         run: |
-          status=$(curl -s -o /dev/null -w '%{http_code}' \
-            'https://hqalztygktkabwybmdyl.supabase.co/rest/v1/ministerio?select=id&limit=1' \
-            -H 'apikey: sb_publishable_Kmg39L8l9I6RhBwNb1BnTw_wIEjTirv')
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            'https://hqalztygktkabwybmdyl.supabase.co/rest/v1/rpc/eventos_do_site' \
+            -H 'apikey: sb_publishable_Kmg39L8l9I6RhBwNb1BnTw_wIEjTirv' \
+            -H 'Content-Type: application/json' -d '{}')
           echo "Supabase respondeu $status"
           test "$status" = "200"
