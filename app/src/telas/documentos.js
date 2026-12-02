@@ -44,7 +44,7 @@ function privacidade() {
                 'Telefone de contato: só quem serve em algum ministério ou função (e os administradores). Quem é só membro não vê o telefone de ninguém.',
                 'Fotos do mural: só contas aprovadas, por links que expiram em uma hora. Elas não ficam abertas na internet.',
                 'E-mails de login e pedidos de acesso: só administradores.',
-                'Ranking do mês: toda conta aprovada vê os primeiros colocados, com nome, foto e pontos. O extrato detalhado é só seu.',
+                'Ranking do mês: toda conta aprovada vê os primeiros colocados, com nome, foto e pontos. O extrato detalhado é só seu. Você pode sair do ranking em Você, sem perder pontos.',
                 'Ocultar meu perfil (em Você): o seu perfil passa a mostrar só nome e foto, e você sai do ranking. As escalas e as listas de equipe e ministérios continuam mostrando onde você serve.',
                 'Foto de perfil: o app só mostra para quem entrou, mas o arquivo fica num endereço longo e aleatório que abre sem login para quem tiver o link.',
                 'Financeiro: só quem tem a função Tesouraria (que edita) ou Pastor (que só lê). Ser administrador não dá acesso ao caixa.',

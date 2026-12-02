@@ -41,15 +41,18 @@ export function telaConquistas(conta) {
             h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Conquistas'),
             corpo));
     let oculto = false; // a pessoa ocultou o perfil: o ranking explica por que ela não aparece
+    let fora = false;   // escolheu não aparecer no ranking (D167)
     let presentes = new Set();
     carregar();
     return tela;
 
     async function carregar() {
-        const [conq, ranking, eu, dados] = await Promise.all([supabase.rpc('minhas_conquistas'), supabase.rpc('ranking_do_mes'),
+        const [conq, ranking, eu, dados, escolha] = await Promise.all([supabase.rpc('minhas_conquistas'), supabase.rpc('ranking_do_mes'),
             supabase.from('pessoa').select('perfil_oculto').eq('id', conta.pessoa?.id).maybeSingle(),
-            supabase.from('item_presente').select('item_id').eq('pessoa_id', conta.pessoa?.id)]);
+            supabase.from('item_presente').select('item_id').eq('pessoa_id', conta.pessoa?.id),
+            supabase.from('pessoa').select('fora_do_ranking').eq('id', conta.pessoa?.id).maybeSingle()]);
         oculto = Boolean(eu.data?.perfil_oculto);
+        fora = Boolean(escolha.data?.fora_do_ranking);
         presentes = new Set((dados.data ?? []).map((x) => x.item_id)); // dados pelo admin (D159)
         corpo.removeAttribute('aria-busy');
         if (conq.error) {
@@ -68,7 +71,7 @@ export function telaConquistas(conta) {
                 'Você não está em nenhum ministério: entrar vale 10 por mês.'),
             // as regras ficam fechadas: só abre quem quer saber (D162)
             h('details', { class: 'conquistas-como' }, h('summary', null, 'Como ganhar pontos'),
-                h('ul', null, ['Servir num culto: 10', 'Estar num ministério: 10 por mês', 'Postar no mural: 5 por semana',
+                h('ul', null, ['Servir num culto (conta pela escala publicada): 10', 'Estar num ministério: 10 por mês', 'Postar no mural: 5 por semana',
                     'Semana seguida: +5', 'Entrar no app: 1 por dia', 'Acertar a pergunta do dia: 1'].map((t) => h('li', null, t)))),
             conta.pessoa ? secaoColecao(c.total) : null,
             secaoRanking(ranking.error ? null : ranking.data),
@@ -205,7 +208,8 @@ export function telaConquistas(conta) {
             h('span', { class: 'ranking-pontos' }, String(l.pontos))));
         return h('section', null, titulo,
             h('ol', { class: 'ranking' }, top.map(linha), eu && [h('li', { class: 'ranking-reticencias', 'aria-hidden': 'true' }, '…'), linha(eu)]),
-            oculto && h('p', { class: 'conquistas-vazio' }, 'Seu perfil está oculto, então você não aparece no ranking.'));
+            oculto && h('p', { class: 'conquistas-vazio' }, 'Seu perfil está oculto, então você não aparece no ranking.'),
+            !oculto && fora && h('p', { class: 'conquistas-vazio' }, 'Você escolheu não aparecer no ranking. Seus pontos continuam contando.'));
     }
 
     function secaoExtrato(extrato) {
