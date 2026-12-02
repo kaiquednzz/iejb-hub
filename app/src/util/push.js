@@ -41,8 +41,10 @@ export async function removerAparelho() {
         const registro = await navigator.serviceWorker.getRegistration();
         const inscricao = await registro?.pushManager.getSubscription();
         if (!inscricao) return;
-        await supabase.from('dispositivo_push').delete().eq('endpoint', inscricao.endpoint);
+        // Primeiro no próprio aparelho, que funciona sem internet: o endereço
+        // morre, e o servidor apaga o registro no próximo envio que falhar (410)
         await inscricao.unsubscribe();
+        await supabase.from('dispositivo_push').delete().eq('endpoint', inscricao.endpoint);
     } catch (erro) {
         console.warn('Push:', erro);
     }

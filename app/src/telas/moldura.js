@@ -31,7 +31,6 @@ export function molduraEntrada({ titulo, subtitulo, conteudo, rodape }) {
     );
 }
 
-// Primeiro desliga o push deste aparelho (ainda logado, o banco deixa apagar)
 // O papel mais importante, para mostrar embaixo do nome
 export function papelPrincipal(conta) {
     const titulo = conta.pessoa?.titulo;
@@ -43,7 +42,15 @@ export function papelPrincipal(conta) {
     return 'Membro';
 }
 
-export async function sair() { await removerAparelho(); supabase.auth.signOut(); }
+// O único jeito de sair do app: todo botão "Sair" chama esta função (D165).
+// 1. Desliga o push deste aparelho enquanto ainda há login (o banco só deixa
+//    apagar o aparelho quem é dono dele). Com sinal ruim, espera no máximo 4 s.
+// 2. Sai só DESTE aparelho (scope 'local'): a sessão é apagada mesmo sem
+//    internet e o computador ou o outro celular da pessoa continuam logados.
+export async function sair() {
+    await Promise.race([removerAparelho(), new Promise((pronto) => setTimeout(pronto, 4000))]);
+    await supabase.auth.signOut({ scope: 'local' });
+}
 
 // Pedidos de acesso esperando o admin. A barra de abas e a barra lateral
 // mostram o mesmo número: guarda a resposta por 30 s para não perguntar duas vezes.
