@@ -62,3 +62,4 @@ cenario 24_itens_visuais.sql
 cenario 25_presentes.sql
 cenario 26_quiz.sql
 cenario 27_fechar_pessoa.sql
+cenario 28_push_tenta_de_novo.sql

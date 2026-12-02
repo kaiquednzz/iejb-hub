@@ -3,6 +3,7 @@
 //   GET  → devolve a chave pública VAPID (o app precisa dela para se inscrever).
 //   POST → entrega os avisos pendentes. Chamada a cada minuto pelo pg_cron,
 //          só quando tem aviso esperando (privado.tem_push_pendente).
+//          Falha passageira volta para a fila (devolver_push).
 //
 // Quem pode chamar o POST: só o pg_cron, com o segredo interno (ver
 // _shared/interno.js). A função fica com verify_jwt desligado porque o GET é
@@ -13,6 +14,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import * as webpush from 'jsr:@negrel/webpush@0.5';
 import { chamadaInterna } from '../_shared/interno.js';
+import { classificarFalha, decidir } from '../_shared/entrega.js';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -91,8 +93,8 @@ Deno.serve(async (req) => {
             vapidKeys: par,
         });
 
-        let enviados = 0;
-        await Promise.all(entregas.map(async (e: Record<string, string>) => {
+        // Um resultado por aparelho; quem decide o que fazer é decidir()
+        const resultados = await Promise.all(entregas.map(async (e: Record<string, string>) => {
             const mensagem = JSON.stringify({
                 titulo: TITULOS[e.tipo] ?? 'IEJB Hub',
                 corpo: e.resumo,
@@ -111,17 +113,26 @@ Deno.serve(async (req) => {
                     // deno-lint-ignore no-explicit-any
                     urgency: 'high' as any,
                 } as webpush.PushMessageOptions);
-                enviados++;
+                return { destinatario: e.destinatario_id, ok: true };
             } catch (erro) {
-                if (erro instanceof webpush.PushMessageError && erro.isGone()) {
+                const status = erro instanceof webpush.PushMessageError ? erro.response.status : undefined;
+                const falha = classificarFalha(status);
+                if (falha === 'sumiu') {
                     // Inscrição não existe mais (app desinstalado, permissão tirada)
                     await sistema.from('dispositivo_push').update({ ativo: false }).eq('id', e.dispositivo_id);
-                } else {
-                    await sistema.from('aviso_destinatario')
-                        .update({ push_erro: String(erro).slice(0, 300) }).eq('id', e.destinatario_id);
                 }
+                return { destinatario: e.destinatario_id, falha, erro: String(erro).slice(0, 300) };
             }
         }));
+
+        const { devolver, anotar } = decidir(resultados);
+        const gravacoes = await Promise.all([
+            ...devolver.map((d) => sistema.rpc('devolver_push', { p_destinatario: d.destinatario, p_erro: d.erro })),
+            ...anotar.map((d) => sistema.from('aviso_destinatario').update({ push_erro: d.erro }).eq('id', d.destinatario)),
+        ]);
+        for (const g of gravacoes) if (g.error) console.error('push: não gravou a falha', g.error.message);
+
+        const enviados = resultados.filter((r) => r.ok).length;
         return json(200, { enviados, tentativas: entregas.length });
     } catch (erro) {
         console.error(erro);
