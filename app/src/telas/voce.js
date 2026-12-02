@@ -186,7 +186,7 @@ function secaoPerfilPublico(conta) {
         if (error || !data) return;
         lugar.replaceChildren(interruptor({
             rotulo: 'Ocultar meu perfil',
-            descricao: 'Os outros veem só seu nome e sua foto, e você sai do ranking do mês. Seus pontos continuam contando.',
+            descricao: 'Seu perfil mostra só nome e foto, e você sai do ranking do mês. Escalas e equipes continuam mostrando onde você serve.',
             ligado: data.perfil_oculto,
             aoMudar: async (v) => {
                 const { error: erro } = await supabase.rpc('definir_perfil_oculto', { p_oculto: v });

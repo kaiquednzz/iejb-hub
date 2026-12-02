@@ -7,7 +7,7 @@
 import { h, icone } from '../util/dom.js';
 import { cabecalhoApp } from './moldura.js';
 
-const ATUALIZADO_EM = '16 de novembro de 2026';
+const ATUALIZADO_EM = '2 de dezembro de 2026';
 const EMAIL = 'contatoiejb@gmail.com';
 
 const s = (titulo, ...conteudo) => h('section', { class: 'doc-secao' }, h('h2', null, titulo), ...conteudo);
@@ -28,7 +28,8 @@ function privacidade() {
                 [b('Participação: '), 'grupos de que faz parte, escalas em que está, quando marca que não vai e funções na igreja (por exemplo Tesouraria ou Comunicação).'],
                 [b('Mural: '), 'os avisos, fotos e palavras publicados pelo pastor e pela Comunicação, as fotos e palavras que cada membro compartilha (uma por semana; somem em 90 dias se não forem guardadas), com quem publicou, e quem deu Amém ou coração em cada um.'],
                 [b('Aniversário: '), 'se você informar, só o dia e o mês (sem o ano). A igreja vê e recebe um aviso na véspera. Você tira quando quiser, em Você.'],
-                [b('Pedidos de oração: '), 'o texto do pedido, para quais pastores foi e se foi marcado como orado. ', b('Só os pastores que você escolher leem'), ' (nem o administrador vê); no pedido sem nome, nem eles sabem quem mandou. O pedido é apagado sozinho em 30 dias, e você pode apagar antes.'],
+                [b('Pedidos de oração: '), 'o texto do pedido, para quais pastores foi e se foi marcado como orado. ', b('Só os pastores que você escolher leem'), ' (nem o administrador vê); no pedido sem nome, nem eles sabem quem mandou. A notificação no celular do pastor nunca traz o texto, mas traz o seu nome quando o pedido não é anônimo. O pedido é apagado sozinho em 30 dias, e você pode apagar antes.'],
+                [b('Pontos e conquistas: '), 'o Hub dá pontos por entrar no app (um por dia), servir nos cultos, estar num ministério, publicar e responder a pergunta do dia, e guarda esse extrato, as suas respostas, o visual que você escolheu e os itens que ganhou de presente.'],
                 [b('Avisos no celular: '), 'se você ativar, um identificador do aparelho para mandar as notificações. Ele some quando você sai da conta naquele aparelho.'],
                 [b('Agenda do celular: '), 'se você colocar seus cultos na agenda, um link secreto que dá acesso só aos cultos em que você está escalado. Você pode trocá-lo a qualquer momento, e o antigo para de funcionar.'],
                 [b('Testemunha da contagem: '), 'quem ajuda a conferir o dinheiro pelo QR, sem conta no app, deixa só o nome e o valor que contou. Essa pessoa não vê nada do caixa.'],
@@ -43,6 +44,9 @@ function privacidade() {
                 'Telefone de contato: só quem serve em algum ministério ou função (e os administradores). Quem é só membro não vê o telefone de ninguém.',
                 'Fotos do mural: só contas aprovadas, por links que expiram em uma hora. Elas não ficam abertas na internet.',
                 'E-mails de login e pedidos de acesso: só administradores.',
+                'Ranking do mês: toda conta aprovada vê os primeiros colocados, com nome, foto e pontos. O extrato detalhado é só seu.',
+                'Ocultar meu perfil (em Você): o seu perfil passa a mostrar só nome e foto, e você sai do ranking. As escalas e as listas de equipe e ministérios continuam mostrando onde você serve.',
+                'Foto de perfil: o app só mostra para quem entrou, mas o arquivo fica num endereço longo e aleatório que abre sem login para quem tiver o link.',
                 'Financeiro: só quem tem a função Tesouraria (que edita) ou Pastor (que só lê). Ser administrador não dá acesso ao caixa.',
                 'Eventos marcados como publicados aparecem no site público iejb.com.br. Os demais ficam só no Hub.',
             ),
@@ -52,7 +56,7 @@ function privacidade() {
         s('Onde ficam',
             p('No Supabase, com servidores em São Paulo (Brasil), protegidos por senha e criptografia na conexão. O app é entregue pela Cloudflare. Quando algo dá errado no app, um relatório técnico do erro (a mensagem, a tela e o modelo do navegador, sem nome, e-mail ou conta) é enviado para corrigirmos o problema. Uma cópia de segurança semanal, criptografada, é guardada por até 90 dias no GitHub. Se você entrar com o Google, o Google informa ao Hub só o seu nome e e-mail.')),
         s('Por quanto tempo',
-            p('Enquanto você fizer parte da igreja. Quem sai tem a conta desativada: o nome continua nas escalas e no caixa já passados, para o histórico fazer sentido, mas a pessoa deixa de aparecer nas listas e não entra mais. Se pedir, apagamos foto, contato e e-mail de login; os registros financeiros são mantidos pelo tempo que a prestação de contas exigir.')),
+            p('Enquanto você fizer parte da igreja. Quem sai tem a conta desativada: o nome continua nas escalas e no caixa já passados, para o histórico fazer sentido, mas a pessoa deixa de aparecer nas listas e não entra mais. Se pedir, apagamos foto, contato e e-mail de login; os registros financeiros são mantidos pelo tempo que a prestação de contas exigir. Avisos, histórico de mudanças, pontos e respostas da pergunta do dia hoje não têm prazo automático de exclusão.')),
         s('Seus direitos',
             p('Pela LGPD você pode pedir para ver, corrigir ou apagar os seus dados, saber com quem são compartilhados e retirar um consentimento. Nome e foto você mesmo muda em Você → Seu perfil; para o resto, fale com a liderança ou escreva para ', email(), '.')),
     ];
