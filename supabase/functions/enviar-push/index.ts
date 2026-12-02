@@ -4,14 +4,15 @@
 //   POST → entrega os avisos pendentes. Chamada a cada minuto pelo pg_cron,
 //          só quando tem aviso esperando (privado.tem_push_pendente).
 //
-// Por que não exige login? Ela só entrega o que JÁ está na fila, e reservar
-// é atômico (ninguém recebe duas vezes). Chamar à toa não vaza nada (a resposta
-// é só um número) e não cria aviso nenhum.
+// Quem pode chamar o POST: só o pg_cron, com o segredo interno (ver
+// _shared/interno.js). A função fica com verify_jwt desligado porque o GET é
+// público e o banco não tem token de usuário.
 //
 // Chaves VAPID: geradas aqui na primeira chamada e guardadas em chave_push,
 // que só a chave de serviço lê. A chave privada nunca sai do servidor.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import * as webpush from 'jsr:@negrel/webpush@0.5';
+import { chamadaInterna } from '../_shared/interno.js';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -71,10 +72,15 @@ async function chaves(): Promise<{ par: CryptoKeyPair; publica: string }> {
 Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
 
+    if (req.method !== 'GET' && req.method !== 'POST') return json(405, { erro: 'Método não permitido.' });
+    // Antes de qualquer acesso ao banco
+    if (req.method === 'POST' && !(await chamadaInterna(req, Deno.env.get('SEGREDO_INTERNO')))) {
+        return json(401, { erro: 'Não autorizado.' });
+    }
+
     try {
         const { par, publica } = await chaves();
         if (req.method === 'GET') return json(200, { chave: publica });
-        if (req.method !== 'POST') return json(405, { erro: 'Método não permitido.' });
 
         const { data: entregas, error } = await sistema.rpc('reservar_pushes', { p_limite: 200 });
         if (error) throw error;

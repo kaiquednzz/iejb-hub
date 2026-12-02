@@ -1,0 +1,21 @@
+# Configuração versionada das funções de servidor.
+# verify_jwt = false NÃO quer dizer "sem proteção": cada função abaixo é chamada
+# sem token de usuário e se protege (ou é pública) no próprio código.
+
+[functions.enviar-push]
+verify_jwt = false   # GET público (chave VAPID); POST exige o segredo interno
+
+[functions.limpar-mural]
+verify_jwt = false   # só o pg_cron, com o segredo interno
+
+[functions.admin-acesso]
+verify_jwt = false   # confere o token e o papel de administrador no código
+
+[functions.agenda]
+verify_jwt = false   # protegida pelo link secreto
+
+[functions.csp]
+verify_jwt = false   # o navegador envia sem token
+
+[functions.erro-do-app]
+verify_jwt = false   # o erro pode acontecer antes do login
