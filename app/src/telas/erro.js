@@ -1,7 +1,6 @@
 import { h, comCarregando } from '../util/dom.js';
-import { supabase } from '../supabase.js';
 import { mensagemDeErro } from '../sessao.js';
-import { molduraEntrada } from './moldura.js';
+import { molduraEntrada, sair } from './moldura.js';
 
 export function telaErro(erro, tentarDeNovo) {
     console.error(erro);
@@ -12,7 +11,7 @@ export function telaErro(erro, tentarDeNovo) {
         subtitulo: mensagemDeErro(erro),
         conteudo: h('div', { class: 'form' },
             botao,
-            h('button', { type: 'button', class: 'link-discreto', onclick: () => supabase.auth.signOut() }, 'Sair'),
+            h('button', { type: 'button', class: 'link-discreto', onclick: sair }, 'Sair'),
         ),
     });
 }

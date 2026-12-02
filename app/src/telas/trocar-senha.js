@@ -5,7 +5,7 @@ import { senhaVazou, AVISO_SENHA_VAZADA } from '../util/senha.js';
 import { h, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { mensagemDeErro, nomeCurto } from '../sessao.js';
-import { molduraEntrada, campo, caixaDeAviso } from './moldura.js';
+import { molduraEntrada, campo, caixaDeAviso, sair } from './moldura.js';
 
 const SENHA_MINIMA = 8;
 
@@ -36,7 +36,7 @@ export function telaTrocarSenha(conta) {
         campo({ rotulo: 'Repita a nova senha', nome: 'repetir', tipo: 'password', autocomplete: 'new-password' }),
         aviso.elemento,
         botao,
-        h('button', { type: 'button', class: 'link-discreto', onclick: () => supabase.auth.signOut() }, 'Sair'),
+        h('button', { type: 'button', class: 'link-discreto', onclick: sair }, 'Sair'),
     );
 
     return molduraEntrada({

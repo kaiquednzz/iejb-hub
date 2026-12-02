@@ -962,3 +962,27 @@ test('Agenda: quem não serve em nenhum culto não vê o filtro', async ({ page,
     await expect(page.locator('.agenda-mes-nome')).toHaveText(['Semana que vem']);
     await expect(page.locator('.agenda-filtro')).toBeHidden();
 });
+
+// Sair precisa funcionar com sinal ruim e não derrubar os outros aparelhos (D165)
+test('Sair sem internet sai mesmo, e só deste aparelho', async ({ page, simular }) => {
+    await simular.abrir('#/voce', umaConta());
+    const pedidos = [];
+    await page.route('**/auth/v1/logout**', (rota) => {
+        pedidos.push(new URL(rota.request().url()).search);
+        return rota.abort('internetdisconnected');
+    });
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entrar');
+    expect(pedidos).toEqual(['?scope=local']);
+});
+
+test('Sair da tela de espera também desliga os avisos deste aparelho (D165)', async ({ page, simular }) => {
+    await page.addInitScript(() => {
+        const inscricao = { endpoint: 'https://push.teste/aparelho', unsubscribe: async () => true };
+        navigator.serviceWorker.getRegistration = async () => ({ pushManager: { getSubscription: async () => inscricao } });
+    });
+    await simular.abrir('#/inicio', umaConta({ estado: 'pendente' }));
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entrar');
+    expect(simular.chamadas.find((c) => c.tabela === 'dispositivo_push')).toMatchObject({ metodo: 'DELETE' });
+});
