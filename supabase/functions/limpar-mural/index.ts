@@ -5,10 +5,9 @@
 // o post. Nessa ordem: se o arquivo falhar, o post fica e a próxima rodada
 // tenta de novo (nunca sobra arquivo sem post apontando, que ninguém acharia).
 //
-// Por que não exige login? Ela só apaga o que já venceu pela regra do banco
-// (fotos_de_membro_vencidas, que só a chave de serviço lê). Chamar à toa não
-// apaga nada fora da regra.
+// Quem pode chamar: só o pg_cron, com o segredo interno (_shared/interno.js).
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { chamadaInterna } from '../_shared/interno.js';
 
 const sistema = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -16,7 +15,9 @@ const sistema = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABA
 
 const miniatura = (nome: string) => nome.replace(/\.(webp|jpg)$/, '-mini.$1');
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+    if (req.method !== 'POST') return new Response(null, { status: 405 });
+    if (!(await chamadaInterna(req, Deno.env.get('SEGREDO_INTERNO')))) return new Response(null, { status: 401 });
     try {
         const { data: vencidas, error } = await sistema.rpc('fotos_de_membro_vencidas');
         if (error) throw error;

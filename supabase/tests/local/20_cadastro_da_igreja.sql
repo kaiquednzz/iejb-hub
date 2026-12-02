@@ -39,7 +39,9 @@ select teste.ok(exists (select 1 from public.membro_ministerio where pessoa_id =
 select teste.deve_falhar(format('select public.cadastrar_pessoa(''Intruso'', p_ministerios => array[%L]::uuid[])', :'louvor'), 'D71: mas não no Louvor');
 select teste.deve_falhar(format('select public.cadastrar_pessoa(''Pastor Falso'', p_ministerios => array[%L]::uuid[], p_titulo => ''pastor'')', :'kids'),
   'D71: líder não dá título');
-select teste.deve_falhar(format('update public.pessoa set titulo = ''pastor'' where id = %L', :'p_aj'), 'D71: nem muda título depois');
+-- Desde 20261203000100 a líder de outro ministério nem alcança a linha (o RLS filtra, sem erro)
+update public.pessoa set titulo = 'pastor' where id = :'p_aj';
+select teste.ok((select titulo = 'membro' from public.pessoa where id = :'p_aj'), 'D71: nem muda título depois');
 select teste.deve_falhar('select public.cadastrar_pessoa(''Sem lugar'')', 'D71: líder tem que pôr no ministério dele');
 
 -- Quem serve onde é público para quem tem conta
