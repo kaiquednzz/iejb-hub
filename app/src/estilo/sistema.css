@@ -2250,7 +2250,7 @@ html[data-enfeite="labareda"] .inicio-enfeite::before {
 .niveis { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .nivel-linha { display: grid; grid-template-columns: auto 1fr auto; gap: 4px var(--esp-3); align-items: center; padding: var(--esp-3); border-radius: var(--raio-2); background: var(--cor-superficie); box-shadow: inset 0 0 0 1px var(--cor-borda); }
 .nivel-linha.atual { box-shadow: inset 0 0 0 2px var(--cor-marca); }
-.nivel-linha.travado { opacity: 0.72; }
+.nivel-linha.travado { opacity: 0.85; }   /* abaixo disso o texto perde o contraste mínimo */
 .nivel-numero { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--cor-marca-sutil); color: var(--cor-marca); font: 700 14px/1 var(--fonte-texto); }
 .nivel-nome { font: 700 16px/1.2 var(--fonte-texto); color: var(--cor-texto); }
 .nivel-pontos { font: 600 13px/1.2 var(--fonte-texto); color: var(--cor-texto-2); text-align: right; }

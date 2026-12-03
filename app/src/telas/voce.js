@@ -182,6 +182,22 @@ function carteirinha(conta, pessoa, nome) {
 // interruptor só aparece depois de ler a escolha atual no banco.
 function secaoPerfilPublico(conta) {
     const lugar = h('div', { class: 'voce-perfil-chave' });
+    const lugarRanking = h('div', { class: 'voce-perfil-chave' });
+    // Consulta separada: se a coluna ainda não existir no banco, só este interruptor some
+    supabase.from('pessoa').select('fora_do_ranking').eq('id', conta.pessoa.id).maybeSingle().then(({ data, error }) => {
+        if (error || !data) return;
+        lugarRanking.replaceChildren(interruptor({
+            rotulo: 'Aparecer no ranking do mês',
+            descricao: 'Desligado, seu nome sai do ranking e seus pontos e conquistas continuam. Com o perfil oculto você já fica fora.',
+            ligado: !data.fora_do_ranking,
+            aoMudar: async (v) => {
+                const { error: erro } = await supabase.rpc('definir_fora_do_ranking', { p_fora: !v });
+                if (erro) { avisar(mensagemDoBanco(erro)); return false; }
+                avisar(v ? 'Você volta a aparecer no ranking.' : 'Você saiu do ranking.');
+                return true;
+            },
+        }));
+    });
     supabase.from('pessoa').select('perfil_oculto').eq('id', conta.pessoa.id).maybeSingle().then(({ data, error }) => {
         if (error || !data) return;
         lugar.replaceChildren(interruptor({
@@ -200,7 +216,8 @@ function secaoPerfilPublico(conta) {
         h('h2', { id: 'titulo-perfil-publico', class: 'rotulo-secao' }, 'Perfil'),
         h('ul', { class: 'grupo-lista' },
             linhaLista({ href: `#/pessoa/${conta.pessoa.id}`, nome: 'Ver meu perfil', texto: 'Como os outros te veem', nomeIcone: 'olho' })),
-        lugar);
+        lugar,
+        lugarRanking);
 }
 
 export function telaVoce(conta) {

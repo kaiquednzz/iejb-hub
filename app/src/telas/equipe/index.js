@@ -86,7 +86,8 @@ export function telaEquipe(conta, { area = 'louvor' } = {}) {
         abas.replaceChildren(...secoes.map((s, i) => {
             const botao = h('button', {
                 type: 'button', role: 'tab', id: `aba-${s.id}`,
-                'aria-selected': String(s.id === marcada), 'aria-controls': 'painel-equipe',
+                'aria-selected': String(s.id === marcada),
+                'aria-controls': dados ? 'painel-equipe' : null, // antes do dado não há painel
                 tabindex: s.id === marcada ? 0 : -1,
             }, s.nome, s.contador > 0 && h('span', { class: 'segmento-contador' }, String(s.contador)));
             botao.addEventListener('click', () => trocar(s.id));

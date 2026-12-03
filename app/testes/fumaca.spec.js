@@ -606,6 +606,15 @@ test('Você: ocultar o meu perfil (D157)', async ({ page, simular }) => {
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'definir_perfil_oculto')?.args).toEqual({ p_oculto: true });
 });
 
+test('Você: sair do ranking sem ocultar o perfil (D167)', async ({ page, simular }) => {
+    await simular.abrir('#/voce', umaConta(), { pessoa: [{ id: 'p-eu', perfil_oculto: false, fora_do_ranking: false }] });
+    const chave = page.getByRole('switch', { name: /Aparecer no ranking do mês/ });
+    await expect(chave).toBeChecked();
+    await page.getByText('Aparecer no ranking do mês').click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'definir_fora_do_ranking')?.args).toEqual({ p_fora: true });
+    expect(simular.chamadas.some((c) => c.rpc === 'definir_perfil_oculto')).toBe(false);
+});
+
 test('entrar no app registra o ponto do dia uma vez só (D156)', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta());
     await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'registrar_acesso').length).toBe(1);
