@@ -63,3 +63,4 @@ cenario 25_presentes.sql
 cenario 26_quiz.sql
 cenario 27_fechar_pessoa.sql
 cenario 28_push_tenta_de_novo.sql
+cenario 29_apurar_leve.sql
