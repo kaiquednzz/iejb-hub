@@ -5,7 +5,7 @@
 reset role;
 select pessoa_id as p_g3  from public.conta where login = 'g3@teste' \gset
 select pessoa_id as p_g2  from public.conta where login = 'g2@teste' \gset
-select pessoa_id as p_kai from public.conta where login = 'avulso@teste' \gset  -- Comunicação: publica
+select pessoa_id as p_kai from public.conta where login = 'avulso@teste' \gset
 select id as louvor from public.ministerio where nome = 'Louvor' \gset
 select (date_trunc('month', now() at time zone 'America/Sao_Paulo') - interval '1 month')::date as mes_passado \gset
 

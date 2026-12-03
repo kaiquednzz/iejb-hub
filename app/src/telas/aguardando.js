@@ -1,7 +1,7 @@
 // Conta que existe mas não está ativa. Não mostra nenhum dado da igreja.
 import { h, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
-import { molduraEntrada, campo, caixaDeAviso } from './moldura.js';
+import { molduraEntrada, campo, caixaDeAviso, sair } from './moldura.js';
 import { blocoFoto } from './equipe/pecas.js';
 import { avisar } from '../util/folha.js';
 import { chama } from '../util/chama.js';
@@ -34,7 +34,7 @@ export function telaAguardando(conta, conferirDeNovo) {
         conteudo: h('div', { class: 'form' },
             h('p', { class: 'login-atual' }, 'Conta: ', h('strong', null, conta.login)),
             conta.estado === 'pendente' && botaoConferir,
-            h('button', { type: 'button', class: 'botao-secundario botao-largo', onclick: () => supabase.auth.signOut() }, 'Sair'),
+            h('button', { type: 'button', class: 'botao-secundario botao-largo', onclick: sair }, 'Sair'),
         ),
     });
 }

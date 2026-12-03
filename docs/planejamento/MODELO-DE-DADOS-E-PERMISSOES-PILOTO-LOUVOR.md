@@ -391,7 +391,7 @@ Diferenças em relação ao texto acima, todas pequenas:
 | `escala_alteracao` | Tipo novo `repertorio_alterado` e campo `processada_em` | O aviso de repertório (RN-55) usa a mesma fila da escala; `processada_em` tira da fila mesmo quando ninguém recebe. |
 | `dispositivo_push` | `endpoint`, `chave_p256dh`, `chave_auth` em vez de `assinatura` | São as três partes da inscrição de push. |
 | `musica` | Título e artista únicos, sem diferenciar maiúsculas | Evita a mesma música cadastrada duas vezes. |
-| `pessoa` | Líder de louvor de qualquer ministério edita qualquer pessoa | No piloto só existe o Louvor; revisar quando entrar o segundo ministério. |
+| `pessoa` | Só o líder do Louvor (e o administrador) edita outras pessoas; só administrador ativa ou desativa administrador | Revisado em 02/12/2026 (D164 na visão geral). |
 | Seção 5.3, caso 1 | Administrador não vê rascunho | A proposta foi mantida como estava. |
 
 ---
