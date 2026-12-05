@@ -1,6 +1,6 @@
 # Caderno do Louvor (proposta)
 
-> Status: ✅ Fase 1 feita (D91, 28/11/2026); segunda edição (D130) e terceira (D168, 04/12/2026). Ideia do Kaique: um caderno de registros dos cultos, um memorial do que o Louvor tocou e de quem serviu.
+> Status: ✅ Fase 1 feita (D91, 28/11/2026); segunda edição (D130), terceira (D168, 04/12/2026) e a folha como papel (D169, 05/12/2026). Ideia do Kaique: um caderno de registros dos cultos, um memorial do que o Louvor tocou e de quem serviu.
 >
 > Decisões do Kaique: o caderno abre por um botão nos Repertórios ("Abrir caderno"); a lista e a busca continuam sendo a tela. **Sem fotos.**
 
@@ -100,6 +100,18 @@ Os próximos passos da segunda edição, feitos em 04/12/2026:
 - **O ano em músicas**, a última página do ano: números, as 5 mais cantadas com risquinhos de contagem (||||/), o tom do ano e os dias especiais. "Até aqui" no ano corrente. Sem "estreias", pelo mesmo motivo da nota de margem: o caderno começa em nov/2026.
 - **Carimbo de evento especial**: culto no mesmo dia e hora de um evento do site, na igreja (regra da D77), ganha um carimbo redondo com a categoria e o nome. Os eventos que já passaram vêm da função `eventos_do_caderno()` (migração `20261205000100`); sem ela, o caderno abre sem carimbo.
 - **Página dupla no computador** (900 px ou mais, deitado, 560 px de altura): pares à direita, ímpares à esquerda, a guarda ao lado do sumário. A folha que vira tem a página seguinte no verso, nas mesmas tiras; o miolo continua sendo a página da direita, só deixa a folha passar da lombada.
+
+## A folha vira como papel (D169)
+
+A forma e o movimento da folha estão em `app/src/telas/caderno-folha.js`:
+
+- **Dois ângulos:** H (a parte presa na costura) e T (a ponta). A dobra é T − H e fica nas tiras perto da ponta.
+- **Puxando:** a ponta segue o dedo, a costura vem atrás com mola, sempre um pouco enrolada (`ENROLA`).
+- **Solta:** a costura cai com aceleração e ar; a ponta vem atrasada e flutua; na mesa quica de leve.
+- **Folhas prontas:** a da frente e a de trás ficam montadas e escondidas (`.em-espera`), uma por vez em momento ocioso. Era o engasgo do começo.
+- **Luz:** duas metades por tira, com o tom entre o da tira e o da vizinha; brilho quando passa pelo ângulo da luz. Sem gradiente.
+- **Descartado:** torção pela altura do dedo (abre fresta entre as tiras).
+- **Em aberto:** luz contínua de verdade pede gradiente dentro da tira (a regra do projeto proíbe).
 
 ## Ideias para depois (sugestões, sem decisão)
 
