@@ -1,6 +1,6 @@
 # Caderno do Louvor (proposta)
 
-> Status: ✅ Fase 1 feita (D91, 28/11/2026). Ideia do Kaique: um caderno de registros dos cultos, um memorial do que o Louvor tocou e de quem serviu.
+> Status: ✅ Fase 1 feita (D91, 28/11/2026); segunda edição (D130) e terceira (D168, 04/12/2026). Ideia do Kaique: um caderno de registros dos cultos, um memorial do que o Louvor tocou e de quem serviu.
 >
 > Decisões do Kaique: o caderno abre por um botão nos Repertórios ("Abrir caderno"); a lista e a busca continuam sendo a tela. **Sem fotos.**
 
@@ -91,10 +91,17 @@ Diagnóstico de 30/11/2026: num celular de 360×640 a folha mostrava uma música
 - **Folhear sem gesto escondido:** sem toque na beirada; dica na primeira vez.
 - **Modo leve:** `navigator.deviceMemory` ≤ 3 → 6 tiras e sem sombra desfocada.
 
-## Próximos passos
+## Terceira edição (D168)
 
-0. (D130, próximas etapas) Ficha da música (vezes, tons em que costuma ir, meses, datas) antes do Ouvir; divisória com a régua do mês e as mais cantadas.
+Os próximos passos da segunda edição, feitos em 04/12/2026:
 
-1. "O ano em músicas" na última página do ano.
-2. Página dupla aberta no computador.
-3. Carimbo de evento especial (cantata) ligando o culto ao evento do site.
+- **Ficha da música** (`abrirFicha` em `caderno.js`, contas em `caderno-contas.js`). Tocar numa música abre uma ficha de arquivo antes do Ouvir: vezes, há quantos dias foi a última, tons (o principal circulado mais forte), os doze meses com um ponto por vez e as datas, que levam à página. "Tocada" é a regra do caderno, uma vez por culto.
+- **Divisória com a régua do mês** (um tracinho por dia, ponto de caneta nos dias de culto, enfeite: o índice já diz as datas) e **mais cantadas no mês** (até 3, só as que voltaram).
+- **O ano em músicas**, a última página do ano: números, as 5 mais cantadas com risquinhos de contagem (||||/), o tom do ano e os dias especiais. "Até aqui" no ano corrente. Sem "estreias", pelo mesmo motivo da nota de margem: o caderno começa em nov/2026.
+- **Carimbo de evento especial**: culto no mesmo dia e hora de um evento do site, na igreja (regra da D77), ganha um carimbo redondo com a categoria e o nome. Os eventos que já passaram vêm da função `eventos_do_caderno()` (migração `20261205000100`); sem ela, o caderno abre sem carimbo.
+- **Página dupla no computador** (900 px ou mais, deitado, 560 px de altura): pares à direita, ímpares à esquerda, a guarda ao lado do sumário. A folha que vira tem a página seguinte no verso, nas mesmas tiras; o miolo continua sendo a página da direita, só deixa a folha passar da lombada.
+
+## Ideias para depois (sugestões, sem decisão)
+
+1. Carimbo de evento também para culto especial cadastrado sem evento no site (hoje só liga pelo dia e hora).
+2. Ficha da música fora do caderno (nos Repertórios e no editor), se o Louvor sentir falta.
