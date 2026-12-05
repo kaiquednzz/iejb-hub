@@ -877,13 +877,13 @@ test('tocar na música abre a ficha antes do Ouvir (D168)', async ({ page, simul
 test('a última página é O ano em músicas; a divisória tem a régua e as mais cantadas (D168)', async ({ page, simular }) => {
     await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: MAIS_CULTOS });
     await page.getByRole('button', { name: 'o ano em músicas →' }).click();
-    const ano = page.locator('.pag-ano');
+    const ano = page.locator('.caderno-miolo > .pag-ano');
     await expect(ano).toContainText('O ano em músicas');
     await expect(ano.locator('.ano-valor')).toHaveText(['3', '2', '3']);   // cultos, músicas, cantadas
     await expect(ano.locator('.cantada').first()).toContainText('Grande é o Senhor');
     await expect(ano.locator('.cantada').first()).toContainText('2×');
     await page.getByRole('button', { name: 'Novembro', exact: true }).click();
-    const mes = page.locator('.pag-mes');
+    const mes = page.locator('.caderno-miolo > .pag-mes');
     await expect(mes.locator('.regua-dia')).toHaveCount(30);
     await expect(mes.locator('.regua-dia.com-culto')).toHaveCount(3);
     await expect(mes.locator('.mes-cantadas .cantada')).toHaveCount(1);   // só o que voltou no mês
@@ -907,6 +907,30 @@ test('sem a função de eventos no banco, o caderno abre sem carimbo (D168)', as
     await page.getByRole('button', { name: 'Ir para o último culto', exact: true }).click();
     await expect(page.locator('.pag-culto').first()).toContainText('22 de novembro');
     await expect(page.locator('.carimbo-evento')).toHaveCount(0);
+});
+
+test('a próxima folha fica pronta e escondida antes do toque (D169)', async ({ page, simular }) => {
+    await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 1 de 5');
+    // No sumário só existe a folha da frente (não há página antes)
+    await expect(page.locator('.folha-virando.em-espera')).toHaveCount(1);
+    await expect(page.locator('.folha-virando.em-espera')).toBeHidden();
+    await page.getByRole('button', { name: 'Próxima página' }).click();
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 2 de 5');
+    // Na divisória: a da frente e a de trás, e nenhuma folha no ar
+    await expect(page.locator('.folha-virando.em-espera')).toHaveCount(2);
+    await expect(page.locator('.folha-virando:not(.em-espera)')).toHaveCount(0);
+});
+
+test.describe('com "reduzir movimento"', () => {
+    test.use({ reducedMotion: 'reduce' });
+    test('não monta folha nenhuma (D169)', async ({ page, simular }) => {
+        await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
+        await page.getByRole('button', { name: 'Próxima página' }).click();
+        await expect(page.locator('.caderno-contador')).toHaveText('Página 2 de 5');
+        await page.waitForTimeout(600);
+        await expect(page.locator('.folha-virando')).toHaveCount(0);
+    });
 });
 
 test.describe('no computador', () => {
