@@ -113,6 +113,10 @@ A forma e o movimento da folha estão em `app/src/telas/caderno-folha.js`:
 - **Descartado:** torção pela altura do dedo (abre fresta entre as tiras).
 - **Em aberto:** luz contínua de verdade pede gradiente dentro da tira (a regra do projeto proíbe).
 
+## O que é clicável (D170)
+
+Quieto em repouso, físico ao tocar. Em repouso, os dois traços de caneta (›) numa coluna na margem direita de tudo que abre algo, e a página do índice (p. 3) em tinta azul. Ao tocar, a linha afunda 1 px e o papel embaixo escurece de leve. A "tecla de papel" (um cartão por linha) foi testada e saiu: apagava a pauta e poluía a página. As regras ficam no fim do `caderno.css` (precisam vir depois das definições de cada linha).
+
 ## Ideias para depois (sugestões, sem decisão)
 
 1. Carimbo de evento também para culto especial cadastrado sem evento no site (hoje só liga pelo dia e hora).
