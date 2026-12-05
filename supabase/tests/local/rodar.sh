@@ -65,3 +65,4 @@ cenario 27_fechar_pessoa.sql
 cenario 28_push_tenta_de_novo.sql
 cenario 29_apurar_leve.sql
 cenario 30_sair_do_ranking.sql
+cenario 31_eventos_no_caderno.sql
