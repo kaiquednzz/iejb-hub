@@ -23,22 +23,35 @@ export function ouvirInclinacao(alvo, aoMover) {
     let quadro = 0;
     let ultimo = null;
     let repouso = null;
+    // O sensor treme: a peça segue um alvo suavizado em vez do dado cru (D169)
+    const alvoXY = { x: 0, y: 0 };
+    const atualXY = { x: 0, y: 0 };
     const desligar = () => { window.removeEventListener('deviceorientation', ouvir); ligado = false; };
     function ouvir(e) {
         if (!alvo.isConnected) { desligar(); return; }
         if (e.gamma == null || e.beta == null) return;
         recebendo = true;
         ultimo = e;
+        const g = limitar(e.gamma, -40, 40);
+        const b = limitar(e.beta, -10, 90);
+        repouso ??= { g, b };
+        alvoXY.x = limitar((g - repouso.g) / 25, -1, 1);
+        alvoXY.y = limitar((b - repouso.b) / 25, -1, 1);
         if (!quadro) quadro = requestAnimationFrame(aplicar);   // no máximo um ajuste por quadro
     }
     function aplicar() {
         quadro = 0;
+        if (!alvo.isConnected) { desligar(); return; }
+        // A posição de repouso acompanha a mão devagar
         const g = limitar(ultimo.gamma, -40, 40);
         const b = limitar(ultimo.beta, -10, 90);
-        repouso ??= { g, b };
         repouso.g += (g - repouso.g) * 0.02;
         repouso.b += (b - repouso.b) * 0.02;
-        aoMover(limitar((g - repouso.g) / 25, -1, 1), limitar((b - repouso.b) / 25, -1, 1));
+        // Anda 18% do caminho por quadro: some o tremor, fica a resposta
+        atualXY.x += (alvoXY.x - atualXY.x) * 0.18;
+        atualXY.y += (alvoXY.y - atualXY.y) * 0.18;
+        aoMover(atualXY.x, atualXY.y);
+        if (Math.abs(alvoXY.x - atualXY.x) > 0.002 || Math.abs(alvoXY.y - atualXY.y) > 0.002) quadro = requestAnimationFrame(aplicar);
     }
     const ligar = () => {
         if (ligado) return;

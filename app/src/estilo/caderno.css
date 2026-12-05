@@ -410,10 +410,11 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     box-shadow: 1.5px 0 0 var(--papel-pilha), 3px 0 0 var(--papel), 4.5px 0 0 var(--papel-pilha), 6px 0 0 var(--papel);
     /* O dedo de lado vira a folha; de pé, rola a página */
     touch-action: pan-y;
-    /* A folha que passa da lombada some (no celular só cabe uma página) */
-    overflow: hidden;
-    perspective: 2600px;
-    perspective-origin: 50% 50%;
+    /* A folha passa da lombada e sai da tela pela esquerda, levantando na
+       direção de quem lê (D169): perspectiva de perto, como um caderno na mão */
+    overflow: visible;
+    perspective: 1150px;
+    perspective-origin: 46% 50%;
     user-select: none;
     -webkit-user-select: none;
 }
@@ -584,7 +585,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     transform-origin: left center;
     will-change: transform;
 }
-.tira-primeira { left: 0; width: calc(100% / var(--tiras, 12)); }   /* --tiras = TIRAS em caderno.js */
+.tira-primeira { left: 0; width: calc(100% / var(--tiras, 12)); }   /* --tiras: na folha, por caderno-folha.js */
 /* meio pixel de sobra: sem fresta entre as tiras na curva */
 .tira-seguinte { left: calc(100% - 0.5px); width: calc(100% + 0.5px); }
 .tira-face {
@@ -606,18 +607,74 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 .tira-conteudo { position: absolute; top: 0; }
 .tira-luz {
     position: absolute;
-    inset: 0;
+    top: 0;
+    bottom: 0;
     background: #000;
     opacity: 0;
     pointer-events: none;
 }
+/* Duas metades por tira (D169): meio pixel de sobra para não abrir fresta */
+.luz-a { left: 0; width: calc(50% + 0.5px); }
+.luz-b { right: 0; width: 50%; }
 /* Sombra na página de baixo e a da ponta da folha (desfoque fixo; só a
    opacidade e a posição mudam: barato) */
-.virada-sombra {
+/* O chão (D169): a página de baixo. Corta a sombra no tamanho da página */
+.virada-chao {
     position: absolute;
     inset: 0;
+    overflow: hidden;
     border-radius: 3px 10px 10px 3px;
-    background: #000;
+    pointer-events: none;
+}
+/* A sombra cobre da costura até onde a ponta está, com a borda macia
+   (desfoque fixo: só a posição e a opacidade mudam) */
+.virada-sombra {
+    position: absolute;
+    top: -20px;
+    bottom: -20px;
+    left: 0;
+    width: 100%;
+    background: #1E120A;
+    filter: blur(12px);
+    opacity: 0;
+    transform: translateX(-100%);
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+/* A luz do ambiente no papel (D169): um reflexo largo e fraco que anda com a
+   inclinação do celular ou com o mouse. Forma sólida desfocada, sem gradiente */
+.caderno-luz {
+    position: absolute;
+    inset: 4px 6px 4px 14px;
+    overflow: hidden;
+    border-radius: 3px 10px 10px 3px;
+    pointer-events: none;
+    z-index: 2;
+}
+.caderno-livro.dupla .caderno-luz { inset: 5px 9px; border-radius: 10px; }
+.caderno-luz-mancha {
+    position: absolute;
+    top: 8%;
+    left: 15%;
+    width: 70%;
+    height: 55%;
+    border-radius: 50%;
+    background: #FFFDF6;
+    opacity: 0.11;
+    filter: blur(48px);
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) { .caderno-luz { display: none; } }
+
+/* Folha pronta, esperando o toque (D169): montada e invisível */
+.folha-virando.em-espera,
+.virada-chao.em-espera { visibility: hidden; }
+/* O brilho que corre na curva quando a tira passa pelo ângulo da luz */
+.tira-brilho {
+    position: absolute;
+    inset: 0;
+    background: #FFF8EC;
     opacity: 0;
     pointer-events: none;
 }
@@ -635,7 +692,8 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 }
 
 /* Celular fraco: sem a sombra desfocada da ponta (D130) */
-.caderno-miolo.leve .virada-borda { display: none; }
+.caderno-miolo.leve .virada-borda,
+.caderno-miolo.leve .tira-brilho { display: none; }
 
 /* O carimbo bate quando a página chega na mesa */
 .carimbo.batendo { animation: carimbo-bate 0.42s 0.05s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
@@ -1218,7 +1276,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     grid-column: 2;
     grid-row: 1;
     overflow: visible;
-    perspective: 3400px;
+    perspective: 2100px;
     perspective-origin: 0% 50%;
 }
 .caderno-esquerda .pag-papel { border-radius: 10px 3px 3px 10px; }

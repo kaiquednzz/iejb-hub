@@ -2,11 +2,9 @@
 // como um caderno de registros. É um memorial: data escrita à mão, carimbos
 // do dia (Ceia, Advento...), as músicas com o tom na margem e quem serviu.
 //
-// Folhear (D92): a folha vira de verdade, girando na lombada e seguindo o
-// dedo. Ela é cortada em TIRAS verticais encadeadas (cada uma gira um pouco
-// mais que a anterior): é isso que faz o papel CURVAR em vez de girar duro.
-// Cada tira mostra a sua fatia de uma cópia da página (a frente) e papel
-// pautado no verso. Luz e sombra são camadas de cor sólida com opacidade
+// Folhear (D92, física na D169): a folha vira de verdade, girando na
+// lombada e seguindo o dedo. A forma e o movimento dela estão em
+// caderno-folha.js. Luz e sombra são camadas de cor sólida com opacidade
 // calculada pelo ângulo de cada tira (sem gradiente, regra do projeto).
 // Só transform e opacity mudam a cada quadro: roda na GPU.
 import { h, icone } from '../util/dom.js';
@@ -19,6 +17,7 @@ import { folhaOuvir } from './repertorio.js';
 import { nomeCurto } from '../sessao.js';
 import { avatar } from '../util/foto.js';
 import { ouvirInclinacao } from '../util/inclinacao.js';
+import { criarFolha, movimento, FRACO, TIRAS } from './caderno-folha.js';
 import { eventoDoCulto } from '../util/eventos.js';
 import { fichaDaMusica, maisCantadas, tomMaisUsado, numerosDe, reguaDoMes } from './caderno-contas.js';
 
@@ -203,87 +202,7 @@ function capaDesenhada(ano) {
     ];
 }
 
-// --- Física da folha -----------------------------------------------------------
-
-// Mais tiras = curva mais lisa (12 já não mostra degraus). Em celular de
-// pouca memória (o Chrome do Android informa), 6 tiras: metade das camadas,
-// e a curva ainda passa (D130).
-const FRACO = (navigator.deviceMemory ?? 8) <= 3 || (navigator.hardwareConcurrency ?? 8) <= 2;
-const TIRAS = FRACO ? 6 : 12;
-const CURVA = 64;          // quanto o papel enrola no meio da virada (graus a mais na ponta)
 const RAD = Math.PI / 180;
-const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);   // entra e sai devagar
-const solta = (t) => 1 - (1 - t) ** 3;                                         // só sai devagar
-
-// Monta a folha que vira: TIRAS encadeadas, cada uma com a fatia da página
-// na frente e papel no verso. `pagina` é o elemento da página (copiado).
-// Na página dupla (D168) o verso é a página da esquerda de verdade: com a
-// folha deitada à esquerda, a tira i fica entre (i+1) e i fatias da
-// lombada, então mostra a fatia que começa em (TIRAS-1-i) fatias da borda.
-function criarFolha(pagina, largura, altura, rolagem = 0, verso = null, rolagemVerso = 0) {
-    const el = h('div', { class: 'folha-virando', 'aria-hidden': 'true' });
-    const sombra = h('div', { class: 'virada-sombra', 'aria-hidden': 'true' });
-    const borda = h('div', { class: 'virada-borda', 'aria-hidden': 'true' });
-    const fatia = largura / TIRAS;
-    const tiras = [];
-    let pai = el;
-    for (let i = 0; i < TIRAS; i++) {
-        const copia = pagina.cloneNode(true);
-        copia.removeAttribute('id');
-        for (const c of copia.querySelectorAll('.batendo')) c.classList.remove('batendo');
-        const conteudo = h('div', { class: 'tira-conteudo', style: { left: `${-i * fatia}px`, width: `${largura}px`, height: `${altura}px` } }, copia);
-        const luzFrente = h('div', { class: 'tira-luz' });
-        const luzVerso = h('div', { class: 'tira-luz' });
-        let copiaVerso = null;
-        let conteudoVerso = null;
-        if (verso) {
-            copiaVerso = verso.cloneNode(true);
-            copiaVerso.removeAttribute('id');
-            for (const c of copiaVerso.querySelectorAll('.batendo')) c.classList.remove('batendo');
-            conteudoVerso = h('div', { class: 'tira-conteudo', style: { left: `${-(TIRAS - 1 - i) * fatia}px`, width: `${largura}px`, height: `${altura}px` } }, copiaVerso);
-        }
-        const tira = h('div', { class: `tira ${i === 0 ? 'tira-primeira' : 'tira-seguinte'}${i === TIRAS - 1 ? ' tira-ultima' : ''}` },
-            h('div', { class: 'tira-face tira-frente' }, conteudo, luzFrente),
-            h('div', { class: `tira-face tira-verso${verso ? ' com-pagina' : ''}` }, conteudoVerso, luzVerso));
-        pai.append(tira);
-        tiras.push({ tira, luzFrente, luzVerso, copia, copiaVerso });
-        pai = tira;
-    }
-    return {
-        el, sombra, borda,
-        // depois de entrar na página: a cópia rola até onde a original estava
-        ajustarRolagem() {
-            for (const t of tiras) {
-                const r = t.copia.querySelector('.papel-rolagem');
-                if (r && rolagem) r.scrollTop = rolagem;
-                const rv = t.copiaVerso?.querySelector('.papel-rolagem');
-                if (rv && rolagemVerso) rv.scrollTop = rolagemVerso;
-            }
-        },
-        // A = 0: folha deitada à direita (aberta na página); A = 180: virada
-        pose(A) {
-            const curva = CURVA * Math.sin(A * RAD);
-            const inicio = A - curva / 2;
-            const passo = curva / (TIRAS - 1);
-            let x = 0;
-            for (let i = 0; i < TIRAS; i++) {
-                const t = tiras[i];
-                t.tira.style.transform = `rotateY(${-(i === 0 ? inicio : passo)}deg)`;
-                const a = Math.min(180, Math.max(0, inicio + passo * i));
-                // Frente: escurece conforme vira de lado para a luz; verso: o contrário
-                t.luzFrente.style.opacity = (a < 90 ? 0.03 + 0.34 * (a / 90) ** 1.8 : 0.4).toFixed(3);
-                t.luzVerso.style.opacity = (a > 90 ? 0.3 * ((180 - a) / 90) ** 1.3 : 0.4).toFixed(3);
-                x += fatia * Math.cos(a * RAD);
-            }
-            // Sombra que a folha joga na página de baixo, e a da ponta dela
-            const s = Math.sin(A * RAD);
-            sombra.style.opacity = (0.16 * s).toFixed(3);
-            borda.style.opacity = x > 6 ? Math.min(1, s * 1.6).toFixed(3) : '0';
-            borda.style.transform = `translateX(${Math.max(0, x).toFixed(1)}px)`;
-        },
-        remover() { el.remove(); sombra.remove(); borda.remove(); },
-    };
-}
 
 // Página dupla (D168): no computador ou no tablet deitado o caderno abre
 // como um livro de verdade, duas páginas lado a lado. As páginas pares
@@ -299,7 +218,7 @@ export function telaCaderno() {
     let dupla = largura.matches;
     const passo = () => (dupla ? 2 : 1);
 
-    const miolo = h('div', { class: `caderno-miolo${FRACO ? ' leve' : ''}`, role: 'region', 'aria-label': 'Páginas do caderno', 'aria-busy': 'true', style: { '--tiras': TIRAS } });
+    const miolo = h('div', { class: `caderno-miolo${FRACO ? ' leve' : ''}`, role: 'region', 'aria-label': 'Páginas do caderno', 'aria-busy': 'true' });
     // A página da esquerda (só na página dupla)
     const esquerda = h('div', { class: 'caderno-esquerda', role: 'region', 'aria-label': 'Página da esquerda' });
     const capa = h('div', { class: 'caderno-capa', 'aria-hidden': 'true' }, capaDesenhada(new Date().getFullYear()));
@@ -307,7 +226,11 @@ export function telaCaderno() {
     const fita = h('button', { type: 'button', class: 'caderno-fita', 'aria-label': 'Ir para o último culto', hidden: true });
     // Abas das divisórias, saindo da borda do caderno: uma por mês
     const abas = h('nav', { class: 'caderno-abas', 'aria-label': 'Meses' });
-    const livro = h('div', { class: `caderno-livro${dupla ? ' dupla' : ''}` }, fita, esquerda, miolo, abas, capa);
+    // A luz do ambiente no papel (D169): anda quando o celular inclina (ou
+    // com o mouse no computador), como um caderno de verdade na mão
+    const mancha = h('span', { class: 'caderno-luz-mancha' });
+    const luz = h('div', { class: 'caderno-luz', 'aria-hidden': 'true' }, mancha);
+    const livro = h('div', { class: `caderno-livro${dupla ? ' dupla' : ''}` }, fita, esquerda, miolo, luz, abas, capa);
     const contador = h('p', { class: 'caderno-contador', 'aria-live': 'polite' }, ' ');
     // Primeira vez: diz como folhear (some na primeira virada)
     const dica = h('p', { class: 'caderno-dica', hidden: true }, 'Arraste a ponta da folha ou use as setas');
@@ -333,6 +256,8 @@ export function telaCaderno() {
     let destino = 0;        // para onde está indo (toques seguidos somam)
     let viradas = 0;        // folhas no ar
     let camada = 0;
+    const espera = new Map();   // folhas prontas (D169): índice da página -> folha montada
+    let preparo = 0;
     let ano = null;
     let anos = [];
     let todos = [];
@@ -373,6 +298,17 @@ export function telaCaderno() {
         if (todos.length && !viradas) montar(ano, destino);
     };
     largura.addEventListener('change', mudouLargura);
+    if (!reduzir) {
+        const moverLuz = (x, y) => { mancha.style.transform = `translate(${(x * 30).toFixed(1)}%, ${(y * 24).toFixed(1)}%)`; };
+        ouvirInclinacao(livro, moverLuz).retomar();   // no iPhone, só se já aceitou no caderno fechado
+        livro.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            const r = livro.getBoundingClientRect();
+            moverLuz(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+        });
+    }
+    // Mudou o tamanho: as folhas prontas têm a largura velha
+    new ResizeObserver(() => limparEspera()).observe(miolo);
     ligarArrasto();
 
     carregar();
@@ -449,10 +385,12 @@ export function telaCaderno() {
         const ultimo = doAno.at(-1);
         fita.hidden = !ultimo;
         fita.onclick = () => { if (ultimo) { balancarFita(); irPara(ultimo.pagina); } };
+        limparEspera();
         atual = destino = direitaDe(em);
         mostrarNaMesa(paginas[atual].el);
         mostrarEsquerda(atual - 1);
         atualizarControles(true);
+        prepararFolhas();
     }
 
     // Na página dupla, a página i fica na abertura cuja direita é esta
@@ -517,13 +455,58 @@ export function telaCaderno() {
                 ? (destino < reais ? `Páginas ${esq + 1} e ${destino + 1} de ${reais}` : `Página ${esq + 1} de ${reais}`)
                 : `Página ${destino + 1} de ${reais}`;
         }
+        atualizarPilha();
         // A aba do mês em que a página está fica puxada para fora
         let mes = null;
         for (const m of mesesAtuais) if (m.pagina <= destino) mes = m;
         for (const m of mesesAtuais) m.aba?.classList.toggle('aba-atual', m === mes);
     }
 
+    // A pilha de folhas na borda (D169): a da direita afina conforme o ano
+    // passa e a da esquerda engrossa (de 1 a 4 folhas aparecendo)
+    function atualizarPilha() {
+        const total = Math.max(1, paginas.length - 1);
+        const camadas = (n, lado) => Array.from({ length: n }, (_, k) => `${lado * 1.5 * (2 * k + 1)}px 0 0 var(--papel-pilha), ${lado * 1.5 * (2 * k + 2)}px 0 0 var(--papel)`).join(', ');
+        const resta = Math.round(1 + 3 * (paginas.length - 1 - destino) / total);
+        miolo.style.boxShadow = camadas(Math.max(1, resta), 1);
+        esquerda.style.boxShadow = dupla ? camadas(Math.max(1, Math.round(1 + 3 * destino / total)), -1) : '';
+    }
+
     // --- Virar ------------------------------------------------------------------
+    // A física da folha está em caderno-folha.js (D169). Aqui: qual folha
+    // vira, o que fica na mesa por baixo e as folhas deixadas prontas.
+
+    // Folhas prontas (D169): copiar a página nas tiras leva quase 100 ms num
+    // celular médio, e era isso o engasgo no começo de cada virada. Depois de
+    // cada parada, a próxima folha e a anterior ficam montadas e escondidas.
+    function limparEspera() { for (const v of espera.values()) v.remover(); espera.clear(); }
+    function prepararFolhas() {
+        clearTimeout(preparo);
+        const agendar = window.requestIdleCallback ?? ((f) => setTimeout(f, 120));
+        // Uma folha por vez, cada uma num momento parado (montar leva até
+        // ~50 ms num celular médio; as duas juntas travariam um toque)
+        const proxima = () => agendar(() => {
+            if (viradas || !paginas.length || !tela.isConnected || reduzir) return;
+            const p = passo();
+            const precisa = [];
+            if (atual + p <= paginas.length - 1) precisa.push(atual);
+            if (atual - p >= 0) precisa.push(atual - p);
+            for (const [idx, v] of espera) if (!precisa.includes(idx)) { v.remover(); espera.delete(idx); }
+            const falta = precisa.find((idx) => !espera.has(idx));
+            if (falta == null) return;
+            espera.set(falta, montarFolha(falta));
+            preparo = setTimeout(proxima, 30);
+        });
+        preparo = setTimeout(proxima, 60);
+    }
+
+    function montarFolha(idx, tiras = TIRAS) {
+        const verso = dupla ? paginas[idx + 1]?.el ?? null : null;
+        const v = criarFolha(paginas[idx].el, miolo.clientWidth, miolo.clientHeight, verso, tiras);
+        v.esperar();
+        miolo.append(v.chao, v.el);
+        return v;
+    }
 
     // Vai até a página i virando folhas. Longe: as folhas do meio passam
     // rápido, umas atrás das outras (só algumas: não precisa mostrar todas).
@@ -541,64 +524,65 @@ export function telaCaderno() {
         const p = passo();
         const frente = para > de;
         let folhas = frente ? intervalo(de, para - p, p) : intervalo(para, de - p, p).reverse();
-        if (folhas.length > 5) folhas = [...folhas.slice(0, 2), ...folhas.slice(-3)];
+        // Longe: a atual, uma do meio e a última bastam para ler "folheou"
+        if (folhas.length > 3) folhas = [folhas[0], folhas[Math.floor(folhas.length / 2)], folhas.at(-1)];
         const rapido = folhas.length > 1;
+        // A primeira folha costuma estar pronta; as outras são montadas na
+        // hora de virar, com menos tiras (passam voando: ninguém vê a curva)
+        const primeira = novaVirada(folhas[0], frente);
         if (frente) { atual = para; mostrarNaMesa(paginas[para].el); }
         else mostrarEsquerda(para - 1);   // por baixo da folha que volta
         folhas.forEach((idx, k) => {
             const ultima = k === folhas.length - 1;
-            setTimeout(() => {
-                const v = novaVirada(idx, frente);
-                animar(v, frente ? 0 : 180, frente ? 180 : 0, rapido ? 520 : 760, suave, () => {
-                    v.remover();
-                    viradas--;
-                    // A folha deitou à esquerda: o verso dela vira a página da esquerda
-                    if (frente) mostrarEsquerda(idx + 1);
-                    if (!frente && ultima && destino === para) { atual = para; mostrarNaMesa(paginas[para].el); }
-                    if (ultima) atualizarControles(true);
-                });
-            }, k * 95);
+            setTimeout(async () => {
+                const v = k === 0 ? primeira : novaVirada(idx, frente, 6);
+                const m = movimento(v, frente ? 0 : 180, { rapido, aoPousar: rapido ? null : tocarMesa });
+                await m.virar(frente ? 180 : 0);
+                v.remover();
+                viradas--;
+                // A folha deitou à esquerda: o verso dela vira a página da esquerda
+                if (frente) mostrarEsquerda(idx + 1);
+                if (!frente && ultima && destino === para) { atual = para; mostrarNaMesa(paginas[para].el); }
+                if (ultima) { atualizarControles(true); prepararFolhas(); }
+            }, k * (rapido ? 110 : 0));
         });
     }
 
-    function novaVirada(idx, frente) {
-        const largura = miolo.clientWidth;
-        const altura = miolo.clientHeight;
+    // Pega a folha pronta (ou monta) e põe na ordem certa
+    function novaVirada(idx, frente, tiras = TIRAS) {
+        let v = espera.get(idx);
+        espera.delete(idx);
+        if (!v || v.largura() !== miolo.clientWidth) { v?.remover(); v = montarFolha(idx, tiras); }
         const naMesa = idx === atual && paginas[idx].el.isConnected;
         const rolagem = naMesa ? paginas[idx].el.querySelector('.papel-rolagem')?.scrollTop ?? 0 : 0;
-        const verso = dupla ? paginas[idx + 1]?.el ?? null : null;
+        const verso = dupla ? paginas[idx + 1]?.el : null;
         const rolagemVerso = verso && esquerda.contains(verso) ? verso.querySelector('.papel-rolagem')?.scrollTop ?? 0 : 0;
-        const v = criarFolha(paginas[idx].el, largura, altura, rolagem, verso, rolagemVerso);
+        v.rolar(rolagem, rolagemVerso);
         // Virando para a frente, a primeira folha fica por cima das seguintes;
         // voltando, cada folha que volta deita por cima da anterior
         const z = frente ? 1000 - (++camada % 500) * 2 : 1000 + (++camada % 500) * 2;
         v.el.style.zIndex = z;
-        v.sombra.style.zIndex = z - 1;
-        v.borda.style.zIndex = z - 1;
-        miolo.append(v.sombra, v.borda, v.el);
-        v.ajustarRolagem();
+        v.chao.style.zIndex = z - 1;
         v.pose(frente ? 0 : 180);
+        v.mostrar();
         viradas++;
         return v;
     }
 
-    function animar(v, de, para, duracao, curva, fim) {
-        const t0 = performance.now();
-        const passoDoQuadro = (agora) => {
-            const t = Math.min(1, (agora - t0) / duracao);
-            v.pose(de + (para - de) * curva(t));
-            if (t < 1) requestAnimationFrame(passoDoQuadro);
-            else fim();
-        };
-        requestAnimationFrame(passoDoQuadro);
+    // A folha encostou na mesa: um toque bem curto no Android (no iPhone o
+    // navegador não deixa vibrar)
+    function tocarMesa() {
+        try { navigator.vibrate?.(8); } catch { /* sem vibração */ }
     }
 
-    // Arrastar com o dedo (ou o mouse): a folha segue o dedo. Soltou depois
-    // da metade (ou num gesto rápido) ela termina de virar; senão volta.
+    // Arrastar com o dedo (ou o mouse): a ponta da folha segue o dedo, a
+    // costura vem atrás. Soltou depois da metade (ou num gesto rápido) ela
+    // cai do outro lado; senão volta.
     // Na página dupla, voltar é puxar a página da esquerda.
     function ligarArrasto() {
         let toque = null;
         let v = null;
+        let m = null;
         let andou = false;
         const naPagina = (e) => e.target.closest?.('.caderno-miolo, .caderno-esquerda');
         livro.addEventListener('pointerdown', (e) => {
@@ -615,7 +599,7 @@ export function telaCaderno() {
             toque.hist.push({ x: e.clientX, t: e.timeStamp });
             if (toque.hist.length > 6) toque.hist.shift();
             if (!v) {
-                if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) {
+                if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) {
                     if (Math.abs(dy) > 12) toque = null;   // é rolagem da página
                     return;
                 }
@@ -624,7 +608,11 @@ export function telaCaderno() {
                 if (reduzir || (frente ? atual + p > paginas.length - 1 : atual <= 0)) { toque = null; return; }
                 toque.frente = frente;
                 esconderDica();
-                toque.largura = miolo.clientWidth;
+                const caixa = miolo.getBoundingClientRect();
+                toque.largura = caixa.width;
+                // Uma página só (celular): não tem pra onde o dedo ir depois da
+                // costura, então a ponta anda mais que o dedo
+                toque.ganho = dupla ? 1 : 1.35;
                 livro.setPointerCapture(e.pointerId);
                 if (frente) {
                     v = novaVirada(atual, true);
@@ -635,39 +623,41 @@ export function telaCaderno() {
                     v = novaVirada(atual - p, false);
                     mostrarEsquerda(atual - p - 1);
                 }
+                m = movimento(v, frente ? 0 : 180, { aoPousar: tocarMesa });
                 andou = true;
             }
-            // A ponta da folha acompanha o dedo: onde ela "cai" na mesa
-            // (largura × cosseno do ângulo) anda um pouco mais que o dedo
             const W = toque.largura;
-            const ponta = Math.max(-W, Math.min(W, (toque.frente ? W : -W) + dx * 1.2));
-            toque.A = Math.acos(ponta / W) / RAD;
-            v.pose(toque.A);
+            const ponta = Math.max(-W, Math.min(W, (toque.frente ? W : -W) + dx * toque.ganho));
+            toque.T = Math.acos(ponta / W) / RAD;
+            m.dedo(toque.T);
         });
-        const soltar = (e) => {
+        const soltar = async (e) => {
             if (!toque || e.pointerId !== toque.id) return;
             const t = toque;
             toque = null;
             if (!v) return;
             const folhaNoAr = v;
+            const mov = m;
             v = null;
+            m = null;
             const p = passo();
             const h0 = t.hist[0];
             const h1 = t.hist.at(-1);
             const vel = (h1.x - h0.x) / Math.max(1, h1.t - h0.t);   // px/ms, negativo = para a esquerda
-            const A = t.A ?? (t.frente ? 0 : 180);
-            const segue = t.frente ? (A > 70 || vel < -0.35) && vel < 0.25 : (A < 110 || vel > 0.35) && vel > -0.25;
+            const T = t.T ?? (t.frente ? 0 : 180);
+            const segue = t.frente ? (T > 75 || vel < -0.35) && vel < 0.25 : (T < 105 || vel > 0.35) && vel > -0.25;
             const alvo = t.frente ? (segue ? 180 : 0) : (segue ? 0 : 180);
-            const falta = Math.abs(alvo - A) / 180;
-            animar(folhaNoAr, A, alvo, 160 + 420 * falta, solta, () => {
-                folhaNoAr.remover();
-                viradas--;
-                if (t.frente && !segue) { atual = destino = atual - p; mostrarNaMesa(paginas[atual].el); }
-                if (t.frente && segue) mostrarEsquerda(atual - 1);
-                if (!t.frente && segue) { atual = destino = atual - p; mostrarNaMesa(paginas[atual].el); }
-                if (!t.frente && !segue) mostrarEsquerda(atual - 1);
-                atualizarControles(true);
-            });
+            // A velocidade do dedo vira velocidade da folha (graus por segundo)
+            const giro = Math.max(-900, Math.min(900, (-vel * 1000 * t.ganho / t.largura) / RAD));
+            await mov.soltar(alvo, giro);
+            folhaNoAr.remover();
+            viradas--;
+            if (t.frente && !segue) { atual = destino = atual - p; mostrarNaMesa(paginas[atual].el); }
+            if (t.frente && segue) mostrarEsquerda(atual - 1);
+            if (!t.frente && segue) { atual = destino = atual - p; mostrarNaMesa(paginas[atual].el); }
+            if (!t.frente && !segue) mostrarEsquerda(atual - 1);
+            atualizarControles(true);
+            prepararFolhas();
         };
         livro.addEventListener('pointerup', soltar);
         livro.addEventListener('pointercancel', soltar);
