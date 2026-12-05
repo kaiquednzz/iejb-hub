@@ -7,7 +7,8 @@
    =========================================================================== */
 
 .tela-caderno,
-.caderno-fechado {
+.caderno-fechado,
+.ficha-musica {
     --papel: #FBF6EC;
     --papel-divisoria: #F4E3D7;
     --papel-pilha: #E6DCCB;
@@ -15,6 +16,7 @@
     --papel-tinta-2: #6E625B;
     --tinta-caneta: #22407A;              /* caneta azul: o que é "escrito à mão" */
     --carimbo-2: #2F6A5A;
+    --carimbo-evento: #7A4F10;            /* o carimbo redondo do evento do site (D168) */
     --capa: #8F0D0B;                      /* o vermelho IEJB, igual nos dois temas */
     --capa-escura: #500403;
     --capa-letra: #FBEDE6;
@@ -39,7 +41,8 @@
    livro, os tokens do app que as peças usam voltam aos do claro. */
 html[data-tema="escuro"] .tela-caderno { --mesa: #0E0D0C; --caneta-na-mesa: #A9C1F0; }
 .caderno-livro,
-.caderno-fechado {
+.caderno-fechado,
+.ficha-cartao {
     --tinta-rgb: 43 36 34;
     --marca-rgb: 143 13 11;
     --cor-marca: #8F0D0B;
@@ -976,6 +979,288 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 @keyframes dica-entra { from { opacity: 0; translate: -50% 10px; } }
 .mostrando-orelha .pag-papel::after { transform-origin: 100% 100%; animation: orelha-chama 1.2s 0.2s ease-in-out 3; }
 @keyframes orelha-chama { 50% { scale: 1.9; } }
+
+/* --- Ficha da música (D168) ------------------------------------------------ */
+/* Uma ficha de arquivo: cartão creme (igual no escuro, como o caderno), linha
+   vermelha embaixo do título, a contagem à caneta. Abre antes do Ouvir. */
+
+.ficha-musica { display: grid; gap: 16px; }
+.ficha-cartao {
+    position: relative;
+    padding: 16px 18px 18px;
+    border-radius: 6px;
+    background: var(--textura-papel), var(--papel);
+    color: var(--papel-tinta);
+    box-shadow: 0 1px 2px rgb(50 30 10 / 0.12), 0 12px 26px -16px rgb(50 30 10 / 0.5);
+    rotate: -0.6deg;
+    animation: ficha-entra 0.55s var(--mola) both;
+}
+@keyframes ficha-entra { from { opacity: 0; translate: 0 16px; rotate: -3deg; } }
+.ficha-cabeca {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0 0 10px;
+    padding-bottom: 10px;
+    border-bottom: 1.5px solid rgb(191 38 43 / 0.45);
+}
+.ficha-titulo { font: italic 700 22px/1.2 var(--fonte-titulo); }
+.ficha-artista { font: 400 14px/1.3 var(--fonte-texto); color: var(--papel-tinta-2); }
+.ficha-vezes { margin: 0; font-size: 27px; line-height: 1.15; rotate: -1deg; transform-origin: left; }
+.ficha-ultima { font-size: 19px; color: var(--papel-tinta-2); }
+.ficha-linha { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgb(var(--tinta-rgb) / 0.16); }
+.ficha-rotulo {
+    margin: 0 0 8px;
+    font: 700 11px/1.2 var(--fonte-texto);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--papel-tinta-2);
+}
+.ficha-tons { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 0; padding: 0; list-style: none; }
+.ficha-tons li { display: flex; align-items: center; gap: 6px; animation: ficha-surge 0.45s calc(0.18s + var(--i) * 0.07s) var(--mola) both; }
+.ficha-tom-principal .musica-tom-circulo { border-width: 2.4px; scale: 1.12; }
+.ficha-tom-vezes { font: 600 13px/1 var(--fonte-texto); color: var(--papel-tinta-2); }
+@keyframes ficha-surge { from { opacity: 0; scale: 0.6; } }
+
+/* Os meses: um pontinho de caneta por vez, empilhados de baixo pra cima */
+.ficha-meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ficha-mes { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.ficha-mes-pontos { display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 2px; height: 36px; }
+.ficha-ponto {
+    width: 7px;
+    height: 7px;
+    border-radius: 50% 44% 52% 47%;
+    background: var(--tinta-caneta);
+    animation: ficha-surge 0.4s calc(0.25s + var(--i) * 0.035s) var(--mola) both;
+}
+.ficha-mais { font: 700 11px/1 var(--fonte-texto); color: var(--tinta-caneta); }
+.ficha-mes-letra { font: 600 12px/1 var(--fonte-texto); color: var(--papel-tinta-2); opacity: 0.5; }
+.ficha-mes.com-vez .ficha-mes-letra { opacity: 1; color: var(--tinta-caneta); }
+
+.ficha-cartao .busca-datas { gap: 6px; }
+.ficha-cartao .busca-data {
+    min-height: 36px;
+    border-color: rgb(var(--tinta-rgb) / 0.2);
+    background: rgb(var(--tinta-rgb) / 0.04);
+    color: var(--papel-tinta);
+}
+.ficha-cartao .ficha-data-atual { border: 1.8px solid var(--tinta-caneta); color: var(--tinta-caneta); }
+.ficha-ouvir { gap: 8px; }
+
+/* Na busca do caderno, o nome da música abre a ficha */
+.busca-musica-ficha {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    text-decoration: underline dotted rgb(var(--tinta-rgb) / 0.35) 1.5px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+}
+
+/* --- Divisória: a régua do mês e as mais cantadas (D168) ------------------- */
+/* A régua: um tracinho por dia (maior a cada 5), um ponto de caneta nos dias
+   de culto. Enfeite: o índice logo abaixo já diz as datas. */
+.mes-regua {
+    display: grid;
+    grid-template-columns: repeat(var(--dias), minmax(0, 1fr));
+    align-items: start;
+    height: 40px;
+    margin: 14px 0 0;
+    border-top: 1.5px solid rgb(var(--tinta-rgb) / 0.4);
+}
+.regua-dia { position: relative; height: 7px; border-left: 1px solid rgb(var(--tinta-rgb) / 0.28); }
+.regua-dia.regua-cinco { height: 12px; border-left-color: rgb(var(--tinta-rgb) / 0.45); }
+.regua-dia.com-culto::before {
+    content: '';
+    position: absolute;
+    top: -6.5px;
+    left: -6px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50% 44% 52% 47%;
+    background: var(--tinta-caneta);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--cor-aba) 20%, var(--papel));
+    animation: ficha-surge 0.45s calc(0.2s + var(--d) * 0.018s) var(--mola) both;
+}
+.regua-numero {
+    position: absolute;
+    top: 15px;
+    left: 0;
+    translate: -50% 0;
+    font: 600 16px/1 'Caveat', var(--fonte-titulo);
+    color: var(--papel-tinta-2);
+}
+
+.cantadas { margin: 0; padding: 0; list-style: none; }
+.cantada {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: calc(var(--linha) * 2);
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid rgb(var(--tinta-rgb) / 0.12);
+    background: none;
+    color: var(--papel-tinta);
+    font: 500 16px/var(--linha) var(--fonte-texto);
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.2s;
+}
+.cantada:active { background-color: rgb(var(--tinta-rgb) / 0.06); }
+.cantada-posicao { font: 600 21px/1 'Caveat', var(--fonte-titulo); color: var(--tinta-caneta); }
+.cantada-titulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cantada-vezes { font-size: 21px; line-height: 1; }
+.mes-cantadas { border-top: 1px solid rgb(var(--tinta-rgb) / 0.12); }
+
+/* Risquinhos de contagem: ||||/ a cada cinco, à caneta, um pouco tortos */
+.riscos { display: flex; gap: 7px; }
+.risco-grupo { position: relative; display: flex; gap: 3px; }
+.risco {
+    width: 2px;
+    height: 17px;
+    border-radius: 1px;
+    background: var(--tinta-caneta);
+    rotate: 4deg;
+    transform-origin: bottom;
+    animation: risco-escreve 0.25s calc(0.3s + var(--i, 0) * 0.08s) ease-out both;
+}
+.risco:nth-child(2) { rotate: -3deg; height: 18px; }
+.risco:nth-child(3) { rotate: 2deg; height: 16px; }
+.risco:nth-child(4) { rotate: -2deg; }
+.risco-corte {
+    position: absolute;
+    top: 50%;
+    left: -3px;
+    right: -3px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--tinta-caneta);
+    rotate: -28deg;
+}
+@keyframes risco-escreve { from { scale: 1 0; } }
+@media (max-width: 380px) { .ano-cantadas .riscos { display: none; } }
+
+/* --- O ano em músicas (D168) ----------------------------------------------- */
+.pag-ano .papel-rotulo:first-child { margin-top: 0; }
+.ano-titulo { line-height: 52px; }
+.ano-ate-aqui { margin: 0; font-size: 20px; line-height: var(--linha); rotate: -1deg; transform-origin: left; }
+.ano-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: var(--linha) 0 0; }
+.ano-numero dd { display: flex; flex-direction: column; margin: 0; }
+.ano-valor { font-size: 46px; line-height: 52px; }
+.ano-rotulo { font: 400 13px/var(--linha) var(--fonte-texto); color: var(--papel-tinta-2); }
+.ano-tom { display: flex; align-items: center; gap: 12px; min-height: calc(var(--linha) * 2); margin: 0; }
+.ano-especiais { margin: 0; padding: 0; list-style: none; border-top: 1px solid rgb(var(--tinta-rgb) / 0.12); }
+.sumario-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+
+/* --- Carimbo do evento do site (D168) --------------------------------------- */
+/* Redondo e maior que os outros: o nome do dia (Cantata de Natal...) */
+.carimbo.carimbo-evento {
+    display: grid;
+    place-content: center;
+    gap: 3px;
+    width: 88px;
+    height: 88px;
+    padding: 8px;
+    border: 3px double var(--carimbo-evento);
+    border-radius: 50%;
+    color: var(--carimbo-evento);
+    text-align: center;
+    letter-spacing: 0.04em;
+    rotate: -11deg;
+}
+.carimbo-evento-categoria { font: 800 8.5px/1 var(--fonte-texto); letter-spacing: 0.16em; opacity: 0.85; }
+.carimbo-evento-titulo {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    font: 800 10.5px/1.15 var(--fonte-texto);
+    overflow-wrap: anywhere;
+}
+.culto-cabeca:has(.carimbo-evento) .culto-semana { padding-right: 96px; }
+
+/* --- Página dupla (D168) ---------------------------------------------------- */
+/* No computador e no tablet deitado: duas páginas, a lombada no meio. A da
+   direita é o mesmo miolo do celular (a folha gira na borda esquerda dele);
+   ele só deixa a folha passar da lombada e deitar sobre a da esquerda. */
+
+.caderno-esquerda { display: none; }
+.caderno-livro.dupla {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    width: min(100%, calc((100dvh - 168px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 1.25), 1200px);
+    height: auto;
+    max-height: 100%;
+    aspect-ratio: 1.25;
+    padding: 5px 9px;
+    border-radius: 14px;
+    perspective-origin: 50% 50%;
+}
+.caderno-livro.dupla::before { left: calc(50% - 8px); width: 16px; border-radius: 0; }
+.caderno-livro.dupla .caderno-esquerda {
+    position: relative;
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    border-radius: 10px 3px 3px 10px;
+    box-shadow: -1.5px 0 0 var(--papel-pilha), -3px 0 0 var(--papel), -4.5px 0 0 var(--papel-pilha), -6px 0 0 var(--papel);
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.caderno-livro.dupla .caderno-miolo {
+    grid-column: 2;
+    grid-row: 1;
+    overflow: visible;
+    perspective: 3400px;
+    perspective-origin: 0% 50%;
+}
+.caderno-esquerda .pag-papel { border-radius: 10px 3px 3px 10px; }
+.caderno-esquerda .pag-papel::before,
+.caderno-esquerda .pag-papel::after { display: none; }   /* a orelha é só da direita */
+/* A sombra da lombada: o papel afunda perto da costura */
+.caderno-livro.dupla .caderno-esquerda::after,
+.caderno-livro.dupla .caderno-miolo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 5;
+}
+.caderno-livro.dupla .caderno-esquerda::after { box-shadow: inset -22px 0 18px -18px rgb(60 30 10 / 0.32); }
+.caderno-livro.dupla .caderno-miolo::before { box-shadow: inset 22px 0 18px -18px rgb(60 30 10 / 0.32); }
+.caderno-livro.dupla .caderno-capa { left: 50%; border-radius: 0 14px 14px 0; }
+.caderno-livro.dupla .caderno-abas { left: calc(50% + 46px); }
+.caderno-livro.dupla > .caderno-fita { left: calc(50% + 22px); }
+/* A esquerda aparece enquanto a capa abre (antes, só a capa fechada) */
+.caderno-livro.dupla:has(.caderno-capa.abrindo) .caderno-esquerda { animation: esquerda-aparece 0.7s 0.55s ease-out both; }
+.caderno-livro.dupla:has(.caderno-capa.fechando) .caderno-esquerda { animation: esquerda-aparece 0.35s ease-in reverse both; }
+@keyframes esquerda-aparece { from { opacity: 0; } }
+
+/* A guarda: o papel colado por dentro da capa, à esquerda do sumário */
+.pag-guarda .pag-papel { background: var(--textura-papel), var(--papel-divisoria); }
+.pag-guarda .papel-rolagem { background-image: none; }
+.pag-guarda .papel-conteudo { display: grid; place-content: center; padding: 24px; text-align: center; }
+.guarda-centro { display: grid; justify-items: center; gap: 4px; }
+.guarda-marca { width: 40px; height: auto; opacity: 0.22; }
+.guarda-ano { margin: 12px 0 0; font-size: 34px; line-height: 1; }
+.guarda-nome { margin: 0; font: italic 700 15px/1.3 var(--fonte-titulo); letter-spacing: 0.04em; color: var(--papel-tinta-2); }
+
+/* A folha que vira não reanima o que está escrito (é a mesma página) */
+.folha-virando .risco,
+.folha-virando .regua-dia::before { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ficha-cartao, .ficha-tons li, .ficha-ponto, .regua-dia::before, .risco,
+    .caderno-livro.dupla .caderno-esquerda { animation: none !important; }
+}
 
 /* --- Troca de tela: o caderno fechado vira o caderno aberto ----------------- */
 

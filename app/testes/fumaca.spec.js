@@ -780,17 +780,17 @@ test('o caderno abre pela capinha, folheia e fecha (D91)', async ({ page, simula
     await page.getByRole('link', { name: 'Abrir o Caderno do Louvor' }).click();
     await expect(page).toHaveURL(/#\/caderno$/);
     await expect(page.getByRole('heading', { name: 'Sumário' })).toBeVisible();
-    await expect(page.locator('.caderno-contador')).toHaveText('Página 1 de 4');
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 1 de 5');
     // Sumário › divisória de novembro › 1º culto › 2º culto
     await page.getByRole('button', { name: 'Ir para o último culto', exact: true }).click();   // a fita marcadora
-    await expect(page.locator('.caderno-contador')).toHaveText('Página 4 de 4');
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 4 de 5');
     await page.getByRole('button', { name: 'Página anterior' }).click();
-    await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 4');
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 5');
     // As abas dos meses na borda levam à divisória
     await page.getByRole('button', { name: 'Novembro', exact: true }).click();
-    await expect(page.locator('.caderno-contador')).toHaveText('Página 2 de 4');
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 2 de 5');
     await page.getByRole('button', { name: 'Próxima página' }).click();
-    await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 4');
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 5');
     const culto = page.locator('.pag-culto').first();
     await expect(culto).toContainText('1 de novembro');
     await expect(culto).toContainText('Grande é o Senhor');
@@ -806,7 +806,7 @@ test('o caderno abre pela capinha, folheia e fecha (D91)', async ({ page, simula
     await page.getByRole('button', { name: 'Procurar no caderno' }).click();
     await page.getByRole('searchbox', { name: 'Procurar no caderno' }).fill('santo');
     await page.locator('.busca-data').first().click();
-    await expect(page.locator('.caderno-contador')).toHaveText('Página 4 de 4');
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 4 de 5');
     await page.getByRole('button', { name: 'Fechar o caderno' }).click();
     await expect(page).toHaveURL(/#\/repertorios$/);
 });
@@ -842,7 +842,92 @@ test('busca nos Repertórios abre o culto direto no caderno (D92)', async ({ pag
     await simular.abrir('#/repertorios', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
     await page.getByRole('button', { name: /Abrir Culto da Família de 1 nov 2026 no caderno/ }).click();
     await expect(page).toHaveURL(/#\/caderno$/);
-    await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 4', { timeout: 8000 });
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 5', { timeout: 8000 });
+});
+
+// D168: a ficha da música, O ano em músicas, o carimbo do evento e a página dupla
+const MAIS_CULTOS = [
+    ...CULTOS_DO_CADERNO,
+    { id: 'c3', nome: 'Culto da Família', rotulo: null, data: '2026-11-15', horario: '18:00:00',
+        escala: [{ escala_grupo: [], escala_item: [] }],
+        repertorio_item: [{ id: 'r3', posicao: 1, tom: 'A', musica: { id: 'm1', titulo: 'Grande é o Senhor', artista: 'Adhemar de Campos' } }] },
+].sort((a, b) => a.data.localeCompare(b.data));
+const CANTATA = [{ titulo: 'Cantata de Natal', categoria: 'Especial', data: '2026-11-22', horario: '18:00:00' }];
+
+test('tocar na música abre a ficha antes do Ouvir (D168)', async ({ page, simular }) => {
+    await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: MAIS_CULTOS });
+    await page.getByRole('button', { name: 'Novembro', exact: true }).click();
+    await page.getByRole('button', { name: 'Próxima página' }).click();
+    await page.locator('.pag-culto .culto-musica').first().click();
+    const ficha = page.getByRole('dialog', { name: 'Ficha da música' });
+    await expect(ficha).toContainText('Grande é o Senhor');
+    await expect(ficha).toContainText('Tocada 2 vezes');
+    await expect(ficha.locator('.ficha-tons li')).toHaveCount(2);   // G e A
+    await expect(ficha.locator('.ficha-mes.com-vez')).toHaveCount(1);   // novembro
+    await expect(ficha.locator('.ficha-data-atual')).toHaveText(/1 nov/);
+    // Tocar numa data leva o caderno até ela
+    await ficha.getByRole('button', { name: /15 nov/ }).click();
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 4 de 6');
+    // O Ouvir continua lá
+    await page.locator('.pag-culto .culto-musica').first().click();
+    await page.getByRole('dialog', { name: 'Ficha da música' }).getByRole('button', { name: 'Ouvir' }).click();
+    await expect(page.getByRole('dialog', { name: 'Grande é o Senhor' })).toBeVisible();
+});
+
+test('a última página é O ano em músicas; a divisória tem a régua e as mais cantadas (D168)', async ({ page, simular }) => {
+    await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: MAIS_CULTOS });
+    await page.getByRole('button', { name: 'o ano em músicas →' }).click();
+    const ano = page.locator('.pag-ano');
+    await expect(ano).toContainText('O ano em músicas');
+    await expect(ano.locator('.ano-valor')).toHaveText(['3', '2', '3']);   // cultos, músicas, cantadas
+    await expect(ano.locator('.cantada').first()).toContainText('Grande é o Senhor');
+    await expect(ano.locator('.cantada').first()).toContainText('2×');
+    await page.getByRole('button', { name: 'Novembro', exact: true }).click();
+    const mes = page.locator('.pag-mes');
+    await expect(mes.locator('.regua-dia')).toHaveCount(30);
+    await expect(mes.locator('.regua-dia.com-culto')).toHaveCount(3);
+    await expect(mes.locator('.mes-cantadas .cantada')).toHaveCount(1);   // só o que voltou no mês
+    await mes.locator('.mes-cantadas .cantada').click();
+    await expect(page.getByRole('dialog', { name: 'Ficha da música' })).toContainText('Tocada 2 vezes');
+});
+
+test('o culto no dia de um evento do site ganha o carimbo do evento (D168)', async ({ page, simular }) => {
+    await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO, rpc: { eventos_do_caderno: CANTATA } });
+    await page.getByRole('button', { name: 'Ir para o último culto', exact: true }).click();
+    await expect(page.locator('.pag-culto .carimbo-evento')).toContainText('Cantata de Natal');
+    await expect(page.locator('.pag-culto .carimbo-evento')).toContainText('Especial');
+    // O índice do mês usa o nome do evento
+    await page.getByRole('button', { name: 'Novembro', exact: true }).click();
+    await expect(page.locator('.pag-mes .indice-culto').last()).toContainText('Cantata de Natal');
+});
+
+test('sem a função de eventos no banco, o caderno abre sem carimbo (D168)', async ({ page, simular }) => {
+    await page.route('**/rest/v1/rpc/eventos_do_caderno', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{"code":"PGRST202"}' }));
+    await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
+    await page.getByRole('button', { name: 'Ir para o último culto', exact: true }).click();
+    await expect(page.locator('.pag-culto').first()).toContainText('22 de novembro');
+    await expect(page.locator('.carimbo-evento')).toHaveCount(0);
+});
+
+test.describe('no computador', () => {
+    test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+    test('o caderno abre em página dupla e vira de duas em duas (D168)', async ({ page, simular }) => {
+        await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
+        await expect(page.locator('.caderno-livro')).toHaveClass(/dupla/);
+        await expect(page.locator('.caderno-esquerda > .pag-guarda')).toBeVisible();
+        await expect(page.locator('.caderno-contador')).toHaveText('Página 1 de 5');
+        await page.getByRole('button', { name: 'Próxima página' }).click();
+        await expect(page.locator('.caderno-contador')).toHaveText('Páginas 2 e 3 de 5');
+        await expect(page.locator('.caderno-esquerda > .pag-mes')).toBeVisible();
+        await expect(page.locator('.caderno-miolo > .pag-culto')).toContainText('1 de novembro');
+        // Ir a uma página da esquerda abre a dupla dela; a última folha tem verso em branco
+        await page.getByRole('button', { name: 'Ir para o último culto', exact: true }).click();
+        await expect(page.locator('.caderno-contador')).toHaveText('Páginas 4 e 5 de 5');
+        await expect(page.getByRole('button', { name: 'Próxima página' })).toBeDisabled();
+        await page.keyboard.press('ArrowLeft');
+        await expect(page.locator('.caderno-contador')).toHaveText('Páginas 2 e 3 de 5');
+    });
 });
 
 // D112: o mural vem de 10 em 10 conforme a pessoa rola; o fixado fica no topo
