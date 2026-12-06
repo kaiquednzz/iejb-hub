@@ -165,8 +165,8 @@ function carteirinha(conta, pessoa, nome) {
 
     const mover = (px, py) => {
         cartao.style.setProperty('--brilho', `${(px * 160 - 40).toFixed(1)}%`);
-        cartao.style.setProperty('--incl-x', `${((py - 0.5) * -8).toFixed(2)}deg`);
-        cartao.style.setProperty('--incl-y', `${((px - 0.5) * 10).toFixed(2)}deg`);
+        cartao.style.setProperty('--incl-x', `${((py - 0.5) * -20).toFixed(2)}deg`);
+        cartao.style.setProperty('--incl-y', `${((px - 0.5) * 26).toFixed(2)}deg`);
     };
     cartao.addEventListener('pointermove', (e) => {
         const r = cartao.getBoundingClientRect();

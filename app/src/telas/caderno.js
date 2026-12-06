@@ -114,8 +114,8 @@ export function cadernoFechado() {
             h('span', { class: 'dica-dedo' }), 'Toque para abrir',
             h('span', { class: 'dica-girar' }, ' · arraste para girar')));
     const sensor = ouvirInclinacao(link, (x, y) => {
-        inclina.style.setProperty('--incl-y', `${(x * 14).toFixed(2)}deg`);
-        inclina.style.setProperty('--incl-x', `${(-y * 10).toFixed(2)}deg`);
+        inclina.style.setProperty('--incl-y', `${(x * 22).toFixed(2)}deg`);
+        inclina.style.setProperty('--incl-x', `${(-y * 16).toFixed(2)}deg`);
     });
     sensor.retomar();
     girarComODedo(link, livro, sensor);

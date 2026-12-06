@@ -35,8 +35,9 @@ export function ouvirInclinacao(alvo, aoMover) {
         const g = limitar(e.gamma, -40, 40);
         const b = limitar(e.beta, -10, 90);
         repouso ??= { g, b };
-        alvoXY.x = limitar((g - repouso.g) / 25, -1, 1);
-        alvoXY.y = limitar((b - repouso.b) / 25, -1, 1);
+        // 14° de inclinação já leva ao máximo (antes 25°: pedia um giro grande)
+        alvoXY.x = limitar((g - repouso.g) / 14, -1, 1);
+        alvoXY.y = limitar((b - repouso.b) / 14, -1, 1);
         if (!quadro) quadro = requestAnimationFrame(aplicar);   // no máximo um ajuste por quadro
     }
     function aplicar() {
@@ -45,11 +46,12 @@ export function ouvirInclinacao(alvo, aoMover) {
         // A posição de repouso acompanha a mão devagar
         const g = limitar(ultimo.gamma, -40, 40);
         const b = limitar(ultimo.beta, -10, 90);
-        repouso.g += (g - repouso.g) * 0.02;
-        repouso.b += (b - repouso.b) * 0.02;
-        // Anda 18% do caminho por quadro: some o tremor, fica a resposta
-        atualXY.x += (alvoXY.x - atualXY.x) * 0.18;
-        atualXY.y += (alvoXY.y - atualXY.y) * 0.18;
+        // (mais devagar que antes: o repouso comia o movimento em ~1 s)
+        repouso.g += (g - repouso.g) * 0.006;
+        repouso.b += (b - repouso.b) * 0.006;
+        // Anda 26% do caminho por quadro: some o tremor, fica a resposta
+        atualXY.x += (alvoXY.x - atualXY.x) * 0.26;
+        atualXY.y += (alvoXY.y - atualXY.y) * 0.26;
         aoMover(atualXY.x, atualXY.y);
         if (Math.abs(alvoXY.x - atualXY.x) > 0.002 || Math.abs(alvoXY.y - atualXY.y) > 0.002) quadro = requestAnimationFrame(aplicar);
     }

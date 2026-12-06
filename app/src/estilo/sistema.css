@@ -1088,7 +1088,8 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
     overflow: hidden;
     isolation: isolate;
     transform: perspective(900px) rotateX(var(--incl-x, 0deg)) rotateY(var(--incl-y, 0deg));
-    transition: transform 0.4s var(--ease-out);
+    /* curta: o sensor já chega suavizado, e 0,4 s deixava o cartão atrasado */
+    transition: transform 0.12s linear;
     touch-action: pan-y;
     animation: subir 0.35s var(--ease-out) backwards;
     box-shadow: var(--elev-2);

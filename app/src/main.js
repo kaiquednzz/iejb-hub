@@ -279,8 +279,11 @@ function mostrar(tela) {
     // máximo LIMITE_ESPERA) para ela entrar pronta, em vez de vazia; o toque
     // já respondeu na hora (o "apertar" dos botões e linhas). Tela que já
     // estava na memória não tem o que esperar e entra na hora.
-    if (!jaTinhaTela) { animar(); return; }
+    // Trocar de aba é instantâneo, como no iOS (D176): a tela entra na hora,
+    // com o esqueleto, e os dados chegam por cima. A espera fica só para
+    // entrar numa tela (abrir um culto, um perfil), onde o vazio incomoda.
     const vez = ++trocaAtual;
+    if (!jaTinhaTela || troca === 'aba') { animar(); return; }
     setTimeout(() => esperarRede(LIMITE_ESPERA - 30).then(() => { if (vez === trocaAtual) animar(); }), 30);
 }
 const LIMITE_ESPERA = 350; // ms: o bastante para a maioria das respostas, pouco para parecer travado
