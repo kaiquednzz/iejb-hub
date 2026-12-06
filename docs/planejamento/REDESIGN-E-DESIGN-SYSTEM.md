@@ -318,3 +318,18 @@ Sem vazamento horizontal em 320, 820 e 1366 px em 11 telas; contraste AA calcula
 
 ### 13.7 Fica para depois
 Modo palco (descartado: sem cifra não ajuda); retrospectiva "Seu ano no louvor" (dezembro de 2027, os dados foram zerados em 16/11); arrastar grupos no Montar (o toque já resolve e é melhor para quem tem a mão menos firme); backup (próximo item).
+
+---
+
+## 14. Menos template, mais app (06/12/2026, D171)
+
+Revisão com referência em iOS e Instagram. Detalhes e medições na D171 da visão geral; aqui ficam as regras que mudam o design system.
+
+- **Cartão só quando agrupa ou destaca.** Lista agrupada (ajustes), o destaque da tela e as capas. Nunca cartão dentro de cartão, pilha de cartões para itens da mesma lista, widget solto em caixa ou estado vazio em caixa.
+- **Estado vazio:** ícone em círculo e uma frase, sem borda nem fundo.
+- **Rótulo de seção** (`.rotulo-secao`, `.titulo-secao`): frase, 700 18px, cor do texto, sem filete em cima. Substitui a caixa alta pequena e a numeração de boletim da 13.2.
+- **Rótulos dentro de cartões:** frase, 600 13–14px. Caixa alta só em abreviação de data (NOV, DOM) e em peças de identidade (carteirinha, prestação de contas impressa).
+- **Ícone de linha** (`.item-icone`): só o traço, em `--cor-texto-2`, sem fundo.
+- **Seletor de opções** (Aparência, Tamanho do texto): segmentado (trilho rebaixado, escolhida em superfície), igual a `.segmentos`.
+- **Esqueleto:** `--cor-esqueleto`, um tom acima do rebaixado.
+- **Troca de tela:** aba troca na hora; avançar e voltar empurram; a tela espera até 350 ms pelos dados para entrar pronta.
