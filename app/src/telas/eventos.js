@@ -34,7 +34,7 @@ export function telaEventos(conta) {
         cabecalhoApp(conta, { modulo: 'Eventos do site' }),
         h('main', { id: 'conteudo', class: 'app-conteudo' },
             h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Eventos do site'),
-            h('p', { class: 'subtitulo-tela' }, 'O que estiver publicado aqui aparece na agenda de iejb.com.br em até 15 minutos.'),
+            h('p', { class: 'subtitulo-tela' }, 'Aparece em iejb.com.br em até 15 minutos.'),
             novo,
             area,
         ),

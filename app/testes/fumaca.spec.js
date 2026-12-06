@@ -143,7 +143,7 @@ test('o autor da foto só edita a legenda e apaga', async ({ page, simular }) =>
         fotos: ['membros/p-eu/44444444-4444-4444-4444-444444444444.webp'], de_membro: true, guardar: false,
         criado_por: 'p-eu', culto: { nome: 'Culto da Família' }, autor: { nome: 'Ana Souza', apelido: null, foto: null } };
     await simular.abrir('#/inicio', umaConta(), { mural_publicacao: [minha, PUBLICACAO] });
-    await expect(page.locator('#mural-pub-m .mural-chapeu')).toHaveText('Foto · Culto da Família');
+    await expect(page.locator('#mural-pub-m .mural-chapeu')).toHaveText('Culto da Família');
     await expect(page.getByRole('button', { name: 'Opções da publicação' })).toHaveCount(1); // só na dela
     await page.getByRole('button', { name: 'Opções da publicação' }).click();
     await expect(page.getByRole('button', { name: 'Fixar no topo' })).toHaveCount(0);
@@ -504,9 +504,14 @@ test('Item de presente fica liberado nas Conquistas, mesmo sem o nível (D159)',
 const QUIZ = { pergunta: 'Quem construiu a arca antes do dilúvio?', opcoes: ['Moisés', 'Noé', 'Davi', 'Abraão'], respondida: false, acertos: 0 };
 const respondido = (resposta, acertou) => ({ ...QUIZ, respondida: true, resposta, acertou, correta: 'Noé', referencia: 'Gn 6:14', acertos: acertou ? 1 : 0 });
 
-test('Pergunta do dia: acertar dá +1 e mostra a passagem (D161)', async ({ page, simular }) => {
+test('Pergunta do dia: a bolinha abre a pergunta; acertar dá +1 e o anel fica cinza (D161/D171)', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta(), { rpc: { quiz_do_dia: QUIZ, responder_quiz: respondido('Noé', true) } });
-    const quiz = page.locator('.quiz');
+    // Primeira bolinha dos destaques, com o anel aceso até responder
+    const bolha = page.getByRole('button', { name: 'Pergunta do dia, vale 1 ponto' });
+    await expect(page.locator('.bolhas-lista li').first()).toContainText('Pergunta');
+    await expect(bolha).not.toHaveClass(/visto/);
+    await bolha.click();
+    const quiz = page.locator('.folha .quiz');
     await expect(quiz.locator('.quiz-pergunta')).toHaveText(QUIZ.pergunta);
     await expect(quiz.locator('.quiz-opcao')).toHaveCount(4);
     await quiz.getByRole('button', { name: 'B: Noé' }).click();
@@ -515,28 +520,25 @@ test('Pergunta do dia: acertar dá +1 e mostra a passagem (D161)', async ({ page
     await expect(quiz.locator('.quiz-resultado')).toContainText('Acertou! +1 ponto.');
     await expect(quiz.locator('.quiz-resultado')).toContainText('Gn 6:14');
     await expect(quiz.locator('.quiz-opcao:disabled')).toHaveCount(4);
-    // D162: depois de uns segundos encolhe numa linha, para o mural aparecer
-    await expect(quiz.locator('.quiz-resumo')).toContainText('Acertou · 1 acerto', { timeout: 8000 });
-    await expect(quiz.locator('.quiz-opcao')).toHaveCount(0);
+    await expect(bolha).toHaveClass(/visto/);
 });
 
-test('Pergunta do dia: já respondida, fica numa linha e abre ao tocar (D161/D162)', async ({ page, simular }) => {
+test('Pergunta do dia: já respondida, a bolinha fica cinza e mostra o resultado (D161/D171)', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta(), { rpc: { quiz_do_dia: respondido('Davi', false) } });
-    const quiz = page.locator('.quiz');
-    await expect(quiz.locator('.quiz-resumo')).toContainText('Errou · 0 acertos');
-    await quiz.locator('.quiz-resumo').click();
+    const bolha = page.getByRole('button', { name: 'Pergunta do dia, já respondida' });
+    await expect(bolha).toHaveClass(/visto/);
+    await bolha.click();
+    const quiz = page.locator('.folha .quiz');
     await expect(quiz.locator('.quiz-opcao.errada')).toContainText('Davi');
     await expect(quiz.locator('.quiz-opcao.certa')).toContainText('Noé');
     await expect(quiz.locator('.quiz-resultado')).toContainText('Não foi dessa vez.');
     await expect(quiz.locator('.quiz-resultado')).toContainText('Amanhã tem outra.');
-    await quiz.getByRole('button', { name: 'Recolher a pergunta do dia' }).click();
-    await expect(quiz.locator('.quiz-resumo')).toBeVisible();
 });
 
-test('Pergunta do dia: sem pergunta, o bloco não aparece (D161)', async ({ page, simular }) => {
+test('Pergunta do dia: sem pergunta, a bolinha não aparece (D161)', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta());
     await expect(page.locator('.inicio-ola')).toBeVisible();
-    await expect(page.locator('.quiz')).toBeHidden();
+    await expect(page.locator('.bolha-pergunta')).toHaveCount(0);
 });
 
 test('Conquistas: mostra o que o próximo nível libera e festeja quando sobe (D161)', async ({ page, simular }) => {
@@ -601,7 +603,7 @@ test('Perfil oculto mostra só nome e foto (D157)', async ({ page, simular }) =>
 
 test('Você: ocultar o meu perfil (D157)', async ({ page, simular }) => {
     await simular.abrir('#/voce', umaConta(), { pessoa: [{ id: 'p-eu', perfil_oculto: false }] });
-    await expect(page.getByRole('link', { name: /Ver meu perfil/ })).toHaveAttribute('href', '#/pessoa/p-eu');
+    await expect(page.getByRole('link', { name: 'Ver perfil', exact: true })).toHaveAttribute('href', '#/pessoa/p-eu');
     await page.getByText('Ocultar meu perfil').click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'definir_perfil_oculto')?.args).toEqual({ p_oculto: true });
 });
@@ -683,7 +685,7 @@ test('Montar: o grupo da semana escala domingo e terça de uma vez', async ({ pa
 // --- Seu perfil (D83) -----------------------------------------------------------
 test('Você: a pessoa corrige o nome e diz como gosta de ser chamada', async ({ page, simular }) => {
     await simular.abrir('#/voce', umaConta(), { rpc: { atualizar_meu_nome: null } });
-    await page.getByRole('button', { name: /Seu perfil/ }).click();
+    await page.getByRole('button', { name: 'Editar perfil' }).click();
     await expect(page.getByRole('button', { name: 'Pôr foto' })).toBeVisible();
     await page.getByLabel('Nome completo').fill('Ana Paula  Souza');
     await page.getByLabel(/Como prefere ser chamado/).fill('Aninha');

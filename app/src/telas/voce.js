@@ -52,8 +52,7 @@ function seletorTexto() {
     desenhar();
     return h('div', { class: 'grupo-lista aparencia-cartao aparencia-texto' },
         h('div', { class: 'aparencia-controles' },
-            h('p', { class: 'aparencia-rotulo' }, 'Tamanho do texto'), grupo,
-            h('p', { class: 'aparencia-descricao' }, 'O app inteiro cresce junto: letras, botões e espaços.')));
+            h('p', { class: 'aparencia-rotulo' }, 'Tamanho do texto'), grupo));
 }
 
 function secaoAparencia() {
@@ -63,7 +62,7 @@ function secaoAparencia() {
         ['escuro', 'Escuro'],
     ];
     const atual = preferenciaTema();
-    const descricao = h('p', { class: 'aparencia-descricao', 'aria-live': 'polite' },
+    const descricao = h('p', { class: 'sr-only', 'aria-live': 'polite' },
         atual === 'sistema' ? 'Acompanhando a aparência do aparelho.' : `Tema ${atual} ativado.`);
     const botoes = opcoes.map(([modo, nome]) => {
         const botao = h('button', {
@@ -214,8 +213,6 @@ function secaoPerfilPublico(conta) {
     });
     return h('section', { 'aria-labelledby': 'titulo-perfil-publico' },
         h('h2', { id: 'titulo-perfil-publico', class: 'rotulo-secao' }, 'Perfil'),
-        h('ul', { class: 'grupo-lista' },
-            linhaLista({ href: `#/pessoa/${conta.pessoa.id}`, nome: 'Ver meu perfil', texto: 'Como os outros te veem', nomeIcone: 'olho' })),
         lugar,
         lugarRanking);
 }
@@ -232,12 +229,14 @@ export function telaVoce(conta) {
         h('main', { id: 'conteudo', class: 'app-conteudo' },
             h('h1', { class: 'sr-only', tabindex: -1 }, 'Você'),
             carteirinha(conta, pessoa, nome),
+            // Como no Instagram: as duas ações do perfil logo abaixo dele
+            conta.pessoa && h('div', { class: 'voce-acoes' },
+                h('button', { type: 'button', class: 'botao-secundario', onclick: () => folhaPerfil(conta) }, 'Editar perfil'),
+                h('a', { class: 'botao-secundario', href: `#/pessoa/${conta.pessoa.id}` }, 'Ver perfil')),
             conta.login && h('p', { class: 'voce-login' }, `Você entra com ${conta.login}`),
             h('h2', { class: 'rotulo-secao' }, 'Você na igreja'),
             h('ul', { class: 'grupo-lista' },
-                conta.pessoa && linhaLista({ href: '#/conquistas', nome: 'Conquistas', texto: 'Nível, pontos e ranking do mês', nomeIcone: 'estrela' }),
-                conta.pessoa && linhaBotao({ nome: 'Seu perfil', texto: 'Foto e nome', nomeIcone: 'pessoa',
-                    aoTocar: () => folhaPerfil(conta) }),
+                conta.pessoa && linhaLista({ href: '#/conquistas', nome: 'Conquistas', nomeIcone: 'estrela' }),
                 conta.pessoa && linhaBotao({ nome: 'Aniversário', texto: textoAniversario(conta.pessoa) ?? 'Adicionar', nomeIcone: 'presente',
                     aoTocar: (b) => folhaAniversario(conta, () => { b.querySelector('.item-apoio').textContent = textoAniversario(conta.pessoa) ?? 'Adicionar'; }) }),
                 linhaLista({ href: '#/oracao', nome: 'Pedidos de oração', nomeIcone: 'coracao' }),

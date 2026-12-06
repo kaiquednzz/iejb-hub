@@ -86,7 +86,7 @@ export function barraLateral(conta, atual) {
             icone(nomeIcone), h('span', { class: 'lateral-nome' }, nome));
     };
     const equipe = item('#/equipe', 'Equipe', 'pessoas');
-    const pessoas = conta.e_administrador ? item('#/pessoas', 'Pessoas', 'chave') : null;
+    const pessoas = conta.e_administrador ? item('#/pessoas', 'Cadastro e acessos', 'chave') : null;
     if (pessoas) contadorDePedidos(pessoas, 'lateral-contador');
     const areas = [
         pessoas,

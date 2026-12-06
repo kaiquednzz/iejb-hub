@@ -116,8 +116,6 @@
     margin: 30px 0 14px;
     font-size: 13px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--texto-2);
 }
 
@@ -581,11 +579,7 @@
 /* --- Semana em blocos (D43): um bloco por culto; tocar abre o painel -- */
 .lista-cultos { gap: 18px; }
 .semana-escala {
-    padding: 14px;
-    border-radius: calc(var(--raio-l) + 2px);
-    background: color-mix(in srgb, var(--cor-superficie) 90%, transparent);
-    border: 1px solid var(--vidro-borda);
-    box-shadow: var(--sombra-1), var(--brilho);
+    /* Sem cartão em volta: os dias já são os blocos (antes era cartão dentro de cartão) */
     animation: subir 0.35s calc(min(var(--i, 0), 6) * 0.03s) var(--ease-out) backwards;
 }
 .semana-escala-topo {
@@ -598,8 +592,6 @@
 .semana-escala-titulo {
     font-size: 13px;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--texto-2);
 }
 .semana-escala-grupo {

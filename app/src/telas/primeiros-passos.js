@@ -27,7 +27,7 @@ export function blocoPrimeirosPassos(conta) {
 
     const contagem = h('span', { class: 'passos-contagem' });
     const lista = h('ul', { class: 'passos-lista' });
-    const ocultar = h('button', { type: 'button', class: 'link-discreto' }, 'Ocultar');
+    const ocultar = h('button', { type: 'button', class: 'passos-fechar', 'aria-label': 'Ocultar' }, icone('fechar', 'icone icone-p'));
     // Fechado por padrão (D111): uma linha com a barra de progresso, para não
     // empurrar o feed para baixo. Tocar abre a lista ali mesmo.
     const abrir = h('button', { type: 'button', class: 'passos-abrir', 'aria-expanded': 'false', 'aria-controls': 'lista-passos' },

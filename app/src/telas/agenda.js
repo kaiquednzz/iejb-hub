@@ -30,7 +30,6 @@ export function telaAgenda(conta) {
             h('div', { class: 'escala-topo' },
                 h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Agenda'),
                 botaoAgenda()),
-            h('p', { class: 'subtitulo-tela' }, 'Onde você toca e o que vem aí na igreja.'),
             filtro,
             lista,
         ),
@@ -163,8 +162,7 @@ function linhaDoCulto(culto, conta, hoje, evento = null) {
             evento?.categoria ? h('span', { class: 'evento-chapeu' }, evento.categoria) : null,
             h('span', { class: 'item-nome' }, nome),
             h('span', { class: 'item-apoio' }, `${quando} · ${formatarHorario(culto.horario)}${funcoes ? ` · ${funcoes}` : ''}`),
-            eu ? h('span', { class: `agenda-marca${vai ? '' : ' agenda-marca-nao'}` }, vai ? 'Você serve' : 'Você avisou que não vai')
-                : evento ? null : h('span', { class: 'agenda-marca agenda-marca-igreja' }, 'Culto da igreja')),
+            eu ? h('span', { class: `agenda-marca${vai ? '' : ' agenda-marca-nao'}` }, vai ? 'Você serve' : 'Você avisou que não vai') : null),
         tag === 'div' ? null : icone('seta', 'icone icone-p item-seta'));
     if (tag === 'button') el.addEventListener('click', () => detalhesDoEvento(evento));
     return el;

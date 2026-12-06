@@ -14,7 +14,7 @@ import { lembrado, lembrar } from '../util/memoria.js';
 
 export function telaMinisterios(conta) {
     const areas = [
-        conta.e_administrador && { href: '#/pessoas', nome: 'Pessoas', texto: 'Acessos e cadastro', nomeIcone: 'chave', id: 'pessoas' },
+        conta.e_administrador && { href: '#/pessoas', nome: 'Cadastro e acessos', nomeIcone: 'chave', id: 'pessoas' },
         cuidaDosEventos(conta) && { href: '#/eventos', nome: 'Eventos do site', texto: 'Agenda de iejb.com.br', nomeIcone: 'megafone' },
         veFinanceiro(conta) && { href: '#/financeiro', nome: 'Financeiro', texto: 'Caixa da igreja', nomeIcone: 'moeda' },
     ].filter(Boolean);
@@ -37,10 +37,8 @@ export function telaMinisterios(conta) {
         cabecalhoApp(conta),
         h('main', { id: 'conteudo', class: 'app-conteudo' },
             h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Ministérios'),
-            h('h2', { class: 'rotulo-secao' }, 'Ministérios'),
             // Capa do Louvor: a casa inteira é o link
             h('a', { class: 'capa-ministerio capa-louvor', href: veEscalaDoLouvor(conta) ? '#/escala' : '#/repertorios' },
-                h('span', { class: 'capa-marca', 'aria-hidden': 'true' }, icone('musica')),
                 h('span', { class: 'capa-sobre' }, 'Ministério de'),
                 h('span', { class: 'capa-nome' }, 'Louvor'),
                 h('span', { class: 'capa-texto' }, eLiderDeLouvor(conta) ? 'Escala, montar, repertórios e equipe'
@@ -49,7 +47,7 @@ export function telaMinisterios(conta) {
             outros,
             // Todo mundo, para abrir o perfil de qualquer um (D160)
             h('h2', { class: 'rotulo-secao' }, 'Igreja'),
-            h('ul', { class: 'grupo-lista' }, linhaLista({ href: '#/igreja', nome: 'Pessoas da igreja', texto: 'Ver o perfil de cada um', nomeIcone: 'pessoas' })),
+            h('ul', { class: 'grupo-lista' }, linhaLista({ href: '#/igreja', nome: 'Pessoas da igreja', nomeIcone: 'pessoas' })),
             linhas.length ? h('h2', { class: 'rotulo-secao' }, 'Administração') : null,
             linhas.length ? h('ul', { class: 'grupo-lista' }, linhas) : null,
         ),
@@ -161,7 +159,7 @@ export function telaMinisterio(conta, id) {
             h('h2', { class: 'rotulo-secao' }, 'Quem serve'),
             servem.length ? h('ul', { class: 'mural' }, servem.map(rosto)) : h('p', { class: 'ministerio-vazio' }, 'Ninguém ainda.'),
             conta.e_administrador && h('p', { class: 'campo-dica ministerio-dica' },
-                'Para incluir alguém ou marcar quem lidera, abra a pessoa em ', h('a', { href: '#/pessoas' }, 'Pessoas'), '.'),
+                'Para incluir alguém ou marcar quem lidera, abra a pessoa em ', h('a', { href: '#/pessoas' }, 'Cadastro e acessos'), '.'),
         ].filter(Boolean));
     }
 

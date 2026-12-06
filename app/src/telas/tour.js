@@ -89,10 +89,10 @@ function passos(conta) {
     return [
         { alvo: aba('#/inicio'), titulo: 'Início', texto: serve ? 'O que importa hoje: sua próxima escala, os cultos e os avisos da igreja.' : 'O que importa hoje: o próximo culto e os avisos da igreja.' },
         // O primeiro cartão (não o mural inteiro, que pode ser mais alto que a tela)
-        { alvo: ['.quiz:not([hidden])'], titulo: 'Pergunta do dia', rolar: true,
-            texto: 'Uma pergunta da Bíblia por dia. Acertou, ganha 1 ponto; errou, vê a resposta e a passagem, e amanhã tem outra.' },
+        { alvo: ['.bolha:has(.bolha-pergunta)'], titulo: 'Pergunta do dia',
+            texto: 'Uma pergunta da Bíblia por dia, no primeiro círculo. Acertou, ganha 1 ponto; errou, vê a resposta e a passagem, e amanhã tem outra.' },
         { alvo: ['.mural-lista > li:first-child .mural-cartao', '.mural-secao:not([hidden])'], titulo: 'Mural', rolar: true,
-            texto: publica ? 'Avisos, fotos e palavras da igreja. Para publicar, toque em Publicar no topo do mural.' : 'Avisos, fotos e palavras da igreja. Toque em Amém ou no coração para reagir.' },
+            texto: publica ? 'Avisos, fotos e palavras da igreja. Para publicar, toque em "Escreva um aviso", no topo do mural.' : 'Avisos, fotos e palavras da igreja. Toque em Amém ou no coração para reagir.' },
         { alvo: ['.cabecalho-oracao', '.lateral a[href="#/oracao"]'], titulo: 'Oração', texto: 'Envie um pedido de oração a um pastor. Só ele lê, e você pode enviar sem o nome.' },
         { alvo: ['.cabecalho-conta'], titulo: 'Seu perfil', texto: 'Sua foto fica aqui no canto. Tocar nela leva para Você. A chaminha acende na semana em que você serve.' },
         { alvo: aba('#/agenda'), titulo: 'Agenda', texto: serve ? 'Os cultos em que você serve e os eventos da igreja, mês a mês.' : 'Os cultos e os eventos da igreja, mês a mês.' },

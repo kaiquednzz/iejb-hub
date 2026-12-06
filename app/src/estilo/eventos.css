@@ -33,7 +33,7 @@
 .evento-linha:active { transform: scale(0.97); transition-duration: 0.12s; }
 .evento-linha.esqueleto { min-height: 76px; cursor: default; animation: respirar 0.9s ease-in-out infinite alternate; }
 .evento-linha-textos { display: grid; min-width: 0; }
-.evento-linha-categoria { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--principal); }
+.evento-linha-categoria { font-size: 13px; font-weight: 600; color: var(--cor-marca); }
 .evento-linha-titulo { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .evento-linha-detalhe { font-size: 14px; color: var(--texto-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

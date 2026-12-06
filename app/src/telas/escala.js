@@ -492,13 +492,13 @@ function esqueleto() {
 function cartaoAvisos() {
     if (estadoDoPush() !== 'pode-ativar') return null;
     const ativar = h('button', { type: 'button', class: 'botao-principal botao-pequeno' }, 'Ativar');
-    const agoraNao = h('button', { type: 'button', class: 'link-discreto' }, 'Agora não');
+    const agoraNao = h('button', { type: 'button', class: 'cartao-avisos-fechar', 'aria-label': 'Agora não' }, icone('fechar', 'icone icone-p'));
     const cartao = h('section', { class: 'cartao-avisos', 'aria-label': 'Avisos no celular' },
         h('div', { class: 'cartao-avisos-icone', 'aria-hidden': 'true' }, icone('sino')),
         h('div', { class: 'cartao-avisos-textos' },
-            h('strong', null, 'Receba avisos da escala'),
-            h('span', null, 'Quando você entrar, sair ou o repertório mudar, o celular avisa.')),
-        h('div', { class: 'cartao-avisos-acoes' }, agoraNao, ativar),
+            h('strong', null, 'Avisos da escala'),
+            h('span', null, 'Saiba quando mudar.')),
+        ativar, agoraNao,
     );
     const sumir = () => {
         cartao.classList.add('saindo');

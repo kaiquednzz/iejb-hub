@@ -39,6 +39,9 @@ export const publicaNoMural = (conta) =>
 const chapeu = (p) => (!p.de_membro ? TIPOS[p.tipo]
     : p.tipo === 'palavra' ? 'Palavra'
     : p.culto?.nome ? `Foto · ${p.culto.nome}` : 'Foto');
+// Linha embaixo do nome, como o "local" do Instagram: só o que informa (o culto
+// da foto). O tipo do post ("Aviso", "Palavra") já se vê pelo próprio post.
+const local = (p) => (p.de_membro && p.tipo !== 'palavra' ? p.culto?.nome ?? null : null);
 
 const miniatura = (nome) => nome.replace(/\.(webp|jpg)$/, '-mini.$1');
 
@@ -172,25 +175,16 @@ export function blocoMural(conta, { aoCarregar } = {}) {
 
     function desenhar() {
         const possoCompartilhar = !publica && !!meuId && !!espaco?.pode;
-        const convite = possoCompartilhar && espaco.culto_recente ? conviteCompartilhar(espaco.culto_recente) : null;
         if (!publicacoes.length && !publica && !possoCompartilhar) { lugar.hidden = true; return; }
         const cabeca = h('div', { class: 'rotulo-secao-linha' },
             h('h2', { id: 'titulo-mural', class: 'rotulo-secao' }, 'Mural'));
-        if (publica) {
-            const novo = h('button', { type: 'button', class: 'rotulo-secao-acao mural-publicar' }, icone('mais', 'icone icone-p'), 'Publicar');
-            novo.addEventListener('click', () => folhaNovaPublicacao({ conta, membro: false, aoPublicar: carregar }));
-            cabeca.append(novo);
-        } else if (possoCompartilhar) {
-            const novo = h('button', { type: 'button', class: 'rotulo-secao-acao mural-publicar' }, icone('mais', 'icone icone-p'), 'Compartilhar');
-            novo.addEventListener('click', compartilhar);
-            cabeca.append(novo);
-        }
+        const escrever = publica || possoCompartilhar ? barraDeEscrever(possoCompartilhar ? espaco.culto_recente : null) : null;
         const itens = publicacoes.map((p, i) => h('li', { style: { '--i': Math.min(i, 5) } }, cartao(p)));
         lista.replaceChildren(...itens);
 
         const partes = [cabeca];
-        if (convite) partes.push(convite);
-        if (!publicacoes.length && !convite) {
+        if (escrever) partes.push(escrever);
+        if (!publicacoes.length && !escrever) {
             partes.push(h('p', { class: 'mural-vazio' }, publica ? 'Nada publicado ainda. O primeiro aviso aparece aqui para a igreja toda.' : 'Nada no mural ainda.'));
         } else if (publicacoes.length) {
             partes.push(lista, rodape);
@@ -200,22 +194,25 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         if (publicacoes.length) atualizarRodape();
     }
 
-    // --- Membro compartilha (D70, D72) -----------------------------------------
-    // Uma foto ou uma palavra por semana. Nas 48h depois de um culto, um
-    // convite discreto no topo do mural; some quando a pessoa compartilha.
-    function conviteCompartilhar(nomeDoCulto) {
-        const b = h('button', { type: 'button', class: 'mural-convite-foto' },
-            h('span', { class: 'item-icone', 'aria-hidden': 'true' }, icone('imagem')),
-            h('span', { class: 'item-textos' },
-                h('span', { class: 'item-nome' }, `Foi no ${nomeDoCulto}?`),
-                h('span', { class: 'item-apoio' }, 'Compartilhe uma foto ou uma palavra')),
-            icone('mais', 'icone icone-p item-seta'));
-        b.addEventListener('click', compartilhar);
+    // --- Barra de escrever (D171) -------------------------------------------
+    // Como no Facebook: a sua foto e um campo "de mentira" no topo do mural, que
+    // abre o formulário de sempre. Quem publica (D70) vê sempre; o membro, só
+    // enquanto pode compartilhar na semana (D72). Nas 48h depois de um culto o
+    // texto convida para a foto daquele culto.
+    function barraDeEscrever(cultoRecente) {
+        const membro = !publica;
+        const texto = !membro ? 'Escreva um aviso para a igreja'
+            : cultoRecente ? `Foi no ${cultoRecente}?` : 'Compartilhe uma foto ou palavra';
+        const eu = conta.pessoa ?? { nome: conta.nome_informado };
+        const b = h('button', {
+            type: 'button', class: 'mural-publicar',
+            'aria-label': !membro ? 'Publicar' : cultoRecente ? `Foi no ${cultoRecente}? Compartilhe uma foto ou uma palavra` : 'Compartilhar',
+        },
+            avatar(eu, 'pessoa-avatar mural-publicar-foto'),
+            h('span', { class: 'mural-publicar-campo', 'aria-hidden': 'true' }, texto),
+            h('span', { class: 'mural-publicar-icone', 'aria-hidden': 'true' }, icone('imagem')));
+        b.addEventListener('click', () => folhaNovaPublicacao({ conta, membro, aoPublicar: carregar }));
         return b;
-    }
-
-    function compartilhar() {
-        folhaNovaPublicacao({ conta, membro: true, aoPublicar: carregar });
     }
 
     // --- Um cartão -----------------------------------------------------------
@@ -254,10 +251,10 @@ export function blocoMural(conta, { aoCarregar } = {}) {
                             : h('span', { class: 'mural-autor-nome' }, nomeDoAutor),
                         h('span', { class: 'mural-ponto', 'aria-hidden': 'true' }, '·'),
                         h('time', { class: 'mural-quando', datetime: p.criado_em }, quandoFoi(p.criado_em))),
-                    h('span', { class: 'mural-sobre' },
+                    (fixado || local(p)) && h('span', { class: 'mural-sobre' },
                         fixado && h('span', { class: 'mural-fixado' }, icone('pino', 'icone'), 'Fixado'),
-                        fixado && h('span', { class: 'mural-ponto', 'aria-hidden': 'true' }, '·'),
-                        h('span', { class: 'mural-chapeu' }, chapeu(p)))),
+                        fixado && local(p) && h('span', { class: 'mural-ponto', 'aria-hidden': 'true' }, '·'),
+                        local(p) && h('span', { class: 'mural-chapeu' }, local(p)))),
                 (publica || eMinha(p)) && botaoOpcoes(p)),
             fotos && carrossel(p, amem),
             corpo,

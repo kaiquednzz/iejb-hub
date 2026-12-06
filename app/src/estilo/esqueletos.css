@@ -23,7 +23,7 @@
 /* --- Peças ------------------------------------------------------------------ */
 .esq, .esq-linha {
     display: block;
-    background: var(--cor-superficie-rebaixada);
+    background: var(--cor-esqueleto);
     border-radius: var(--raio-1);
 }
 .esq-linha { height: 12px; border-radius: 6px; }

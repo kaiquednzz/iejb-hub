@@ -40,6 +40,8 @@
     --cor-borda: var(--creme-200);
     --cor-borda-forte: var(--creme-300);
     --cor-borda-campo: var(--creme-500);
+    /* Esqueleto de carregamento: um tom acima do rebaixado, para se ver sobre o fundo creme */
+    --cor-esqueleto: #EDE4D8;
     /* Texto */
     --cor-texto: var(--tinta-900);
     --cor-texto-2: var(--tinta-600);
@@ -196,6 +198,7 @@ html[data-tema="escuro"] {
     --cor-fundo: #0E0D0C;
     --cor-superficie: #1A1817;
     --cor-superficie-rebaixada: #282524;
+    --cor-esqueleto: #2A2726;
     --cor-marca-fundo: #C8372D;
     --cor-sobre-marca: #FFFFFF;
     --cor-perigo: #FF7A70;

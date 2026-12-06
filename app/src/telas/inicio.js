@@ -24,7 +24,6 @@ import { nomeCurto } from '../sessao.js';
 import { blocoConferir } from './financeiro/conferir.js';
 import { faixaDeDestaques } from './destaques.js';
 import { blocoMural } from './mural.js';
-import { blocoQuiz } from './quiz.js';
 import { pedidosSemResposta } from './oracao.js';
 import { mostrarBoasVindasSePrimeiraVez } from './tour.js';
 import { blocoPrimeirosPassos } from './primeiros-passos.js';
@@ -64,12 +63,11 @@ export function telaInicio(conta) {
                 h('span', { class: 'inicio-enfeite', 'aria-hidden': 'true' }), // enfeite escolhido (D158); some sem escolha
                 h('p', { class: 'inicio-data' }, dataDeHoje()),
                 h('h1', { tabindex: -1, class: 'titulo-tela inicio-ola' }, `${saudacao()}${primeiroNome ? `, ${primeiroNome}` : ''}`)),
-            faixaDeDestaques({ semEste: eventoDoCartao }),
+            faixaDeDestaques({ semEste: eventoDoCartao, conta }),
             blocoPrimeirosPassos(conta), // conta nova: foto, aniversário, avisos (D86)
             conferir,
             avisosAdmin,
             destaque,
-            blocoQuiz(conta), // a pergunta do dia (D161)
             blocoMural(conta),
         ),
     );

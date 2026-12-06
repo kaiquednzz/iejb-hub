@@ -4,6 +4,8 @@
 //
 //   * Aniversário: o rosto de quem faz aniversário hoje (ou amanhã), com um
 //     presentinho no canto. Tocar abre a folha com os nomes.
+//   * Pergunta do dia (D171): a primeira, com anel vermelho até a pessoa
+//     responder (o "visto" dela vem do banco, não do aparelho).
 //   * Eventos do site (o antigo "Vem aí"): a imagem do evento, ou a data
 //     quando não tem imagem. Tocar abre os mesmos detalhes de sempre.
 //
@@ -21,6 +23,7 @@ import { avatar } from './moldura.js';
 import { nomeCurto } from '../sessao.js';
 import { aniversariantes, faixaAniversario } from './aniversarios.js';
 import { detalhesDoEvento } from './inicio-eventos.js';
+import { quizDoDia, abrirQuiz } from './quiz.js';
 
 const MAXIMO = 5;
 const CHAVE_VISTOS = 'iejb-destaques-vistos';
@@ -35,20 +38,33 @@ function marcarVisto(id) {
     } catch { /* sem armazenamento: o anel só não lembra */ }
 }
 
-export function faixaDeDestaques({ semEste } = {}) {
+export function faixaDeDestaques({ semEste, conta } = {}) {
     const lista = h('ul', { class: 'bolhas-lista' });
     const lugar = h('nav', { class: 'bolhas', 'aria-label': 'Destaques', hidden: true }, lista);
     carregar();
     return lugar;
 
     async function carregar() {
-        const [aniv, eventos, doCartao] = await Promise.all([
+        const [aniv, eventos, doCartao, quiz] = await Promise.all([
             aniversariantes().catch(() => ({ deHoje: [], deAmanha: [] })),
             proximosEventos().catch(() => []),
             semEste ?? null,
+            quizDoDia(conta).catch(() => null),
         ]);
         const jaVi = vistos();
         const itens = [];
+
+        // A pergunta do dia vem primeiro: é o que muda todo dia
+        if (quiz) {
+            itens.push({
+                id: null, // o "visto" é a resposta, que está no banco
+                visto: quiz.respondida,
+                rotulo: 'Pergunta',
+                falado: quiz.respondida ? 'Pergunta do dia, já respondida' : 'Pergunta do dia, vale 1 ponto',
+                miolo: h('span', { class: 'bolha-pergunta' }, icone('livro', 'icone')),
+                abrir: (b) => abrirQuiz(quiz, () => b.classList.add('visto')),
+            });
+        }
 
         for (const [quando, pessoas] of [['hoje', aniv.deHoje], ['amanha', aniv.deAmanha]]) {
             if (!pessoas.length) continue;
@@ -90,15 +106,15 @@ export function faixaDeDestaques({ semEste } = {}) {
 
         if (!itens.length) return;
         lista.replaceChildren(...itens.map((item, i) => {
-            const b = h('button', { type: 'button', class: `bolha${jaVi.has(item.id) ? ' visto' : ''}${item.quente ? ' quente' : ''}`, 'aria-label': item.falado, style: { '--i': i } },
+            const visto = item.id ? jaVi.has(item.id) : item.visto;
+            const b = h('button', { type: 'button', class: `bolha${visto ? ' visto' : ''}${item.quente ? ' quente' : ''}`, 'aria-label': item.falado, style: { '--i': i } },
                 h('span', { class: 'bolha-anel', 'aria-hidden': 'true' },
                     h('span', { class: 'bolha-miolo' }, item.miolo),
                     item.selo && h('span', { class: 'bolha-selo' }, item.selo)),
                 h('span', { class: 'bolha-rotulo', 'aria-hidden': 'true' }, item.rotulo));
             b.addEventListener('click', () => {
-                marcarVisto(item.id);
-                b.classList.add('visto');
-                item.abrir();
+                if (item.id) { marcarVisto(item.id); b.classList.add('visto'); }
+                item.abrir(b);
             });
             return h('li', null, b);
         }));
