@@ -343,3 +343,9 @@ html[data-tema="escuro"] :is(.raridade[data-fase="4"], .raridade[data-tipo="limi
 .presente-card .carteirinha { width: 52px; padding: 0; gap: 0; border-radius: 6px; animation: none; transform: none; box-shadow: var(--elev-1); }
 .presente-card .carteirinha-topo { display: none; }
 .presente-item .interruptor { padding: 10px 14px 10px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+
+/* A carteirinha grande segura o arrasto vertical (touch-action: pan-y, para o
+   brilho seguir o dedo); nas miniaturas isso travava a fileira de lado */
+.card-mini .carteirinha, .presente-card .carteirinha { touch-action: auto; }
+.colecao-cards, .colecao-linha { touch-action: pan-x pan-y; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.colecao-cards { scroll-snap-type: x proximity; }
