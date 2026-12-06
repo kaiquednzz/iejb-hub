@@ -749,84 +749,6 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
 .agenda-marca { justify-self: start; margin-top: 4px; padding: 2px 8px; border-radius: 6px; background: var(--cor-marca-sutil); color: var(--cor-marca); font: 600 12px/1.4 var(--fonte-texto); }
 .agenda-marca-nao { background: var(--cor-superficie-rebaixada); color: var(--cor-texto-2); }
 
-/* --- Dia de culto (Início) ------------------------------------------------- */
-.inicio-dia {
-    padding: var(--esp-6) var(--esp-5) var(--esp-5);
-    gap: 0;
-    animation: subir 0.35s var(--ease-out) backwards;
-}
-.dia-rotulo { display: flex; align-items: center; gap: 8px; font: 600 14px/1.3 var(--fonte-texto); color: rgba(255, 255, 255, 0.86); }
-.chama-dia { width: 22px; height: 22px; }
-.dia-titulo { margin-top: var(--esp-3); font: 700 38px/1.05 var(--fonte-titulo); font-style: italic; color: #fff; letter-spacing: -0.01em; }
-.dia-titulo span { font-style: normal; font-size: 24px; }
-.dia-voce { margin-top: var(--esp-2); font: 600 15px/1.4 var(--fonte-texto); color: rgba(255, 255, 255, 0.9); }
-.dia-estado { display: flex; align-items: center; gap: 8px; margin-top: var(--esp-5); font: 400 15px/1.3 var(--fonte-texto); color: rgba(255, 255, 255, 0.9); }
-.dia-ponto { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #FFC15E; }
-.dia-ponto.agora { background: #7CE0A8; }
-.dia-ponto.agora::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: pulsoAgora 1.8s ease-out infinite; }
-@keyframes pulsoAgora { from { transform: scale(0.8); opacity: 0.7; } to { transform: scale(2.6); opacity: 0; } }
-.dia-contagem { font: 700 52px/1 var(--fonte-titulo); font-variant-numeric: lining-nums tabular-nums; color: #fff; }
-.dia-contagem:empty { display: none; }
-.dia-secao {
-    margin-top: var(--esp-6);
-    padding-top: var(--esp-3);
-    border-top: 1px solid rgba(255, 255, 255, 0.24);
-    font: 600 14px/1.3 var(--fonte-texto);
-    color: rgba(255, 255, 255, 0.8);
-}
-.dia-musicas { list-style: none; margin: var(--esp-2) 0 0; padding: 0; }
-.dia-musicas li {
-    display: grid;
-    grid-template-columns: 26px 1fr auto;
-    align-items: baseline;
-    gap: var(--esp-2);
-    padding: 10px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-}
-.dia-musicas li:first-child { border-top: none; }
-.dia-musica-n { font: 700 17px/1 var(--fonte-titulo); color: rgba(255, 255, 255, 0.75); }
-.dia-musica-titulo { display: grid; font: 600 17px/1.3 var(--fonte-texto); color: #fff; }
-.dia-musica-artista { font: 400 13px/1.3 var(--fonte-texto); color: rgba(255, 255, 255, 0.72); }
-.dia-musica-tom { min-width: 34px; text-align: center; font: 700 20px/1 var(--fonte-titulo); color: #fff; }
-.dia-vazio { margin-top: var(--esp-2); color: rgba(255, 255, 255, 0.8); }
-.dia-rostos { list-style: none; display: flex; flex-wrap: wrap; gap: var(--esp-3); margin: var(--esp-3) 0 0; padding: 0; }
-.dia-rostos li { display: grid; justify-items: center; gap: 4px; width: 56px; }
-.dia-rosto { width: 48px; height: 48px; font-size: 15px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85); }
-.dia-rosto-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px/1.2 var(--fonte-texto); color: rgba(255, 255, 255, 0.88); }
-.dia-rostos-mais { align-self: start; display: grid !important; place-items: center; width: 48px !important; height: 48px; border-radius: 50%; background: rgba(255, 255, 255, 0.16); font: 600 14px/1 var(--fonte-texto); }
-.dia-acoes { display: flex; gap: var(--esp-2); margin-top: var(--esp-6); }
-.dia-acoes > .dia-botao { flex: 1; min-width: 0; }
-.dia-botao {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 50px;
-    border-radius: var(--raio-2);
-    background: rgba(255, 255, 255, 0.16);
-    color: #fff;
-    font: 600 16px/1.2 var(--fonte-texto);
-    text-decoration: none;
-}
-.dia-botao-claro { background: var(--cor-superficie); color: var(--cor-marca); }
-.dia-botao:active { transform: scale(0.97); }
-
-/* Depois do culto: agradecimento */
-.inicio-depois {
-    padding: var(--esp-5);
-    margin-bottom: var(--esp-3);
-    border-radius: var(--raio-3);
-    background: var(--cor-superficie);
-    border: 1px solid var(--cor-borda);
-    animation: subir 0.35s var(--ease-out) backwards;
-}
-.depois-rotulo { display: flex; align-items: center; gap: 8px; font: 600 14px/1.3 var(--fonte-texto); color: var(--cor-marca); }
-.chama-depois { width: 20px; height: 20px; }
-.depois-titulo { margin-top: var(--esp-2); font: 700 26px/1.15 var(--fonte-titulo); font-style: italic; color: var(--cor-titulo); }
-.depois-texto { margin-top: 2px; color: var(--cor-texto-2); }
-.depois-musicas { margin: var(--esp-3) 0 0; padding-left: 1.3em; color: var(--cor-texto); display: grid; gap: 4px; }
-.depois-musicas span { color: var(--cor-texto-3); }
-
 /* --- Puxar para atualizar --------------------------------------------------- */
 .puxar {
     position: fixed;
@@ -912,8 +834,6 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
 .repertorio-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 .historico-topo { position: relative; }
 .historico-whats { margin-left: auto; align-self: start; }
-/* No cartão vermelho do dia: o mesmo círculo, ao lado dos dois botões */
-.dia-whats { width: 50px; height: 50px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
 
 /* --- Montar: mês completo --------------------------------------------------- */
 .mes-progresso { display: grid; gap: 6px; margin: var(--esp-2) var(--esp-1) var(--esp-3); }
@@ -1285,11 +1205,6 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
 .cartao-escala .pessoa-instrumento .icone-instrumento { color: var(--cor-marca); }
 .compromisso-chip { display: inline-flex; align-items: center; gap: 5px; }
 .compromisso-chip .icone-instrumento { width: 15px; height: 15px; }
-.dia-voce { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
-.dia-voce > span:first-child { font: 600 14px/1.3 var(--fonte-texto); color: rgba(255, 255, 255, 0.8); }
-.dia-rosto-inst { display: flex; justify-content: center; gap: 2px; color: rgba(255, 255, 255, 0.85); }
-.dia-rosto-inst .icone-instrumento { width: 14px; height: 14px; }
-.dia-rostos li { width: 60px; }
 .mural-icones { display: flex; justify-content: center; gap: 6px; color: var(--cor-marca); }
 .mural-icones .icone-instrumento { width: 18px; height: 18px; }
 
@@ -1829,17 +1744,6 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
    no claro é branco de propósito ou depende de foto. */
 html[data-tema="escuro"] .fin-qr { background: #fff; } /* QR precisa de fundo claro para ler */
 /* No escuro o que está escolhido sobe de tom (no claro, fica branco sobre creme) */
-/* Dentro da capa vermelha (dia de culto) os botões e rostos continuam claros,
-   como no tema claro: devolve os tokens do claro só ali dentro */
-html[data-tema="escuro"] .inicio-dia {
-    --cor-superficie: #FFFFFF;
-    --cor-superficie-rebaixada: #F6F0E8;
-    --fundo-rosado: #F6EEEC;
-    --secondary: #EBDEDD;
-    --cor-marca: #8F0D0B;
-    --texto-vinho: #3A0A09;
-    --cor-titulo: #3A0A09;
-}
 html[data-tema="escuro"] .botao-secundario:hover:not(:disabled) { background: #3C302E; }
 html[data-tema="escuro"] .aniversario-faixa.hoje { border-color: #5A4520; }
 html[data-tema="escuro"] .segmentos::before { background: #3A3533; box-shadow: none; }

@@ -386,13 +386,13 @@ test('Início: o próximo culto leva o nome do evento e o "Vem aí" não repete'
     await expect(page.locator('.bolhas')).not.toContainText('Cantata de Natal');
 });
 
-test('Início: quem toca amanhã vê a capa mesmo com outro culto antes', async ({ page, simular }) => {
+test('Início: quem toca amanhã vê o próprio compromisso, sem capa, mesmo com outro culto antes (D175)', async ({ page, simular }) => {
     // Hoje é segunda 23/11 às 15h; a EBD de terça cedo vem antes do culto em que a pessoa toca
     await simular.abrir('#/inicio', umaConta({ louvor: true }), {
         culto: [culto('c0', 'EBD', '2026-11-24', '09:00:00'), culto('c1', 'Culto de Oração', '2026-11-24', '19:30:00', true)],
     });
-    await expect(page.locator('.inicio-dia')).toContainText('Amanhã você toca');
-    await expect(page.locator('.dia-titulo')).toHaveText('Culto de Oração');
+    await expect(page.locator('.inicio-compromisso.meu .compromisso-titulo')).toHaveText('Culto de Oração');
+    await expect(page.locator('.inicio-dia, .inicio-depois')).toHaveCount(0);
 });
 
 test('Início: quem está escalado vê "Seu compromisso" ao lado do próximo culto', async ({ page, simular }) => {
