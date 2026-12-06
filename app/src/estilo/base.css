@@ -100,8 +100,8 @@ h1[tabindex="-1"]:focus { outline: none; }
      volta  → o contrário */
 /* Aba: troca na hora, como no iPhone e no Instagram. O esmaecer de antes
    misturava as duas telas por um instante (a velha aparecia por baixo da
-   nova), e isso lembrava página de site carregando. A gota e o traço das
-   abas continuam deslizando (têm view-transition-name próprio). */
+   nova), e isso lembrava página de site carregando. A pílula da barra
+   anda sozinha, na hora do toque (util/barra-liquida.js, D172). */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 @keyframes entrar-tela { from { opacity: 0; } }
 /* Os cartões com nome próprio (o do culto vira o destaque da Escala ao

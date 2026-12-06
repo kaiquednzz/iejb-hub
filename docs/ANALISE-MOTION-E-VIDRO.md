@@ -52,7 +52,7 @@ Só na **gota** da aba atual, o único elemento "líquido" da navegação:
   assenta com leve contra-pulso. O aro vai junto porque é parte da imagem.
 - Movimento reduzido: sem animação.
 
-### Gota arrastável (implementada: `src/util/gota-elastica.js`)
+### Gota arrastável (substituída na D172 por `src/util/barra-liquida.js`, o comportamento da barra do Instagram no iOS 26; o texto abaixo fica como histórico)
 Arrastar a barra leva a gota junto com o dedo; ao soltar ela assenta na aba
 mais próxima e abre a tela. Tocar numa aba continua sendo um link comum (só
 vira arrasto depois de 6 px).

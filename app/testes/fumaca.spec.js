@@ -504,6 +504,41 @@ test('Item de presente fica liberado nas Conquistas, mesmo sem o nível (D159)',
 const QUIZ = { pergunta: 'Quem construiu a arca antes do dilúvio?', opcoes: ['Moisés', 'Noé', 'Davi', 'Abraão'], respondida: false, acertos: 0 };
 const respondido = (resposta, acertou) => ({ ...QUIZ, respondida: true, resposta, acertou, correta: 'Noé', referencia: 'Gn 6:14', acertos: acertou ? 1 : 0 });
 
+test('barra de abas: a pílula sai na hora do toque, e arrastar escolhe a aba (D172)', async ({ page, simular }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await simular.abrir('#/inicio', umaConta());
+    const barra = page.locator('.barra-abas');
+    await expect(barra).toHaveCSS('--i', '0');
+    // Toque: a pílula já está indo para Agenda antes da tela trocar
+    await barra.getByRole('link', { name: 'Agenda' }).click();
+    await expect(barra.locator('.aba[aria-current="page"]')).toContainText('Agenda');
+    await expect(page).toHaveURL(/#\/agenda$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Agenda' })).toBeVisible();
+    await page.waitForTimeout(600); // a tela entrou e a pílula assentou
+    // Arrasto de Agenda até Você: a lente segue o dedo, os ícones não mudam, e ao soltar abre Você
+    const caixa = await page.locator('.barra-abas').boundingBox();
+    const y = caixa.y + caixa.height / 2;
+    const passo = caixa.width / 4;
+    await page.mouse.move(caixa.x + passo * 1.5, y);
+    await page.mouse.down();
+    for (let x = caixa.x + passo * 1.5; x <= caixa.x + passo * 3.5; x += 12) { await page.mouse.move(x, y); await page.waitForTimeout(16); }
+    await expect(page.locator('.barra-abas')).toHaveClass(/arrastando/);
+    await expect(page.locator('.barra-abas .aba[aria-current="page"]')).toContainText('Agenda');
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/#\/voce$/);
+    await expect(page.locator('.barra-abas .aba[aria-current="page"]')).toContainText('Você');
+});
+
+test('barra de abas: tocar na aba da tela atual volta ao topo (D172)', async ({ page, simular }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await simular.abrir('#/voce', umaConta());
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await page.locator('.barra-abas').getByRole('link', { name: 'Você' }).click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page).toHaveURL(/#\/voce$/);
+});
+
 test('Pergunta do dia: a bolinha abre a pergunta; acertar dá +1 e o anel fica cinza (D161/D171)', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta(), { rpc: { quiz_do_dia: QUIZ, responder_quiz: respondido('Noé', true) } });
     // Primeira bolinha dos destaques, com o anel aceso até responder

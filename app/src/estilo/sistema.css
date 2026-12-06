@@ -520,17 +520,24 @@ main .rotulo-secao {
    (antes, nas áreas, ele ficava sempre visível e repetia o título da tela) */
 .cabecalho.titulo-fora .cabecalho-compacto { opacity: 1; translate: 0 0; }
 
-/* --- Barra de abas: a "gota" que desliza entre as abas ----------------------
-   Três camadas com view-transition-name próprio, para a troca de tela:
-   fundo (embaixo) → gota (no meio) → ícones e nomes (por cima). Antes a gota
-   era desenhada por cima dos ícones durante a troca e o ícone sumia. */
+/* --- Barra de abas como a do Instagram no iOS 26 (D172) -----------------------
+   Três camadas dentro da cápsula: o fundo de vidro (embaixo), a pílula da aba
+   atual (no meio, posicionada pelo índice --i) e os ícones (por cima). O
+   comportamento (apertar, voar, arrastar a lente, assentar) é do
+   util/barra-liquida.js; aqui ficam os estados. */
 .barra-abas {
     view-transition-name: barra-abas;
     background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     isolation: isolate;
+    touch-action: none;   /* só aqui: arrastar a barra não rola a página */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+    /* Volta ao tamanho com mola (curva gerada pelo JS); ao apertar cresce rápido */
+    transition: scale var(--mola-barra-dur, 0.45s) var(--mola-barra, var(--ease-ios));
 }
+.barra-abas.apertada { scale: 1.025; transition: scale 0.16s var(--ease-out); }
 .barra-fundo {
     position: absolute;
     inset: 0;
@@ -538,24 +545,32 @@ main .rotulo-secao {
     border-radius: inherit;
     border: 1px solid var(--cor-borda-vidro);
     box-shadow: var(--elev-2);
-    /* Quase opaca e sem desfoque, de propósito: com a barra de camadas (as
-       três view-transition-name) o desfoque não pega o que passa por trás,
-       e texto nítido atravessando os ícones atrapalha quem enxerga menos */
+    /* Quase opaca e sem desfoque, de propósito: texto nítido atravessando os
+       ícones atrapalha quem enxerga menos */
     background: rgb(var(--fundo-rgb) / 0.97);
-    view-transition-name: barra-fundo;
     pointer-events: none;
+    /* Nas pontas do arrasto a cápsula estufa para o lado do dedo (rubber band):
+       muda a borda, não a escala, para as pontas continuarem redondas */
+    left: calc(var(--alem-esq, 0) * -1px);
+    right: calc(var(--alem-dir, 0) * -1px);
+    transition: left var(--mola-barra-dur, 0.45s) var(--mola-barra, var(--ease-ios)), right var(--mola-barra-dur, 0.45s) var(--mola-barra, var(--ease-ios));
 }
+.barra-abas.arrastando .barra-fundo { transition: none; }
 .barra-abas { border-top: none; }
 .barra-abas .aba { position: relative; }
-/* A pílula da aba atual ocupa a aba inteira (ícone e nome), como no iOS */
+/* A pílula da aba atual: uma camada só, que mora na aba --i e viaja por
+   translate/scale (animações do JS). Ocupa a aba inteira, como no iOS. */
 .aba-gota {
     position: absolute;
-    inset: 0;
+    top: 6px; bottom: 6px;
+    left: calc(6px + var(--i, 0) * (100% - 12px) / var(--n, 4));
+    width: calc((100% - 12px) / var(--n, 4));
     border-radius: var(--raio-pilula);
-    /* Material de vidro por camadas (aproximação, não refração: embaixo há a
-       base opaca da barra, então não há o que dobrar). Tinta da marca que
-       clareia para cima, aro de luz no topo, aro de sombra embaixo e uma
-       sombra curta que a separa da barra. */
+    z-index: -1;
+    pointer-events: none;
+    will-change: translate, scale;
+    /* Vidro por camadas (aproximação, não refração): tinta da marca que
+       clareia para cima, aro de luz no topo, aro de sombra embaixo */
     background:
         linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 55%),
         var(--gota-fundo, var(--cor-marca-sutil));
@@ -564,8 +579,13 @@ main .rotulo-secao {
         inset 0 -1px 0 rgb(var(--marca-rgb) / 0.14),
         0 0 0 1px rgb(var(--marca-rgb) / 0.08),
         0 3px 10px rgb(var(--marca-rgb) / 0.16);
-    view-transition-name: aba-gota;
-    z-index: -1;
+    transition: opacity 0.2s ease;
+}
+.aba-gota::after {   /* clarão da lente (aparece ao arrastar) */
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: rgb(255 255 255 / 0.55);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8);
+    opacity: 0; transition: opacity 0.22s ease;
 }
 html[data-tema="escuro"] .aba-gota {
     background:
@@ -577,60 +597,38 @@ html[data-tema="escuro"] .aba-gota {
         0 0 0 1px rgb(var(--marca-rgb) / 0.14),
         0 3px 12px rgb(0 0 0 / 0.45);
 }
+html[data-tema="escuro"] .aba-gota::after { background: rgb(255 255 255 / 0.16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28); }
+/* Arrastando: a pílula vira lente maior e clara que segue o dedo (o JS move e
+   aumenta); a sombra cresce como algo levantado */
+.barra-abas.arrastando .aba-gota { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), 0 6px 18px rgb(var(--marca-rgb) / 0.22); }
+.barra-abas.arrastando .aba-gota::after { opacity: 1; }
+/* Tela fora das abas (Conquistas, um perfil): sem pílula até tocar numa aba */
+.barra-abas[data-sem-aba]:not(.arrastando) .aba-gota { opacity: 0; }
 .barra-abas .aba .icone { position: relative; }
 .barra-abas .aba[aria-current="page"] .icone { color: var(--gota-tinta, var(--cor-marca)); }
-::view-transition-group(barra-fundo) { z-index: 1; }
-::view-transition-group(aba-gota) { z-index: 2; animation-duration: 0.45s; animation-timing-function: var(--ease-ios); }
-/* --- Gota arrastável (util/gota-elastica.js) -----------------------------------
-   Camada SVG com o contorno deformado por física. --t (tensão) e --lift
-   (levantar) vêm do JS por quadro e movem aro, sombra e brilho junto com a
-   forma. Enquanto ela está na tela, a gota estática some e o ícone/nome da
-   aba SOB a gota é que ganha a cor da marca (prévia de onde vai parar). */
-.barra-abas { touch-action: none; }   /* só aqui: arrastar a barra não rola a página */
-.gota-arrasto {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    z-index: -1; overflow: visible; pointer-events: none;
-    --t: 0; --lift: 0;
-    filter: drop-shadow(0 calc(3px + var(--lift) * 3px) calc(8px + var(--lift) * 4px + var(--t) * 4px) rgb(var(--marca-rgb) / calc(0.16 + var(--t) * 0.1)));
+/* O ícone tocado acende no aperto, antes de soltar (como no Instagram) */
+.barra-abas .aba.tocada,
+.barra-abas:has(.aba:nth-child(4)) .aba.tocada { color: var(--gota-tinta, var(--cor-marca)); }
+.barra-abas .aba.tocada .icone { color: var(--gota-tinta, var(--cor-marca)); stroke-width: 2.1; }
+.barra-abas .aba { transition: color 0.12s ease; -webkit-user-drag: none; -webkit-touch-callout: none; }
+/* equipe.css afunda toda .aba no aperto; na barra de baixo, não (a barra cresce) */
+.barra-abas .aba:active { transform: none; }
+/* Mouse: um aceno ao passar por cima (no toque não existe hover) */
+@media (hover: hover) and (pointer: fine) {
+    .barra-abas .aba:not([aria-current="page"]):hover { color: var(--cor-texto-2); }
 }
-.gota-corpo { fill: var(--gota-cor, var(--cor-marca-sutil)); }
-.gota-aro { fill: none; stroke-width: calc(1.1px + var(--t) * 0.9px); }
-.gota-dedo { opacity: calc(var(--lift) * 0.55); }
-.gota-luz-topo { stop-color: rgb(255 255 255 / 0.5); }
-.gota-luz-fim { stop-color: rgb(255 255 255 / 0); }
-.gota-aro-topo { stop-color: rgb(255 255 255 / calc(0.7 + var(--t) * 0.3)); }
-.gota-aro-base { stop-color: rgb(var(--marca-rgb) / 0.18); }
-.gota-dedo-centro { stop-color: rgb(255 255 255 / 0.65); }
-.gota-dedo-borda { stop-color: rgb(255 255 255 / 0); }
-html[data-tema="escuro"] .gota-luz-topo { stop-color: rgb(255 255 255 / 0.1); }
-html[data-tema="escuro"] .gota-aro-topo { stop-color: rgb(255 255 255 / calc(0.22 + var(--t) * 0.25)); }
-html[data-tema="escuro"] .gota-aro-base { stop-color: rgb(0 0 0 / 0.4); }
-html[data-tema="escuro"] .gota-dedo-centro { stop-color: rgb(255 255 255 / 0.22); }
-html[data-tema="escuro"] .gota-arrasto { filter: drop-shadow(0 calc(3px + var(--lift) * 3px) calc(9px + var(--lift) * 4px) rgb(0 0 0 / 0.5)); }
-.barra-abas.arrastando .aba-gota { opacity: 0; }
-/* !important: ganha das regras do :has(:nth-child(4)) acima, só enquanto arrasta */
-.barra-abas.arrastando .aba[aria-current="page"]:not(.na-gota) { color: var(--cor-texto-3) !important; }
-.barra-abas.arrastando .aba[aria-current="page"]:not(.na-gota) .icone { color: var(--cor-texto-3) !important; stroke-width: 1.75 !important; }
-.barra-abas.arrastando .aba.na-gota { color: var(--cor-marca) !important; }
-.barra-abas.arrastando .aba.na-gota .icone { color: var(--cor-marca) !important; stroke-width: 2.1 !important; }
-
-/* Em voo a gota se estica ao longo do caminho e assenta (squash & stretch):
-   alonga no eixo do movimento, afina no perpendicular, e o aro de luz vai
-   junto porque é parte da mesma imagem. A largura/posição continuam sendo
-   do grupo (ease-ios); aqui só a deformação, com o mesmo tempo. */
-::view-transition-image-pair(aba-gota) { animation: 0.45s var(--ease-ios) gotaEsticar; }
-@keyframes gotaEsticar { 35% { scale: 1.22 0.9; } 70% { scale: 0.98 1.03; } }
-@media (prefers-reduced-motion: reduce) { ::view-transition-image-pair(aba-gota) { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .barra-abas, .barra-abas.apertada, .barra-fundo { scale: none; transition: none; }
+    .barra-fundo { left: 0; right: 0; }
+    .aba-gota { will-change: auto; }
+}
+/* Na troca de tela a barra fica parada e a imagem antiga some na hora: a
+   pílula já está viajando na barra nova (mesmo relógio), sem fantasma */
 ::view-transition-group(barra-abas) { z-index: 3; }
 .cabecalho { view-transition-name: cabecalho; }
-::view-transition-old(barra-abas), ::view-transition-new(barra-abas),
-::view-transition-old(barra-fundo), ::view-transition-new(barra-fundo),
+::view-transition-old(barra-abas) { animation: none; opacity: 0; }
+::view-transition-new(barra-abas),
 ::view-transition-old(cabecalho), ::view-transition-new(cabecalho) { animation: none; }
-/* Os ícones trocam de cor (cinza ↔ vermelho) num cruzamento rápido */
-::view-transition-old(barra-abas) { animation: sair-icones 0.2s ease both; }
-::view-transition-new(barra-abas) { animation: entrar-icones 0.2s ease both; }
-@keyframes sair-icones { to { opacity: 0; } }
-@keyframes entrar-icones { from { opacity: 0; } }
 
 /* O cartão do compromisso "vira" o da Escala (mesmo nome nas duas telas).
    Só o cartão REAL leva o nome, nunca o esqueleto: o Início descarta o esqueleto
@@ -1881,12 +1879,9 @@ html[data-tema="escuro"] .aparencia-opcao[aria-pressed="true"] { background: #3A
 
 /* --- Toque (D78) --------------------------------------------------------------
    No app nativo o dedo "afunda" o que tocou e solta com mola. No site o toque
-   não responde até a página trocar. Aqui: o ícone da aba encolhe ao apertar
-   e volta quicando; linhas de lista acendem na hora e apagam devagar. */
-.barra-abas .aba .icone { transition: scale 0.5s var(--mola); }
-.barra-abas .aba:active .icone { scale: 0.8; transition-duration: 0.1s; }
-.barra-abas .aba .aba-nome { transition: opacity 0.2s ease; }
-.barra-abas .aba:active .aba-nome { opacity: 0.6; }
+   não responde até a página trocar. Aqui: linhas de lista acendem na hora e
+   apagam devagar. Na barra de abas quem responde é a barra inteira, que
+   cresce no aperto, e o ícone, que acende (D172, util/barra-liquida.js). */
 .lateral-nav a { transition: transform 0.45s var(--mola), background-color var(--dur-media) ease; }
 .lateral-nav a:active { transform: scale(0.97); transition-duration: 0.1s; }
 .item-lista .item-icone { transition: scale 0.45s var(--mola); }

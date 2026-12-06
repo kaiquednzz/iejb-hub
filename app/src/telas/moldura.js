@@ -1,6 +1,6 @@
 // Peças de layout repetidas entre as telas.
 import { acenderNoAvatar } from '../util/chama.js';
-import { ligarGotaElastica } from '../util/gota-elastica.js';
+import { ligarBarraLiquida, MOLA_DA_BARRA } from '../util/barra-liquida.js';
 import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, temCargo, ePastor, veEscalaDoLouvor } from '../sessao.js';
@@ -178,25 +178,27 @@ export function barraAbas(conta, rota) {
     const atual = ABA_DA_ROTA[rota] ?? (rota.startsWith('#/ministerio/') ? '#/ministerios' : rota);
     const aba = (destino, nome, nomeIcone) => {
         const ativa = atual === destino;
-        return h('a', { class: 'aba', href: destino, 'aria-current': ativa ? 'page' : null },
-            // A "gota" atrás do ícone da aba atual desliza entre as abas na
-            // troca de tela (view-transition-name em sistema.css)
-            ativa ? h('span', { class: 'aba-gota', 'aria-hidden': 'true' }) : null,
-            icone(nomeIcone), h('span', { class: 'aba-nome' }, nome));
+        return h('a', { class: 'aba', href: destino, draggable: 'false', 'aria-current': ativa ? 'page' : null }, icone(nomeIcone), h('span', { class: 'aba-nome' }, nome));
     };
+    const destinos = ['#/inicio', '#/agenda', '#/ministerios', '#/voce'];
     const ministerios = aba('#/ministerios', 'Ministérios', 'igreja');
     if (conta.e_administrador) contadorDePedidos(ministerios, 'aba-contador');
-    const nav = h('nav', { class: 'barra-abas', 'aria-label': 'Menu principal' },
-        // Fundo separado dos ícones: na troca de tela a "gota" passa ENTRE os
-        // dois (fundo embaixo, gota no meio, ícones por cima). Ver sistema.css.
+    const nav = h('nav', {
+        class: 'barra-abas', 'aria-label': 'Menu principal',
+        'data-sem-aba': destinos.includes(atual) ? null : '',   // tela fora das abas: sem pílula
+        style: { '--n': destinos.length, '--i': Math.max(0, destinos.indexOf(atual)), '--mola-barra': MOLA_DA_BARRA.easing, '--mola-barra-dur': `${MOLA_DA_BARRA.duracao}ms` },
+    },
+        // Camadas: fundo de vidro (embaixo), a pílula da aba atual (no meio,
+        // posicionada pelo índice --i) e os ícones por cima (D172)
         h('span', { class: 'barra-fundo', 'aria-hidden': 'true' }),
+        h('span', { class: 'aba-gota', 'aria-hidden': 'true' }),
         aba('#/inicio', 'Início', 'casa'),
         aba('#/agenda', 'Agenda', 'calendario'),
         ministerios,
         aba('#/voce', 'Você', 'pessoa'),
     );
-    // Arrastar a gota entre as abas (os links continuam sendo o caminho do teclado e do toque)
-    ligarGotaElastica(nav);
+    // Toque, arrasto e voo da pílula como no Instagram (os links seguem sendo o caminho do teclado)
+    ligarBarraLiquida(nav);
     return nav;
 }
 
