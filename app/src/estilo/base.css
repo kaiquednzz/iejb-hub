@@ -98,12 +98,21 @@ h1[tabindex="-1"]:focus { outline: none; }
      aba    → como no iPhone: troca quase na hora, só um esmaecer curto
      avanca → a nova vem da direita, a velha recua um pouco para a esquerda
      volta  → o contrário */
-/* Aba: a velha fica inteira e a nova surge por cima em 0,14 s (sem as
-   duas meio transparentes misturadas) */
-::view-transition-old(root) { animation: 0.14s linear both segurar-tela; }
-::view-transition-new(root) { animation: 0.14s ease-out both entrar-tela; }
-@keyframes segurar-tela { to { opacity: 1; } }
+/* Aba: troca na hora, como no iPhone e no Instagram. O esmaecer de antes
+   misturava as duas telas por um instante (a velha aparecia por baixo da
+   nova), e isso lembrava página de site carregando. A gota e o traço das
+   abas continuam deslizando (têm view-transition-name próprio). */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 @keyframes entrar-tela { from { opacity: 0; } }
+/* Os cartões com nome próprio (o do culto vira o destaque da Escala ao
+   avançar) não podem atravessar uma troca de aba: ficavam por um instante
+   por cima da tela nova, como um fantasma. */
+html[data-troca="aba"]::view-transition-group(compromisso),
+html[data-troca="aba"]::view-transition-group(quadradinho) { animation: none; }
+html[data-troca="aba"]::view-transition-old(compromisso),
+html[data-troca="aba"]::view-transition-old(quadradinho) { display: none; }
+html[data-troca="aba"]::view-transition-new(compromisso),
+html[data-troca="aba"]::view-transition-new(quadradinho) { animation: none; }
 
 html[data-troca="avanca"]::view-transition-old(root) { animation: 0.32s var(--ease-ios) both empurrar-sai; }
 html[data-troca="avanca"]::view-transition-new(root) { animation: 0.38s var(--ease-ios) both empurrar-entra; }
