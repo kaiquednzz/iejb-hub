@@ -146,8 +146,7 @@ const nomeDoCulto = (c) => (c.evento ? c.evento.titulo : [c.nome, c.rotulo].filt
 
 function cartaoNormal(proximo, meuId, participa) {
     const falta = quantoFalta(proximo.data);
-    // Numa semana normal o cartão é uma faixa compacta (D111): o feed vem logo
-    // abaixo. Na véspera e no dia de culto quem toca vê a capa grande.
+    // O cartão é sempre uma faixa compacta (D111, D175): o feed vem logo abaixo
     const instrumentos = participa ? meusInstrumentos(proximo, meuId) : [];
     return h('a', { class: 'inicio-compromisso compacto', href: participa ? '#/escala' : '#/agenda',
         'aria-label': `Próximo culto: ${nomeDoCulto(proximo)}, ${rotuloDoDia(proximo.data)} às ${formatarHorario(proximo.horario)}${falta ? `, ${falta}` : ''}${instrumentos.length ? `. Você: ${instrumentos.join(', ')}` : ''}. ${participa ? 'Ver escala e repertório' : 'Ver agenda'}` },
