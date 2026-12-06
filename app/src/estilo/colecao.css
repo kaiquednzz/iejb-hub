@@ -296,3 +296,50 @@ html[data-tema="escuro"] :is(.raridade[data-fase="4"], .raridade[data-tipo="limi
 .colecao, .colecao > * { min-width: 0; }
 .conquistas > .colecao { overflow: hidden; margin-inline: calc(var(--esp-4) * -1); padding-inline: var(--esp-4); }
 .perfil > * { min-width: 0; }
+
+/* --- Ajuda da coleção ("?") ------------------------------------------------ */
+.colecao-cabeca { align-items: center; }
+.colecao-cabeca .rotulo-secao { margin-right: auto; }
+.botao-ajuda {
+    display: inline-grid; place-items: center; flex: none;
+    width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--cor-superficie-rebaixada); color: var(--cor-texto-2);
+    font: 700 15px/1 var(--fonte-texto); cursor: pointer;
+    transition: transform 0.15s var(--ease-out);
+}
+.botao-ajuda::after { content: ''; position: absolute; inset: -8px; } /* toque de 44px */
+.botao-ajuda { position: relative; }
+.botao-ajuda:active { transform: scale(0.92); }
+.ajuda-colecao { display: grid; gap: var(--esp-5); }
+.ajuda-bloco p { margin: 0; font: 400 15px/1.5 var(--fonte-texto); color: var(--cor-texto-2); }
+.ajuda-titulo { margin: 0 0 var(--esp-2); font: 700 17px/1.3 var(--fonte-texto); color: var(--cor-texto); }
+.ajuda-fases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); margin: var(--esp-3) 0 0; padding: 0; list-style: none; }
+.ajuda-fases li { display: grid; justify-items: center; gap: 6px; text-align: center; font: 400 12px/1.25 var(--fonte-texto); color: var(--cor-texto-2); }
+.ajuda-fases li > span { display: grid; }
+.ajuda-fases b { font: 600 14px/1.2 var(--fonte-texto); color: var(--cor-texto); }
+.ajuda-lista { display: grid; gap: var(--esp-3); margin: 0; padding: 0; list-style: none; }
+.ajuda-lista li { display: flex; align-items: center; gap: var(--esp-3); }
+.ajuda-lista li > span:last-child { display: grid; gap: 1px; font: 400 14px/1.35 var(--fonte-texto); color: var(--cor-texto-2); }
+.ajuda-lista b { font: 600 15px/1.3 var(--fonte-texto); color: var(--cor-texto); }
+.ajuda-lista small { font: 500 13px/1.3 var(--fonte-texto); color: var(--cor-marca); font-variant-numeric: tabular-nums; }
+
+/* --- Admin: dar selos ------------------------------------------------------ */
+.perfil-presentear { margin-top: var(--esp-6); }
+.presente-folha { display: grid; }
+.presente-folha .campo-dica { margin: 0; }
+.presente-secao { margin: var(--esp-5) 0 var(--esp-2); font: 700 17px/1.3 var(--fonte-texto); color: var(--cor-texto); }
+.presente-lista { display: grid; margin: 0; padding: 0; list-style: none; }
+.presente-selo { padding: var(--esp-3) 0; border-bottom: 1px solid var(--cor-borda); }
+.presente-selo:last-child { border-bottom: 0; }
+.presente-cabeca { display: flex; align-items: center; gap: var(--esp-3); }
+.presente-nomes { display: grid; gap: 1px; }
+.presente-nome { font: 600 16px/1.25 var(--fonte-texto); color: var(--cor-texto); }
+.presente-apoio { font: 400 13px/1.3 var(--fonte-texto); color: var(--cor-texto-2); }
+.presente-fases { margin: var(--esp-2) 0 0; animation: none; }
+.presente-fases button { min-height: 36px; font-size: 13px; padding: 0 2px; }
+.presente-item { display: flex; align-items: center; gap: var(--esp-3); padding-left: var(--esp-3); }
+.presente-item .interruptor { flex: 1; min-width: 0; }
+.presente-card { flex: none; width: 52px; }
+.presente-card .carteirinha { width: 52px; padding: 0; gap: 0; border-radius: 6px; animation: none; transform: none; box-shadow: var(--elev-1); }
+.presente-card .carteirinha-topo { display: none; }
+.presente-item .interruptor { padding: 10px 14px 10px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }

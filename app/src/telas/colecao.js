@@ -13,6 +13,7 @@ import {
     carregarColecao, vestirCarteirinha, faixaDeSelos, faseNaColecao,
 } from '../util/colecao.js';
 import { mostrarNovidades } from '../util/revelacao.js';
+import { interruptor } from './equipe/pecas.js';
 
 const pessoas = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
 const COM_FASES = SELOS.filter((s) => s.conta);
@@ -90,7 +91,8 @@ function conteudo(conta, colecao, redesenhar) {
     return [
         h('div', { class: 'colecao-cabeca' },
             h('h2', { class: 'rotulo-secao' }, 'Coleção'),
-            h('span', { class: 'colecao-contagem' }, `${tem} de ${total}`)),
+            h('span', { class: 'colecao-contagem' }, `${tem} de ${total}`),
+            h('button', { type: 'button', class: 'botao-ajuda', 'aria-label': 'Como funciona a coleção', onclick: folhaAjuda }, '?')),
         grade,
         limitados.length && h('h3', { class: 'colecao-subtitulo' }, 'Edição limitada'),
         limitados.length && h('ul', { class: 'colecao-linha' }, limitados),
@@ -160,7 +162,6 @@ function folhaSelo(conta, colecao, selo, s, redesenhar) {
             h('p', { class: 'selo-folha-nome' }, s.fase ? nomeDoSelo(selo.id, s.fase) : selo.nome),
             s.fase ? h('span', { class: 'raridade', 'data-fase': String(s.fase) }, RARIDADES[s.fase - 1]) : null,
             s.fase >= 3 ? quemTem(colecao, selo.id, s.fase) : null,
-            s.presente ? h('p', { class: 'selo-folha-passagem' }, 'Presente da liderança.') : null,
             h('p', { class: 'selo-folha-passagem' }, selo.passagem),
             escada,
             progresso,
@@ -182,7 +183,6 @@ function folhaEspecial(conta, colecao, id, fase, quantos, presente, redesenhar) 
             fase ? h('p', { class: 'selo-folha-quantos' }, frase(quantos)) : null,
             h('p', { class: 'selo-folha-passagem' }, ano ? `Para quem serviu em pelo menos um culto em ${id.slice(4)}. Não volta.`
                 : id === 'fundador' && !fase ? 'Para quem chegou no primeiro mês do app. Já fechou.' : selo.passagem),
-            presente ? h('p', { class: 'selo-folha-passagem' }, 'Presente da liderança.') : null,
             colecao.eu && fase ? botaoDestaque(colecao, id, redesenhar, { fechar: () => folha.fechar() }) : null),
     });
 }
@@ -226,6 +226,38 @@ function folhaCard(conta, colecao, c, liberado, redesenhar) {
     });
 }
 
+// --- "?": como funciona a coleção -------------------------------------------
+const NUMEROS = { servir: 'Cultos servidos', constancia: 'Semanas seguidas entrando no app', palavra: 'Acertos na Pergunta do dia',
+    mural: 'Semanas em que você postou no mural', ministerio: 'Meses ativo num ministério', casa: 'Tempo de app' };
+const PISOS = { servir: '1 · 10 · 50 · 100', constancia: '4 · 12 · 26 · 52', palavra: '10 · 50 · 150 · 250',
+    mural: '1 · 10 · 25 · 52', ministerio: '3 · 12 · 24 · 48', casa: '1 mês · 1 ano · 2 anos · 3 anos' };
+
+export function folhaAjuda() {
+    const bloco = (titulo, ...conteudo) => h('section', { class: 'ajuda-bloco' }, h('h3', { class: 'ajuda-titulo' }, titulo), ...conteudo);
+    abrirFolha({
+        titulo: 'Como funciona',
+        conteudo: h('div', { class: 'ajuda-colecao' },
+            bloco('Selos',
+                h('p', null, 'Cada selo mostra uma forma de estar na igreja. Ele sobe sozinho conforme você participa, sem precisar fazer nada no app.'),
+                h('ol', { class: 'ajuda-fases' }, FASES.map((f, i) => h('li', null,
+                    emblema('servir', i + 1, { tamanho: 40 }), h('span', null, h('b', null, f), RARIDADES[i]))))),
+            bloco('Como cada um sobe',
+                h('ul', { class: 'ajuda-lista' }, COM_FASES.map((selo) => h('li', null,
+                    emblema(selo.id, 3, { tamanho: 36 }),
+                    h('span', null, h('b', null, selo.nome), h('span', null, NUMEROS[selo.id]), h('small', null, PISOS[selo.id])))))),
+            bloco('Edição limitada',
+                h('p', null, 'O Fundador é de quem chegou no primeiro mês do app. O selo do ano é de quem serviu em pelo menos um culto naquele ano. Os dois nunca mais voltam.')),
+            bloco('Secretos',
+                h('p', null, 'Três selos escondidos. A regra não aparece em lugar nenhum: só quem ganha descobre como.')),
+            bloco('Carteirinhas',
+                h('p', null, 'Chegar no Fogo de um selo libera a carteirinha dele. Escolha a sua aqui e destaque até três selos: eles aparecem na carteirinha e no seu perfil. No mural, o seu selo mais alto fica ao lado do nome.')),
+            bloco('E os pontos?',
+                h('p', null, 'Continuam contando para o seu nível e para o ranking do mês.')),
+            bloco('Quantos têm',
+                h('p', null, 'Em Chama e Fogo aparece quantas pessoas da igreja têm aquele selo. Nas fases comuns, cada um vê só o próprio caminho.'))),
+    });
+}
+
 // --- No perfil de alguém: a fileira de selos com a fase de cada um ----------
 export function selosDoPerfil(colecao) {
     if (!colecao || colecao.oculto) return null;
@@ -245,6 +277,8 @@ export function selosDoPerfil(colecao) {
 }
 
 // --- Admin dá qualquer selo, fase ou carteirinha (D174) ---------------------
+// Um seletor de fases por selo (como os segmentos do app) e interruptores para
+// os especiais e as carteirinhas. A medalha mostra na hora como vai ficar.
 export function botaoPresentear(p) {
     const botao = h('button', { type: 'button', class: 'botao-secundario botao-largo perfil-presentear' }, 'Dar selos e carteirinhas');
     botao.addEventListener('click', async () => {
@@ -255,33 +289,60 @@ export function botaoPresentear(p) {
         const mudar = async (item, fase, dar) => {
             const { error } = await supabase.rpc('presentear_colecao', { p_pessoa: p.id, p_item: item, p_fase: fase, p_dar: dar });
             if (error) { avisar(mensagemDoBanco(error)); return false; }
-            avisar(dar ? 'Presente dado.' : 'Presente retirado.');
             return true;
         };
+        // a fase conquistada; com presente acima dela, o banco não diz qual era
+        const selo = (id) => colecao?.selos.find((x) => x.id === id);
+        const conquistou = (id) => (selo(id) && !selo(id).presente ? selo(id).fase : 0);
+
+        const linhaFases = (s) => {
+            const base = conquistou(s.id);
+            let atual = dado.get(s.id) ?? 0;
+            const medalha = h('span', { class: 'presente-medalha' });
+            const pintar = () => medalha.replaceChildren(emblema(s.id, Math.max(base, atual), { tamanho: 44 }));
+            const grupo = h('div', { class: 'segmentos presente-fases', role: 'radiogroup', 'aria-label': `Presente de ${s.nome}`, style: { '--n': 5 } });
+            const opcoes = ['Nada', ...FASES].map((nome, i) => {
+                const b = h('button', { type: 'button', role: 'radio' }, nome);
+                b.addEventListener('click', async () => {
+                    if (i === atual) return;
+                    const antes = atual;
+                    atual = i; marcar();
+                    if (!await mudar(s.id, i || null, i > 0)) { atual = antes; marcar(); }
+                });
+                return b;
+            });
+            const marcar = () => {
+                opcoes.forEach((b, i) => { b.setAttribute('aria-checked', String(i === atual)); b.setAttribute('aria-selected', String(i === atual)); });
+                grupo.style.setProperty('--ativo', String(atual));
+                pintar();
+            };
+            grupo.append(...opcoes);
+            marcar();
+            return h('li', { class: 'presente-selo' },
+                h('div', { class: 'presente-cabeca' }, medalha,
+                    h('span', { class: 'presente-nomes' }, h('span', { class: 'presente-nome' }, s.nome),
+                        h('span', { class: 'presente-apoio' }, base ? `Conquistou ${FASES[base - 1]}` : selo(s.id)?.presente ? 'Tem de presente' : 'Ainda não conquistou'))),
+                grupo);
+        };
+        const linhaLiga = (item, nome, desenho, apoio) => h('li', { class: 'presente-item' }, desenho,
+            interruptor({ rotulo: nome, descricao: apoio, ligado: dado.has(item), aoMudar: (v) => mudar(item, null, v) }));
+
         const ano = new Date().getFullYear();
-        const linhas = [
-            ...COM_FASES.map((s) => {
-                const escolha = h('select', { 'aria-label': `Fase de ${s.nome}` },
-                    h('option', { value: '' }, 'Sem presente'),
-                    FASES.map((f, i) => h('option', { value: String(i + 1), selected: dado.get(s.id) === i + 1 }, f)));
-                escolha.addEventListener('change', () => mudar(s.id, escolha.value ? Number(escolha.value) : null, Boolean(escolha.value)));
-                const conquistado = colecao?.selos.find((x) => x.id === s.id && !x.presente)?.fase;
-                return h('div', { class: 'presente-linha' }, emblema(s.id, conquistado || 0, { tamanho: 36 }),
-                    h('span', null, s.nome, conquistado ? h('span', { class: 'colecao-quantos' }, ` · já tem ${FASES[conquistado - 1]}`) : null), escolha);
-            }),
-            ...[...SELOS.filter((s) => !s.conta), { id: `ano-${ano}`, nome: `Selo de ${ano}` }].map((s) => liga(s.id, s.nome, emblema(s.id, 1, { tamanho: 36 }))),
-            ...CARDS.filter((c) => c.id !== 'iejb').map((c) => liga(`card:${c.id}`, `Carteirinha ${c.nome}`, null)),
-        ];
-        function liga(item, nome, desenho) {
-            const caixa = h('input', { type: 'checkbox', checked: dado.has(item), 'aria-label': nome });
-            caixa.addEventListener('change', async () => { if (!await mudar(item, null, caixa.checked)) caixa.checked = !caixa.checked; });
-            return h('label', { class: 'presente-linha' }, desenho ?? h('span', { style: { width: '36px' } }), h('span', null, nome), caixa);
-        }
+        const especiais = [...SELOS.filter((s) => !s.conta), { id: `ano-${ano}`, nome: `Selo de ${ano}` }];
         abrirFolha({
             titulo: `Dar para ${nomeCurto(p)}`,
-            conteudo: h('div', { class: 'form' },
-                h('p', { class: 'campo-dica' }, 'Fica igual a um conquistado e conta em "quantos têm". A pessoa escolhe se destaca, em Conquistas.'),
-                linhas),
+            conteudo: h('div', { class: 'presente-folha' },
+                h('p', { class: 'campo-dica' }, 'Fica igual a um conquistado e conta em "quantos têm".'),
+                h('h3', { class: 'presente-secao' }, 'Selos'),
+                h('ul', { class: 'presente-lista' }, COM_FASES.map(linhaFases)),
+                h('h3', { class: 'presente-secao' }, 'Especiais'),
+                h('ul', { class: 'presente-lista grupo-lista' }, especiais.map((s) => linhaLiga(s.id, s.nome,
+                    emblema(s.id, 1, { tamanho: 40 }), s.id === 'fundador' ? 'Edição limitada' : s.id.startsWith('ano-') ? 'Edição limitada' : 'Secreto'))),
+                h('h3', { class: 'presente-secao' }, 'Carteirinhas'),
+                h('ul', { class: 'presente-lista grupo-lista' }, CARDS.filter((c) => c.id !== 'iejb').map((c) => {
+                    const mini = h('span', { class: 'presente-card' }, miniCartao(null, c.id));
+                    return linhaLiga(`card:${c.id}`, c.nome, mini, colecao?.cards.includes(c.id) && !dado.has(`card:${c.id}`) ? 'Já conquistou' : c.como);
+                }))),
         });
     });
     return botao;

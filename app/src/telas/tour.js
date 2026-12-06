@@ -18,8 +18,9 @@ import { publicaNoMural } from './mural.js';
 // a versão 1 vê de novo uma vez
 // v3 (D162): tour com a pergunta do dia, Conquistas e Pessoas da igreja; quem
 // já tinha visto o antigo recebe um convite de "tem coisa nova"
-const chaveVisto = (conta) => `iejb-tour-v3-visto-${conta.id}`;
-const chaveAntiga = (conta) => `iejb-tour-v2-visto-${conta.id}`;
+// v4 (D174): a coleção de selos e carteirinhas no lugar dos itens por pontos
+const chaveVisto = (conta) => `iejb-tour-v4-visto-${conta.id}`;
+const chaveAntiga = (conta) => `iejb-tour-v3-visto-${conta.id}`;
 const reduzir = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Roda `fim` quando a animação de saída acaba (ou em `ms`, se ela não
@@ -55,7 +56,7 @@ function boasVindas(conta, veterano = false) {
         h('img', { class: 'boas-vindas-logo', src: '/icone-192.png', alt: '', width: 72, height: 72 }),
         h('h2', { id: 'bv-titulo', class: 'boas-vindas-titulo' }, veterano ? 'Tem coisa nova no app!' : nome ? `Boas-vindas, ${nome}!` : 'Boas-vindas!'),
         h('p', { class: 'boas-vindas-texto' }, veterano
-            ? 'Pergunta do dia, Conquistas com pontos e itens, e Pessoas da igreja. Veja em poucos passos.'
+            ? 'Chegou a coleção de selos e carteirinhas. Veja em poucos passos onde ela fica e como ganhar.'
             : 'Este é o app da IEJB. Em poucos passos, veja onde fica cada coisa.'),
         h('div', { class: 'boas-vindas-acoes' }, mostrar, depois));
     document.body.append(dialogo);
@@ -98,7 +99,7 @@ function passos(conta) {
         { alvo: aba('#/agenda'), titulo: 'Agenda', texto: serve ? 'Os cultos em que você serve e os eventos da igreja, mês a mês.' : 'Os cultos e os eventos da igreja, mês a mês.' },
         { alvo: aba('#/ministerios'), titulo: 'Ministérios', texto: ministerios },
         { alvo: aba('#/voce'), titulo: 'Você', texto: 'Sua foto, seu perfil, a aparência do app e este tutorial, quando quiser rever.' },
-        { alvo: aba('#/voce'), titulo: 'Conquistas', texto: 'Em Você → Conquistas: servir, postar, entrar no app e acertar a pergunta do dia dão pontos. Cada nível libera carteirinhas, cores e enfeites para o seu app.' },
+        { alvo: aba('#/voce'), titulo: 'Conquistas', texto: 'Em Você → Conquistas ficam seus selos. Eles sobem sozinhos quando você serve, entra no app, acerta a pergunta do dia e posta no mural. Chegar no Fogo libera uma carteirinha. O "?" explica cada um.' },
         // Termina onde a pessoa começa (D86): só aparece para conta nova
         { alvo: ['.primeiros-passos'], titulo: 'Comece por aqui', texto: 'Sua foto, seu aniversário e os avisos no celular. Leva um minuto.', rolar: true },
     ];

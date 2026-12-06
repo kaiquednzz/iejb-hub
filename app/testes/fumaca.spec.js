@@ -494,6 +494,7 @@ test('Conquistas: a coleção mostra selos, fases, secretos e carteirinhas (D174
     await expect(page.locator('dialog .selo-folha-quantos')).toHaveText('21 pessoas da igreja têm');
     await expect(page.locator('dialog .selo-progresso')).toContainText('64 de 100 cultos servidos para Fogo');
     await expect(page.locator('dialog')).toContainText('O Fogo libera a carteirinha Altar.');
+    await expect(page.locator('dialog')).not.toContainText('liderança');
     await expect(page.locator('dialog').getByRole('button', { name: 'Tirar da carteirinha' })).toBeVisible();
     await page.locator('dialog .folha-fechar').click();
     await expect(page.locator('dialog')).toHaveCount(0);
@@ -502,6 +503,12 @@ test('Conquistas: a coleção mostra selos, fases, secretos e carteirinhas (D174
     await expect(page.locator('dialog .selo-folha-quantos')).toHaveCount(0);
     await page.locator('dialog').getByRole('button', { name: 'Destacar na carteirinha' }).click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'escolher_colecao')?.args).toEqual({ p_card: 'iejb', p_destaque: ['servir', 'palavra'] });
+    // O "?" explica como cada selo sobe
+    await page.getByRole('button', { name: 'Como funciona a coleção' }).click();
+    await expect(page.locator('dialog .ajuda-lista li')).toHaveCount(6);
+    await expect(page.locator('dialog')).toContainText('1 · 10 · 50 · 100');
+    await page.locator('dialog .folha-fechar').click();
+    await expect(page.locator('dialog')).toHaveCount(0);
     // Carteirinha travada diz como liberar e não deixa usar
     await page.getByRole('button', { name: /^Altar, travada/ }).click();
     await expect(page.locator('dialog')).toContainText('Para liberar: Servir em Fogo.');
@@ -546,9 +553,10 @@ test('Revelação: na primeira vez, uma só "Sua coleção chegou" (D174)', asyn
 test('Admin dá selo em qualquer fase e carteirinha no perfil (D174)', async ({ page, simular }) => {
     await simular.abrir('#/pessoa/p-bia', umaConta({ admin: true }), { rpc: { perfil_da_pessoa: PERFIL_BIA }, colecao_presente: [] });
     await page.getByRole('button', { name: 'Dar selos e carteirinhas' }).click();
-    await page.getByRole('combobox', { name: 'Fase de Servir' }).selectOption('4');
+    await page.getByRole('radiogroup', { name: 'Presente de Servir' }).getByRole('radio', { name: 'Fogo' }).click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'presentear_colecao')?.args).toEqual({ p_pessoa: 'p-bia', p_item: 'servir', p_fase: 4, p_dar: true });
-    await page.getByRole('checkbox', { name: 'Carteirinha Fundador' }).check();
+    await expect(page.locator('dialog .presente-selo').first().locator('.insignia')).toHaveAttribute('data-fase', '4');
+    await page.locator('dialog .presente-item', { hasText: 'Fundador' }).filter({ hasText: 'Selo Fundador' }).locator('.interruptor').click();
     await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'presentear_colecao').at(-1)?.args).toEqual({ p_pessoa: 'p-bia', p_item: 'card:fundador', p_fase: null, p_dar: true });
 });
 
