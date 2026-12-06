@@ -528,6 +528,15 @@ test('Revelação: subiu de fase, abre em tela cheia uma vez (D174)', async ({ p
     expect(JSON.parse(await page.evaluate(() => localStorage.getItem('iejb-colecao-vista'))).servir).toBe(3);
 });
 
+test('Revelação: selo sem fase (Fundador) não escreve "null" (D174)', async ({ page, simular }) => {
+    await page.addInitScript(() => localStorage.setItem('iejb-colecao-vista', JSON.stringify({ servir: 3, palavra: 1, casa: 1, 'trinta-dias': 1, 'ano-2026': 1 })));
+    const c = { ...COLECAO, fundador_aberto: true, selos: COLECAO.selos.map((x) => x.id === 'fundador' ? { ...x, fase: 1 } : x) };
+    await simular.abrir('#/inicio', umaConta(), { rpc: { colecao_da_pessoa: c } });
+    await expect(page.locator('.revelacao-nome')).toHaveText('Fundador', { timeout: 5000 });
+    await expect(page.locator('.revelacao-raridade')).toHaveCount(0);
+    await expect(page.locator('.revelacao')).not.toContainText('null');
+});
+
 test('Revelação: na primeira vez, uma só "Sua coleção chegou" (D174)', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta(), { rpc: { colecao_da_pessoa: COLECAO } });
     await expect(page.locator('.revelacao-nome')).toHaveText('Sua coleção chegou', { timeout: 5000 });

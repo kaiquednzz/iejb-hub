@@ -96,13 +96,14 @@ function revelar(fila, colecao) {
             const texto = item.id.startsWith('ano-') ? 'Você serviu neste ano. Este selo nunca mais volta.'
                 : !selo?.conta ? selo?.passagem
                 : textoDaFase(selo, item.fase, colecao);
-            palco.replaceChildren(
+            // replaceChildren escreve "null" na tela: só entra o que existe
+            palco.replaceChildren(...[
                 h('p', { class: 'revelacao-chapeu' }, chapeu),
                 medalha,
                 h('h2', { id: 'revelacao-titulo', class: 'revelacao-nome' }, nomeDoSelo(item.id, item.fase)),
-                selo?.conta && h('p', { class: 'revelacao-raridade', 'data-fase': String(item.fase) }, RARIDADES[item.fase - 1]),
-                h('p', { class: 'revelacao-texto' }, texto),
-                botoes);
+                selo?.conta ? h('p', { class: 'revelacao-raridade', 'data-fase': String(item.fase) }, RARIDADES[item.fase - 1]) : null,
+                texto ? h('p', { class: 'revelacao-texto' }, texto) : null,
+                botoes].filter(Boolean));
             if (navigator.vibrate && !reduzido) setTimeout(() => navigator.vibrate(18), 900);
         }
         palco.classList.remove('entrando');
