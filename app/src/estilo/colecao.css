@@ -1,0 +1,298 @@
+/* =============================================================================
+   Coleção (D174): selos, carteirinhas e a revelação. Direção "Fogo do Altar":
+   carvão, brasa, o vermelho da IEJB e ouro. O desenho do selo nunca muda;
+   cada fase troca só o material e a luz. Nada fica em loop.
+   ========================================================================== */
+:root {
+    --carvao: #231A18; --carvao-fundo: #1A0C0B; --brasa: #E8853F;
+    --ouro: #E8C25A; --ouro-claro: #F3D27A; --creme: #FDFAF5;
+}
+
+/* --- A medalha ------------------------------------------------------------- */
+.insignia {
+    --t: 56px;
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--t);
+    height: var(--t);
+}
+.insignia-medalha {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    color: var(--cor-texto-3);
+    background: var(--cor-superficie-rebaixada);
+    box-shadow: inset 0 0 0 calc(var(--t) * 0.035) var(--cor-superficie-rebaixada), inset 0 0 0 calc(var(--t) * 0.045) var(--cor-borda);
+}
+.insignia-desenho {
+    width: 60%;
+    height: 60%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: clamp(1.1px, calc(var(--t) * 0.016), 2.8px);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: visible;
+}
+.insignia-desenho * { vector-effect: non-scaling-stroke; }
+.insignia-desenho text { fill: currentColor; stroke: none; font: italic 700 15px/1 var(--fonte-titulo); }
+.insignia-desenho .insignia-calor { fill: currentColor; fill-opacity: 0.18; }
+
+/* Ainda não tem: só o traço, tracejado */
+.insignia[data-fase="0"] .insignia-medalha { box-shadow: inset 0 0 0 1.5px var(--cor-borda); background: transparent; }
+.insignia[data-fase="0"] .insignia-desenho { opacity: 0.55; }
+
+/* Faísca: brasa apagada sobre carvão */
+.insignia[data-tipo="fases"][data-fase="1"] .insignia-medalha {
+    background: var(--carvao); color: #8A766C;
+    box-shadow: inset 0 0 0 calc(var(--t) * 0.04) var(--carvao), inset 0 0 0 calc(var(--t) * 0.046) #4A3A34;
+}
+/* Brasa: o traço acende, calor parado no centro */
+.insignia[data-tipo="fases"][data-fase="2"] .insignia-medalha {
+    background: radial-gradient(circle at 50% 58%, #4A1C12 0%, #2A1210 62%); color: var(--brasa);
+    box-shadow: inset 0 0 0 calc(var(--t) * 0.04) #2A1210, inset 0 0 0 calc(var(--t) * 0.046) #7A3418;
+}
+/* Chama: o vermelho da IEJB, aro duplo e reflexo */
+.insignia[data-tipo="fases"][data-fase="3"] .insignia-medalha {
+    background: #8F0D0B; color: var(--creme);
+    box-shadow: inset 0 0 0 calc(var(--t) * 0.034) #8F0D0B, inset 0 0 0 calc(var(--t) * 0.04) rgb(253 250 245 / 0.55),
+                inset 0 0 0 calc(var(--t) * 0.062) #8F0D0B, inset 0 0 0 calc(var(--t) * 0.068) rgb(253 250 245 / 0.25);
+}
+/* Fogo: ouro e a coroa de chamas */
+.insignia[data-tipo="fases"][data-fase="4"] .insignia-medalha {
+    background: radial-gradient(circle at 50% 40%, #6E0908 0%, #3A0605 70%); color: var(--ouro-claro);
+    box-shadow: inset 0 0 0 calc(var(--t) * 0.028) #3A0605, inset 0 0 0 calc(var(--t) * 0.04) var(--ouro),
+                inset 0 0 0 calc(var(--t) * 0.062) #3A0605, inset 0 0 0 calc(var(--t) * 0.068) rgb(232 194 90 / 0.5);
+}
+.insignia[data-fase="3"] .insignia-medalha::after,
+.insignia[data-fase="4"] .insignia-medalha::after,
+.insignia[data-tipo="unico"] .insignia-medalha::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(125deg, transparent 38%, rgb(255 255 255 / 0.2) 48%, transparent 58%);
+}
+.insignia-coroa { position: absolute; inset: -9%; width: 118%; height: 118%; fill: var(--ouro); }
+.insignia[data-fase="4"] .insignia-medalha { width: 88%; height: 88%; }
+.insignia[data-fase="4"] { filter: drop-shadow(0 calc(var(--t) * 0.06) calc(var(--t) * 0.14) rgb(232 150 40 / 0.35)); }
+
+/* Fundador: ouro maciço */
+.insignia[data-tipo="unico"]:not([data-fase="0"]) .insignia-medalha {
+    background: radial-gradient(circle at 50% 35%, #F6DC8E 0%, #C99A32 75%); color: #5A2E08;
+    box-shadow: inset 0 0 0 calc(var(--t) * 0.028) #C99A32, inset 0 0 0 calc(var(--t) * 0.036) rgb(255 248 220 / 0.85),
+                inset 0 0 0 calc(var(--t) * 0.056) #C99A32, inset 0 0 0 calc(var(--t) * 0.062) rgb(90 50 10 / 0.35);
+}
+.insignia[data-tipo="unico"]:not([data-fase="0"]) { filter: drop-shadow(0 calc(var(--t) * 0.06) calc(var(--t) * 0.14) rgb(201 154 50 / 0.4)); }
+/* Secreto que a pessoa tem: carvão com traço de ouro */
+.insignia[data-tipo="secreto"]:not([data-fase="0"]) .insignia-medalha {
+    background: radial-gradient(circle at 50% 45%, #2A1614 0%, #120807 75%); color: var(--ouro-claro);
+    box-shadow: inset 0 0 0 calc(var(--t) * 0.04) #120807, inset 0 0 0 calc(var(--t) * 0.048) rgb(232 194 90 / 0.55);
+}
+/* Secreto escondido */
+.insignia[data-tipo="oculto"] .insignia-medalha {
+    background: radial-gradient(circle at 50% 45%, #2A1614 0%, #120807 75%);
+    box-shadow: none;
+    outline: 1.5px dashed rgb(232 194 90 / 0.45);
+    outline-offset: calc(var(--t) * -0.07);
+}
+.insignia-interrogacao { font: italic 700 calc(var(--t) * 0.28)/1 var(--fonte-titulo); color: rgb(243 210 122 / 0.75); }
+/* Selo do ano: creme com o ano em vermelho */
+.insignia[data-tipo="ano"]:not([data-fase="0"]) .insignia-medalha {
+    background: var(--creme); color: #8F0D0B;
+    box-shadow: inset 0 0 0 calc(var(--t) * 0.04) var(--creme), inset 0 0 0 calc(var(--t) * 0.048) rgb(143 13 11 / 0.5);
+}
+html[data-tema="escuro"] .insignia[data-tipo="ano"]:not([data-fase="0"]) .insignia-medalha { background: #F3E9DA; }
+
+/* --- Carteirinhas ---------------------------------------------------------- */
+.carteirinha-arte { position: absolute; inset: 0; z-index: -1; pointer-events: none; color: rgb(255 255 255 / 0.9); }
+.carteirinha-arte svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.carteirinha-selos { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; }
+.carteirinha:has(.carteirinha-selos) .carteirinha-dica { top: auto; bottom: 14px; }
+.carteirinha-selos .insignia { filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35)); }
+
+.carteirinha[data-card="iejb"] .carteirinha-arte { color: #fff; }
+.carteirinha[data-card="altar"] { background: radial-gradient(ellipse 70% 60% at 72% 115%, rgb(232 133 63 / 0.55), transparent 70%), var(--carvao-fundo); }
+.carteirinha[data-card="altar"] .carteirinha-arte { color: rgb(232 133 63 / 0.55); }
+.carteirinha[data-card="altar"] .arte-brasas { fill: #F3C08A; stroke: none; }
+.carteirinha[data-card="lamparina"] { background: radial-gradient(circle at 80% 30%, rgb(243 210 122 / 0.28), transparent 45%), linear-gradient(160deg, #2A1F3D, #120D1E); }
+.carteirinha[data-card="lamparina"] .carteirinha-arte { color: rgb(232 194 90 / 0.75); }
+.carteirinha[data-card="lamparina"] .arte-chama { fill: var(--ouro-claro); stroke: none; filter: drop-shadow(0 0 10px rgb(243 210 122 / 0.9)); }
+.carteirinha[data-card="pergaminho"] { background: radial-gradient(ellipse at 30% 20%, #F4E6C2, transparent 70%), linear-gradient(160deg, #EAD7A8, #CFAE6E); }
+.carteirinha[data-card="pergaminho"] .carteirinha-arte { color: rgb(110 74 30 / 0.45); }
+.carteirinha[data-card="testemunho"] {
+    background: radial-gradient(circle at 20% 30%, rgb(0 0 0 / 0.06) 0 2px, transparent 3px) 0 0 / 18px 18px,
+                radial-gradient(circle at 70% 60%, rgb(255 255 255 / 0.07) 0 1.5px, transparent 2.5px) 0 0 / 14px 14px,
+                linear-gradient(160deg, #9A6B42, #6E4526);
+}
+.carteirinha[data-card="testemunho"] .arte-fotos { fill: var(--creme); stroke: rgb(0 0 0 / 0.12); stroke-width: 1; filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.3)); }
+.carteirinha[data-card="testemunho"] .arte-pinos { fill: #8F0D0B; stroke: none; }
+.carteirinha[data-card="corpo"] { background: radial-gradient(ellipse at 78% 40%, rgb(232 133 63 / 0.25), transparent 55%), var(--carvao); }
+.carteirinha[data-card="corpo"] .carteirinha-arte { color: rgb(232 133 63 / 0.7); }
+.carteirinha[data-card="casa"] { background: linear-gradient(180deg, #E8853F 0%, #B3351E 45%, #3A0605 100%); }
+.carteirinha[data-card="casa"] .carteirinha-arte { color: rgb(253 250 245 / 0.55); }
+.carteirinha[data-card="casa"] .arte-sol { fill: var(--ouro-claro); stroke: none; opacity: 0.85; }
+.carteirinha[data-card="fundador"] { background: linear-gradient(135deg, #7A5208, #E8C25A 40%, #FFF2C4 50%, #C9962E 62%, #6E4A0A); }
+.carteirinha[data-card="fundador"] .carteirinha-arte { color: rgb(74 42 6 / 0.55); }
+.carteirinha[data-card="fundador"] .arte-guilhoche { stroke: rgb(74 42 6 / 0.18); stroke-width: 1; }
+
+/* Claras: texto escuro */
+.carteirinha-clara { color: #3B2A12; }
+.carteirinha-clara :is(.carteirinha-topo, .carteirinha-papel, .carteirinha-ministerio, .carteirinha-desde) { color: rgb(59 42 18 / 0.85); }
+.carteirinha-clara .carteirinha-topo img { filter: brightness(0.35) sepia(1); }
+.carteirinha-clara .carteirinha-brilho { background: rgb(255 255 255 / 0.28); }
+.carteirinha-clara .carteirinha-dica { background: rgb(59 42 18 / 0.14); color: #3B2A12; }
+.carteirinha-clara .carteirinha-foto { box-shadow: 0 0 0 3px rgb(59 42 18 / 0.5); }
+
+/* --- Conquistas: a coleção ------------------------------------------------- */
+.colecao-cabeca { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-3); }
+.colecao-contagem { font: 600 14px/1.3 var(--fonte-texto); color: var(--cor-texto-2); font-variant-numeric: tabular-nums; }
+.colecao-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-4) var(--esp-2); margin: var(--esp-3) 0 0; padding: 0; list-style: none; }
+.colecao-item {
+    display: grid; justify-items: center; gap: 4px; width: 100%; padding: var(--esp-2) 2px;
+    border: 0; border-radius: var(--raio-2); background: none; color: var(--cor-texto);
+    font: 600 14px/1.2 var(--fonte-texto); text-align: center; cursor: pointer;
+    transition: transform 0.15s var(--ease-out);
+}
+.colecao-item:active { transform: scale(0.96); }
+.colecao-item .insignia { margin-bottom: 4px; }
+.colecao-fase { font: 500 12px/1.2 var(--fonte-texto); color: var(--cor-texto-2); }
+.colecao-fase[data-fase="4"] { color: #9A6B12; font-weight: 700; }
+html[data-tema="escuro"] .colecao-fase[data-fase="4"] { color: var(--ouro); }
+.colecao-falta { width: 70%; height: 3px; margin-top: 2px; border-radius: 2px; background: var(--cor-borda); overflow: hidden; }
+.colecao-falta span { display: block; height: 100%; width: calc(var(--p, 0) * 100%); border-radius: 2px; background: var(--cor-marca); }
+.colecao-subtitulo { margin: var(--esp-5) 0 0; font: 600 14px/1.3 var(--fonte-texto); color: var(--cor-texto-2); }
+.colecao-linha { display: flex; gap: var(--esp-2); margin: var(--esp-2) calc(var(--esp-4) * -1) 0; padding: 0 var(--esp-4) var(--esp-2); list-style: none; overflow-x: auto; scrollbar-width: none; }
+.colecao-linha::-webkit-scrollbar { display: none; }
+.colecao-linha > li { flex: none; width: 92px; }
+.colecao-quantos { font: 500 12px/1.2 var(--fonte-texto); color: var(--cor-texto-2); }
+
+.colecao-cards { display: flex; gap: var(--esp-3); scroll-padding-inline: var(--esp-4); margin: var(--esp-2) calc(var(--esp-4) * -1) 0; padding: 4px var(--esp-4) var(--esp-3); list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.colecao-cards::-webkit-scrollbar { display: none; }
+.colecao-cards > li { flex: none; scroll-snap-align: start; }
+.card-mini { display: grid; gap: 6px; width: 148px; padding: 0; border: 0; background: none; text-align: left; color: var(--cor-texto); cursor: pointer; transition: transform 0.15s var(--ease-out); }
+.card-mini:active { transform: scale(0.97); }
+.card-mini .carteirinha { width: 148px; padding: 10px; gap: 0; border-radius: 12px; box-shadow: var(--elev-1); animation: none; transform: none; }
+.card-mini .carteirinha-topo { font-size: 8px; gap: 4px; }
+.card-mini .carteirinha-topo img { height: 14px; }
+.card-mini-nome { font: 600 14px/1.2 var(--fonte-texto); display: flex; align-items: center; gap: 6px; }
+.card-mini-como { font: 400 12px/1.25 var(--fonte-texto); color: var(--cor-texto-2); }
+.card-mini.travado .carteirinha { filter: grayscale(0.85) brightness(0.8); opacity: 0.7; }
+.card-mini[aria-pressed="true"] .carteirinha { box-shadow: 0 0 0 2px var(--cor-fundo), 0 0 0 4px var(--cor-marca); }
+.card-mini-uso { font: 700 11px/1 var(--fonte-texto); color: var(--cor-marca); }
+
+/* Folha de um selo */
+.selo-folha { display: grid; justify-items: center; gap: var(--esp-2); text-align: center; }
+.selo-folha > .insignia { margin: var(--esp-2) 0 var(--esp-2); }
+.selo-folha-nome { margin: 0; font: italic 700 28px/1.15 var(--fonte-titulo); color: var(--cor-titulo); }
+.raridade { display: inline-block; padding: 4px 10px; border-radius: 999px; font: 700 12px/1.2 var(--fonte-texto); background: var(--cor-superficie-rebaixada); color: var(--cor-texto-2); }
+.raridade[data-fase="2"] { background: #FBE6D6; color: #8A3E12; }
+.raridade[data-fase="3"] { background: var(--cor-marca-sutil); color: var(--cor-marca); }
+.raridade[data-fase="4"], .raridade[data-tipo="limitada"] { background: #F6E7BC; color: #7A5206; }
+html[data-tema="escuro"] .raridade[data-fase="2"] { background: #3A2216; color: #F3B48A; }
+html[data-tema="escuro"] :is(.raridade[data-fase="4"], .raridade[data-tipo="limitada"]) { background: #3A2E12; color: var(--ouro-claro); }
+.selo-folha-quantos { display: flex; align-items: center; justify-content: center; gap: var(--esp-2); margin: var(--esp-1) 0 0; font: 600 15px/1.3 var(--fonte-texto); color: var(--cor-texto); }
+.selo-folha-rostos { display: flex; padding-left: 8px; }
+.selo-folha-rostos .pessoa-avatar { width: 28px; height: 28px; margin-left: -8px; font-size: 11px; box-shadow: 0 0 0 2px var(--cor-fundo-folha, var(--cor-superficie)); }
+.selo-folha-passagem { margin: 0; font: italic 500 15px/1.45 var(--fonte-titulo); color: var(--cor-texto-2); max-width: 32ch; }
+.selo-escada { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); width: 100%; margin: var(--esp-3) 0 0; padding: 0; list-style: none; }
+.selo-escada li { display: grid; justify-items: center; gap: 4px; font: 600 12px/1.2 var(--fonte-texto); color: var(--cor-texto-2); }
+.selo-escada li.atual { color: var(--cor-texto); }
+.selo-escada small { font: 400 11px/1.2 var(--fonte-texto); color: var(--cor-texto-3); }
+.selo-progresso { display: grid; gap: 6px; width: 100%; margin-top: var(--esp-3); text-align: left; font: 400 14px/1.3 var(--fonte-texto); color: var(--cor-texto-2); }
+.selo-progresso-barra { height: 6px; border-radius: 3px; background: var(--cor-borda); overflow: hidden; }
+.selo-progresso-barra span { display: block; height: 100%; width: calc(var(--p, 0) * 100%); border-radius: 3px; background: var(--cor-marca); }
+.selo-folha .botao-principal, .selo-folha .botao-secundario { width: 100%; margin-top: var(--esp-3); }
+.card-folha { display: grid; justify-items: center; gap: var(--esp-3); text-align: center; }
+.card-folha .carteirinha { width: 100%; max-width: 340px; animation: none; }
+.card-folha .botao-principal, .card-folha .botao-secundario { width: 100%; }
+
+/* Admin: dar selos */
+.presente-linha { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--esp-3); padding: var(--esp-2) 0; border-bottom: 1px solid var(--cor-borda); }
+.presente-linha select { min-height: 40px; }
+
+/* --- O selo ao lado do nome, no mural -------------------------------------- */
+.mural-selo { display: inline-flex; vertical-align: -3px; margin-left: 4px; }
+.mural-selo:empty { display: none; }
+
+/* --- A revelação ----------------------------------------------------------- */
+.revelacao {
+    position: fixed; inset: 0; z-index: 1000;
+    display: grid; place-items: center;
+    padding: max(48px, env(safe-area-inset-top)) 28px max(32px, env(safe-area-inset-bottom));
+    background: rgb(20 8 7 / 0.94);
+    color: var(--creme);
+    animation: rv-fundo 0.4s ease-out both;
+}
+.revelacao.saindo { animation: rv-sai 0.22s ease-in both; }
+.revelacao-palco { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 360px; min-height: min(640px, 100%); text-align: center; }
+.revelacao-chapeu { margin: 0 0 32px; font: 600 15px/1.2 var(--fonte-texto); color: #E8A87A; }
+.revelacao-medalha { position: relative; display: grid; place-items: center; width: 220px; height: 220px; }
+.revelacao-medalha > span { position: absolute; display: grid; place-items: center; }
+.revelacao-raios {
+    inset: 0;
+    background: repeating-conic-gradient(from 0deg, rgb(243 192 138 / 0.5) 0deg 1.4deg, transparent 1.4deg 45deg);
+    -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%, #000 50%, transparent 51%);
+    mask: radial-gradient(circle, transparent 46%, #000 47%, #000 50%, transparent 51%);
+    opacity: 0;
+}
+.revelacao-faisca {
+    inset: 10px; border-radius: 50%;
+    background: conic-gradient(from var(--a, 0deg), transparent 0 330deg, #FFE2B0 350deg, transparent 360deg);
+    -webkit-mask: radial-gradient(circle, transparent 64%, #000 65%, #000 68%, transparent 69%);
+    mask: radial-gradient(circle, transparent 64%, #000 65%, #000 68%, transparent 69%);
+    opacity: 0;
+}
+.revelacao-nome { margin: 36px 0 8px; font: italic 700 36px/1.1 var(--fonte-titulo); color: var(--creme); }
+.revelacao-raridade { margin: 0 0 10px; font: 700 13px/1 var(--fonte-texto); color: #D9C6B8; }
+.revelacao-raridade[data-fase="3"] { color: #F39A8A; }
+.revelacao-raridade[data-fase="4"] { color: var(--ouro-claro); }
+.revelacao-texto { margin: 0; font: 400 16px/1.5 var(--fonte-texto); color: #D9C6B8; }
+.revelacao-varios { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; max-width: 300px; }
+.revelacao-varios .insignia:first-child { flex-basis: 100%; display: flex; justify-content: center; }
+.revelacao-varios .insignia:first-child .insignia-medalha, .revelacao-varios .insignia:first-child .insignia-coroa { width: var(--t); }
+.revelacao-botoes { display: grid; gap: 8px; width: 100%; margin-top: auto; padding-top: 32px; }
+.revelacao-ver, .revelacao-seguir {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 52px; border: 0; border-radius: 999px;
+    font: 600 16px/1 var(--fonte-texto); text-decoration: none; cursor: pointer; transition: transform 0.15s var(--ease-out);
+}
+.revelacao-ver { background: var(--creme); color: #8F0D0B; }
+.revelacao-seguir { min-height: 48px; background: none; color: #D9C6B8; }
+.revelacao-ver:active, .revelacao-seguir:active { transform: scale(0.97); }
+
+@property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.entrando .revelacao-chapeu { animation: rv-sobe 0.5s 0.1s var(--ease-out) both; }
+.entrando .revelacao-medalha { animation: rv-chega 0.7s 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+.entrando .revelacao-antes { animation: rv-apaga 2.2s 0.2s ease-out both; }
+.entrando .revelacao-medalha:has(.revelacao-antes) .revelacao-depois { animation: rv-acende 2.2s 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.entrando .revelacao-medalha:not(:has(.revelacao-antes)) .revelacao-depois { animation: rv-acende-novo 1.6s 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.entrando .revelacao-faisca { animation: rv-faisca 2.2s 0.2s cubic-bezier(0.5, 0, 0.3, 1) both; }
+.entrando .revelacao-raios { animation: rv-raios 2.2s 0.2s ease-out both; }
+.entrando :is(.revelacao-nome, .revelacao-raridade, .revelacao-texto) { animation: rv-sobe 0.5s 1.6s var(--ease-out) both; }
+.entrando .revelacao-botoes { animation: rv-sobe 0.5s 2s var(--ease-out) both; }
+.entrando .revelacao-varios .insignia { animation: rv-chega 0.6s calc(0.2s + var(--k, 0) * 0.12s) cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+.entrando .revelacao-varios ~ :is(.revelacao-nome, .revelacao-texto) { animation-delay: 0.9s; }
+.entrando .revelacao-varios ~ .revelacao-botoes { animation-delay: 1.2s; }
+
+@keyframes rv-fundo { from { opacity: 0; } }
+@keyframes rv-sai { to { opacity: 0; } }
+@keyframes rv-sobe { from { opacity: 0; transform: translateY(14px); } }
+@keyframes rv-chega { 0% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes rv-apaga { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rv-acende { 0%, 52% { opacity: 0; transform: scale(0.94); filter: brightness(2.2); } 70% { opacity: 1; transform: scale(1.07); filter: brightness(1.5); } 100% { transform: scale(1); filter: none; } }
+@keyframes rv-acende-novo { 0% { opacity: 0; transform: scale(0.9); filter: brightness(0.3) saturate(0.2); } 55% { opacity: 1; transform: scale(1.06); filter: brightness(1.5); } 100% { transform: scale(1); filter: none; } }
+@keyframes rv-faisca { 0%, 22% { opacity: 1; --a: 0deg; } 60% { opacity: 1; --a: 360deg; } 75%, 100% { opacity: 0; --a: 360deg; } }
+@keyframes rv-raios { 0%, 58% { opacity: 0; transform: scale(0.7); } 68% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .revelacao, .revelacao.saindo, .entrando *, .entrando .revelacao-medalha .revelacao-depois { animation: none !important; }
+    .revelacao-antes, .revelacao-faisca, .revelacao-raios { display: none !important; }
+}
+
+/* A coleção fica na largura da tela: as fileiras rolam por dentro */
+.colecao, .colecao > * { min-width: 0; }
+.conquistas > .colecao { overflow: hidden; margin-inline: calc(var(--esp-4) * -1); padding-inline: var(--esp-4); }
+.perfil > * { min-width: 0; }

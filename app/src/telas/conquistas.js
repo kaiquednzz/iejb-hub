@@ -5,10 +5,8 @@ import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { cabecalhoApp, avatar } from './moldura.js';
 import { nomeCurto } from '../sessao.js';
-import { ITENS, CATEGORIAS, aplicarVisual } from '../util/visual.js';
-import { avisar, abrirFolha } from '../util/folha.js';
-import { mensagemDoBanco } from '../util/erros.js';
 import { comemorar } from '../util/comemorar.js';
+import { secaoColecao } from './colecao.js';
 
 // Os estágios do fogo do logo (Q29). O total nunca cai.
 export const NIVEIS = [
@@ -42,18 +40,16 @@ export function telaConquistas(conta) {
             corpo));
     let oculto = false; // a pessoa ocultou o perfil: o ranking explica por que ela não aparece
     let fora = false;   // escolheu não aparecer no ranking (D167)
-    let presentes = new Set();
     carregar();
     return tela;
 
     async function carregar() {
-        const [conq, ranking, eu, dados, escolha] = await Promise.all([supabase.rpc('minhas_conquistas'), supabase.rpc('ranking_do_mes'),
+        const [conq, ranking, eu, escolha, colecao] = await Promise.all([supabase.rpc('minhas_conquistas'), supabase.rpc('ranking_do_mes'),
             supabase.from('pessoa').select('perfil_oculto').eq('id', conta.pessoa?.id).maybeSingle(),
-            supabase.from('item_presente').select('item_id').eq('pessoa_id', conta.pessoa?.id),
-            supabase.from('pessoa').select('fora_do_ranking').eq('id', conta.pessoa?.id).maybeSingle()]);
+            supabase.from('pessoa').select('fora_do_ranking').eq('id', conta.pessoa?.id).maybeSingle(),
+            conta.pessoa ? secaoColecao(conta) : null]);
         oculto = Boolean(eu.data?.perfil_oculto);
         fora = Boolean(escolha.data?.fora_do_ranking);
-        presentes = new Set((dados.data ?? []).map((x) => x.item_id)); // dados pelo admin (D159)
         corpo.removeAttribute('aria-busy');
         if (conq.error) {
             console.error(conq.error);
@@ -73,21 +69,11 @@ export function telaConquistas(conta) {
             h('details', { class: 'conquistas-como' }, h('summary', null, 'Como ganhar pontos'),
                 h('ul', null, ['Servir num culto (conta pela escala publicada): 10', 'Estar num ministério: 10 por mês', 'Postar no mural: 5 por semana',
                     'Semana seguida: +5', 'Entrar no app: 1 por dia', 'Acertar a pergunta do dia: 1'].map((t) => h('li', null, t)))),
-            conta.pessoa ? secaoColecao(c.total) : null,
+            colecao, // a coleção de selos e carteirinhas (D174); some sem a migração
             secaoRanking(ranking.error ? null : ranking.data),
             secaoExtrato(c.extrato),
         ].filter(Boolean));
     }
-
-    // O que o próximo nível libera, em miniatura: para dar vontade (D161)
-    function proximaRecompensa(n) {
-        if (!n.proximo) return null;
-        const itens = ITENS.filter((x) => x.pontos === NIVEIS[n.indice + 1][1]);
-        return h('span', { class: 'conquistas-proxima' },
-            h('span', null, `No nível ${n.proximo.nome}:`),
-            minis(itens));
-    }
-    function minis(itens) { return itens.map((x) => h('span', { class: 'conquistas-mini', title: x.nome, style: { background: x.amostra } })); }
 
     // Subiu de nível desde a última vez que abriu: festa (o aparelho lembra o último visto)
     function festejarNivel(total) {
@@ -95,8 +81,7 @@ export function telaConquistas(conta) {
         let visto = null;
         try { visto = localStorage.getItem('iejb-nivel-visto'); localStorage.setItem('iejb-nivel-visto', String(n.indice)); } catch { /* sem armazenamento */ }
         if (visto !== null && n.indice > Number(visto)) {
-            const novos = ITENS.filter((x) => x.pontos > NIVEIS[Number(visto)][1] && x.pontos <= NIVEIS[n.indice][1]).length;
-            comemorar(`Você chegou em ${n.nome}!`, `${novos} ${novos === 1 ? 'item novo liberado' : 'itens novos liberados'} na Coleção.`);
+            comemorar(`Você chegou em ${n.nome}!`, 'Seu nível novo já aparece no seu perfil.');
         }
     }
 
@@ -112,86 +97,7 @@ export function telaConquistas(conta) {
                 'aria-valuenow': Math.round(n.progresso * 100), 'aria-label': n.proximo ? `Caminho até ${n.proximo.nome}` : 'Nível máximo' }, barra),
             h('span', { class: 'conquistas-falta' },
                 n.proximo ? `Faltam ${pts(n.proximo.faltam)} para ${n.proximo.nome}` : 'Você chegou no nível mais alto'),
-            h('span', { class: 'conquistas-mes' }, `Este mês: ${pts(mes)}`),
-            proximaRecompensa(n));
-    }
-
-    // A coleção (D158, ampliada na D160): os 6 níveis com o que cada um libera,
-    // e os itens por categoria. Tocar num item abre a folha dele: como fica, a
-    // passagem, o nível, quanto falta e "Usar". O banco confere (escolher_visual).
-    function secaoColecao(total) {
-        const nivelAtual = nivelDe(total).indice;
-        const nomeDoNivel = (pontos) => NIVEIS.find(([, p]) => p === pontos)?.[0];
-        const niveis = h('ol', { class: 'niveis', 'aria-label': 'Níveis e o que cada um libera' }, NIVEIS.map(([nome, pontos], i) => {
-            const itens = ITENS.filter((x) => x.pontos === pontos);
-            return h('li', { class: `nivel-linha${i === nivelAtual ? ' atual' : ''}${i > nivelAtual ? ' travado' : ''}` },
-                h('span', { class: 'nivel-numero' }, String(i + 1)),
-                h('span', { class: 'nivel-nome' }, nome, i === nivelAtual ? ' · você' : ''),
-                h('span', { class: 'nivel-pontos' }, pontos ? pts(pontos) : 'de graça'),
-                h('span', { class: 'nivel-itens', role: 'img', 'aria-label': itens.map((x) => x.nome).join(', ') }, minis(itens)));
-        }));
-
-        const grupo = ([categoria, nomeGrupo]) => {
-            const botoes = [];
-            const marcar = () => botoes.forEach(({ b, item }) =>
-                b.setAttribute('aria-pressed', String((conta.pessoa.visual?.[categoria] ?? null) === (item?.id ?? null))));
-            const usar = async (item) => {
-                const { data, error } = await supabase.rpc('escolher_visual', { p_categoria: categoria, p_item: item?.id ?? null });
-                if (error) { avisar(mensagemDoBanco(error)); return false; }
-                conta.pessoa.visual = data ?? {};
-                aplicarVisual(conta.pessoa.visual);
-                marcar();
-                avisar(item ? `${item.nome} escolhido.` : 'Voltou ao padrão.');
-                return true;
-            };
-            const opcao = (item) => {
-                const presente = Boolean(item && total < item.pontos && presentes.has(item.id));
-                const livre = !item || total >= item.pontos || presente;
-                const b = h('button', {
-                    type: 'button', class: `item-visual${livre ? '' : ' travado'}${item?.pontos >= 1000 ? ' lendario' : ''}`,
-                    'aria-label': item ? `${item.nome}${livre ? '' : `, nível ${nomeDoNivel(item.pontos)}`}` : `${nomeGrupo}: padrão`,
-                },
-                    h('span', { class: 'item-amostra', style: item ? { background: item.amostra } : null },
-                        !livre && icone('cadeado', 'icone icone-p')),
-                    h('span', null, item?.nome ?? 'Padrão'),
-                    item && (presente || !livre) && h('span', { class: 'item-trava' }, presente ? 'Presente' : nomeDoNivel(item.pontos)));
-                b.addEventListener('click', () => (item ? folhaItem(item, { livre, presente, total, usar }) : usar(null)));
-                botoes.push({ b, item });
-                return h('li', null, b);
-            };
-            const lista = h('ul', { class: 'itens-lista' }, opcao(null), ITENS.filter((i) => i.categoria === categoria).map(opcao));
-            marcar();
-            return h('div', { class: 'itens-grupo' }, h('h3', { class: 'itens-nome-grupo' }, nomeGrupo), lista);
-        };
-        return h('section', null,
-            h('h2', { class: 'rotulo-secao' }, 'Coleção'),
-            niveis,
-            CATEGORIAS.map(grupo));
-    }
-
-    function folhaItem(item, { livre, presente, total, usar }) {
-        const nivel = NIVEIS.find(([, p]) => p === item.pontos)?.[0];
-        const emUso = conta.pessoa.visual?.[item.categoria] === item.id;
-        const previa = item.categoria === 'card'
-            ? h('div', { class: 'carteirinha', 'data-skin': item.id, 'aria-hidden': 'true' },
-                h('div', { class: 'carteirinha-topo' }, h('img', { src: '/simbolo-fogo-iejb.png', alt: '', width: 15, height: 30 }), h('span', null, 'IEJB')),
-                h('p', { class: 'carteirinha-nome' }, nomeCurto(conta.pessoa)),
-                h('span', { class: 'carteirinha-brilho' }))
-            : h('span', { class: 'item-amostra', style: { background: item.amostra }, 'aria-hidden': 'true' });
-        const status = presente ? 'Você ganhou de presente.'
-            : livre ? 'Liberado para você.'
-            : `Faltam ${pts(item.pontos - total)} para o nível ${nivel}.`;
-        const acao = !livre ? null
-            : emUso ? h('button', { type: 'button', class: 'botao-secundario', disabled: true }, 'Em uso')
-            : h('button', { type: 'button', class: 'botao-principal', onclick: async () => { if (await usar(item)) folha.fechar(); } }, 'Usar');
-        const folha = abrirFolha({
-            titulo: item.nome,
-            conteudo: h('div', { class: 'item-previa' }, previa,
-                h('p', { class: 'item-previa-passagem' }, item.passagem),
-                h('p', { class: 'item-previa-nivel' }, item.pontos ? `Nível ${nivel} · ${pts(item.pontos)}` : 'Nível Centelha · de graça'),
-                h('p', { class: 'item-previa-status' }, status),
-                acao),
-        });
+            h('span', { class: 'conquistas-mes' }, `Este mês: ${pts(mes)}`));
     }
 
     function secaoRanking(linhas) {

@@ -53,7 +53,8 @@ import { telaConquistas, registrarAcesso } from './telas/conquistas.js';
 import { telaPessoa, telaIgreja } from './telas/pessoa.js';
 import { telaAgenda } from './telas/agenda.js';
 import { corDoTopo } from './util/tema.js';
-import { aplicarVisual } from './util/visual.js';
+import { procurarRevelacao } from './util/revelacao.js';
+import './estilo/colecao.css';
 import { ligarTituloCompacto, ligarPuxarParaAtualizar } from './util/rolagem.js';
 import { telaMinisterios, telaMinisterio } from './telas/ministerios.js';
 import { telaInstalar, telaAbrirNoApp } from './telas/instalar.js';
@@ -169,7 +170,6 @@ async function decidirTela() {
     let tela;
     contaPronta = null;
     if (!session) {
-        aplicarVisual({}); // saiu: o próximo a entrar começa no visual padrão
         tela = (ROTAS_SEM_CONTA[location.hash] ?? telaEntrar)();
     } else {
         // Logado: o #/pedir-acesso não faz mais sentido (e voltaria ao sair)
@@ -182,10 +182,10 @@ async function decidirTela() {
         else if (conta.senha_temporaria) tela = telaTrocarSenha(conta);
         else {
             contaPronta = conta;
-            aplicarVisual(conta.pessoa?.visual); // cor, gota e enfeite escolhidos (D158)
             tela = telaDaConta(conta);
             sincronizarPush(); // sem await: não atrasa a tela
             registrarAcesso(); // 1 ponto por dia (D156), também sem await
+            setTimeout(() => procurarRevelacao(conta), 1500); // selo novo? revelação (D174)
         }
     }
 

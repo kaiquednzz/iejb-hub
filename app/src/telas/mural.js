@@ -18,6 +18,7 @@ import { hojeEmBrasilia, somarDias } from '../util/datas.js';
 import { reduzirImagem, carregar } from '../util/foto.js';
 import { recortarFoto } from '../util/recorte.js';
 import { avatar, caixaDeAviso } from './moldura.js';
+import { seloDoMural, preencherSelosDoMural } from '../util/colecao.js';
 import { interruptor } from './equipe/pecas.js';
 import { botaoWhats } from '../util/compartilhar.js';
 import { nomeCurto, temCargo, ePastor } from '../sessao.js';
@@ -143,6 +144,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         await assinarFotos(novas.flatMap((p) => p.fotos.map(miniatura)));
         publicacoes.push(...novas);
         lista.append(...novas.map((p, i) => h('li', { style: { '--i': Math.min(i, 5) } }, cartao(p))));
+        preencherSelosDoMural(lista);
         atualizarRodape();
         if (novas.length && !ate) anunciar(`Mais ${novas.length} publicações no mural`);
     }
@@ -192,6 +194,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         lugar.replaceChildren(...partes);
         lugar.hidden = false;
         if (publicacoes.length) atualizarRodape();
+        preencherSelosDoMural(lugar);
     }
 
     // --- Barra de escrever (D171) -------------------------------------------
@@ -249,6 +252,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
                         p.criado_por
                             ? h('a', { class: 'mural-autor-nome', href: `#/pessoa/${p.criado_por}` }, nomeDoAutor)
                             : h('span', { class: 'mural-autor-nome' }, nomeDoAutor),
+                        p.criado_por && seloDoMural(p.criado_por), // o selo mais alto de quem postou (D174)
                         h('span', { class: 'mural-ponto', 'aria-hidden': 'true' }, '·'),
                         h('time', { class: 'mural-quando', datetime: p.criado_em }, quandoFoi(p.criado_em))),
                     (fixado || local(p)) && h('span', { class: 'mural-sobre' },

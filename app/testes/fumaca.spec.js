@@ -456,49 +456,97 @@ test('Conquistas: nível, ranking do mês com a minha posição e extrato (D156)
     await expect(page.getByRole('link', { name: 'Voltar para Você' })).toBeVisible();
 });
 
-test('Conquistas: a coleção mostra níveis, itens e quanto falta; usar o que já liberou (D158/D160)', async ({ page, simular }) => {
-    await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING, escolher_visual: { cor: 'oliveira' } } });
-    await expect(page.locator('.item-visual')).toHaveCount(41); // 37 itens + o padrão de cada categoria
-    await expect(page.locator('.nivel-linha')).toHaveCount(8);
-    await expect(page.locator('.nivel-linha.atual')).toContainText('Brasa');
-    // 180 pontos (Brasa): Púrpura Real (Fogueira) travada; a folha diz quanto falta e não deixa usar
-    await page.getByRole('button', { name: 'Púrpura Real, nível Fogueira' }).click();
-    await expect(page.locator('dialog .item-previa-status').first()).toHaveText('Faltam 270 pontos para o nível Fogueira.');
-    await expect(page.locator('dialog .item-previa-passagem')).toContainText('At 16:14');
-    await expect(page.locator('dialog').getByRole('button', { name: 'Usar' })).toHaveCount(0);
+// A coleção de selos (D174): Servir em Chama, Palavra em Faísca, um secreto achado
+const COLECAO = {
+    oculto: false, eu: true, fundador_aberto: false,
+    escolha: { card: 'iejb', destaque: ['servir'] },
+    cards: ['iejb'],
+    selos: [
+        { id: 'servir', tipo: 'fases', pisos: [1, 10, 50, 100], fase: 3, valor: 64, presente: false },
+        { id: 'constancia', tipo: 'fases', pisos: [4, 12, 26, 52], fase: 0, valor: 2, presente: false },
+        { id: 'palavra', tipo: 'fases', pisos: [10, 50, 150, 250], fase: 1, valor: 12, presente: false },
+        { id: 'mural', tipo: 'fases', pisos: [1, 10, 25, 52], fase: 0, valor: 0, presente: false },
+        { id: 'ministerio', tipo: 'fases', pisos: [3, 12, 24, 48], fase: 0, valor: 1, presente: false },
+        { id: 'casa', tipo: 'fases', pisos: [1, 12, 24, 36], fase: 1, valor: 4, presente: false },
+        { id: 'fundador', tipo: 'unico', pisos: [1], fase: 0, valor: null, presente: false },
+    ],
+    secretos: [{ n: 1, tem: false, quantos: 2 }, { id: 'trinta-dias', tem: true, presente: false, quantos: 1 }, { n: 3, tem: false, quantos: 0 }],
+    anos: [{ id: 'ano-2026', presente: false, quantos: 40 }],
+    quantos: { 'servir:3': 21, 'servir:4': 3, 'trinta-dias:1': 1, 'ano-2026:1': 40 },
+    quem: { servir: [{ id: 'p-bia', nome: 'Bia Lima', apelido: 'Bia', foto: null }] },
+};
+const jaViuColecao = () => localStorage.setItem('iejb-colecao-vista', JSON.stringify({ servir: 3, palavra: 1, casa: 1, 'trinta-dias': 1, 'ano-2026': 1 }));
+
+test('Conquistas: a coleção mostra selos, fases, secretos e carteirinhas (D174)', async ({ page, simular }) => {
+    await page.addInitScript(jaViuColecao);
+    await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING, colecao_da_pessoa: COLECAO,
+        escolher_colecao: { card: 'iejb', destaque: ['servir', 'palavra'] } } });
+    await expect(page.locator('.colecao-grade .colecao-item')).toHaveCount(6);
+    await expect(page.locator('.colecao-contagem')).toHaveText('5 de 10'); // 3 selos + 1 secreto + 2026, de 6 + 3 + 1
+    await expect(page.locator('.colecao-grade .insignia[data-fase="3"]')).toHaveCount(1);
+    await expect(page.locator('.insignia[data-tipo="oculto"]')).toHaveCount(2);   // a regra dos secretos não aparece
+    await expect(page.locator('.colecao')).toContainText('2 pessoas têm');
+    await expect(page.locator('.card-mini')).toHaveCount(8);
+    await expect(page.locator('.card-mini.travado')).toHaveCount(7);
+    // Servir em Chama: rara, quantos têm, quanto falta para o Fogo
+    await page.locator('.colecao-grade .colecao-item').first().click();
+    await expect(page.locator('dialog .raridade')).toHaveText('Rara');
+    await expect(page.locator('dialog .selo-folha-quantos')).toHaveText('21 pessoas da igreja têm');
+    await expect(page.locator('dialog .selo-progresso')).toContainText('64 de 100 cultos servidos para Fogo');
+    await expect(page.locator('dialog')).toContainText('O Fogo libera a carteirinha Altar.');
+    await expect(page.locator('dialog').getByRole('button', { name: 'Tirar da carteirinha' })).toBeVisible();
     await page.locator('dialog .folha-fechar').click();
     await expect(page.locator('dialog')).toHaveCount(0);
-    // Oliveira (Faísca) liberada: abre e usa
-    await page.getByRole('button', { name: 'Oliveira', exact: true }).click();
-    await page.locator('dialog').getByRole('button', { name: 'Usar' }).click();
-    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'escolher_visual')?.args).toEqual({ p_categoria: 'cor', p_item: 'oliveira' });
-    await expect(page.locator('html')).toHaveAttribute('data-cor', 'oliveira');
-    await expect(page.getByRole('button', { name: 'Oliveira', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    expect(await page.evaluate(() => localStorage.getItem('iejb-visual'))).toBe('{"cor":"oliveira"}');
+    // Palavra (Faísca, comum): não mostra quantos têm, e dá para destacar
+    await page.locator('.colecao-grade .colecao-item').nth(2).click();
+    await expect(page.locator('dialog .selo-folha-quantos')).toHaveCount(0);
+    await page.locator('dialog').getByRole('button', { name: 'Destacar na carteirinha' }).click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'escolher_colecao')?.args).toEqual({ p_card: 'iejb', p_destaque: ['servir', 'palavra'] });
+    // Carteirinha travada diz como liberar e não deixa usar
+    await page.getByRole('button', { name: /^Altar, travada/ }).click();
+    await expect(page.locator('dialog')).toContainText('Para liberar: Servir em Fogo.');
+    await expect(page.locator('dialog').getByRole('button', { name: 'Usar esta' })).toHaveCount(0);
 });
 
-test('Admin dá itens de presente no perfil: um a um e todos (D159)', async ({ page, simular }) => {
-    await simular.abrir('#/pessoa/p-bia', umaConta({ admin: true }), { rpc: { perfil_da_pessoa: PERFIL_BIA }, item_presente: [] });
-    await page.getByRole('button', { name: 'Dar itens' }).click();
-    await page.getByText('Nova Jerusalém', { exact: true }).click();
-    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'presentear_itens')?.args).toEqual({ p_pessoa: 'p-bia', p_itens: ['ouro'], p_dar: true });
-    await page.getByRole('button', { name: 'Dar todos' }).click();
-    await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'presentear_itens').at(-1)?.args).toEqual({ p_pessoa: 'p-bia', p_itens: null, p_dar: true });
-    await expect(page.locator('dialog .interruptor-entrada:checked')).toHaveCount(37);
+test('Coleção: sem a migração no banco, Conquistas continua como antes (D174)', async ({ page, simular }) => {
+    await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING } });
+    await expect(page.locator('.conquistas-nome')).toHaveText('Brasa');
+    await expect(page.locator('.colecao')).toHaveCount(0);
+    await expect(page.locator('.revelacao')).toHaveCount(0);
 });
 
-test('Quem não é admin não vê "Dar itens" (D159)', async ({ page, simular }) => {
+test('Revelação: subiu de fase, abre em tela cheia uma vez (D174)', async ({ page, simular }) => {
+    await page.addInitScript(() => { if (!sessionStorage.getItem('ja')) { sessionStorage.setItem('ja', '1'); localStorage.setItem('iejb-colecao-vista', JSON.stringify({ servir: 2, palavra: 1, casa: 1, 'trinta-dias': 1, 'ano-2026': 1 })); } });
+    await simular.abrir('#/inicio', umaConta(), { rpc: { colecao_da_pessoa: COLECAO } });
+    const revelacao = page.locator('.revelacao');
+    await expect(revelacao).toBeVisible({ timeout: 5000 });
+    await expect(revelacao.locator('.revelacao-chapeu')).toHaveText('Subiu de fase');
+    await expect(revelacao.locator('.revelacao-nome')).toHaveText('Servir · Chama');
+    await expect(revelacao.locator('.revelacao-raridade')).toHaveText('Rara');
+    await revelacao.getByRole('button', { name: 'Continuar' }).click();
+    await expect(revelacao).toHaveCount(0);
+    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('iejb-colecao-vista'))).servir).toBe(3);
+});
+
+test('Revelação: na primeira vez, uma só "Sua coleção chegou" (D174)', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta(), { rpc: { colecao_da_pessoa: COLECAO } });
+    await expect(page.locator('.revelacao-nome')).toHaveText('Sua coleção chegou', { timeout: 5000 });
+    await expect(page.locator('.revelacao-texto')).toContainText('5 selos');
+});
+
+test('Admin dá selo em qualquer fase e carteirinha no perfil (D174)', async ({ page, simular }) => {
+    await simular.abrir('#/pessoa/p-bia', umaConta({ admin: true }), { rpc: { perfil_da_pessoa: PERFIL_BIA }, colecao_presente: [] });
+    await page.getByRole('button', { name: 'Dar selos e carteirinhas' }).click();
+    await page.getByRole('combobox', { name: 'Fase de Servir' }).selectOption('4');
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'presentear_colecao')?.args).toEqual({ p_pessoa: 'p-bia', p_item: 'servir', p_fase: 4, p_dar: true });
+    await page.getByRole('checkbox', { name: 'Carteirinha Fundador' }).check();
+    await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'presentear_colecao').at(-1)?.args).toEqual({ p_pessoa: 'p-bia', p_item: 'card:fundador', p_fase: null, p_dar: true });
+});
+
+test('Quem não é admin não vê "Dar selos" (D174)', async ({ page, simular }) => {
     await simular.abrir('#/pessoa/p-bia', umaConta(), { rpc: { perfil_da_pessoa: PERFIL_BIA } });
     await expect(page.locator('.perfil-chip').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Dar itens' })).toHaveCount(0);
-});
-
-test('Item de presente fica liberado nas Conquistas, mesmo sem o nível (D159)', async ({ page, simular }) => {
-    await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING }, item_presente: [{ item_id: 'ouro' }] });
-    await expect(page.getByRole('button', { name: 'Nova Jerusalém', exact: true })).toContainText('Presente');
-    await page.getByRole('button', { name: 'Nova Jerusalém', exact: true }).click();
-    await expect(page.locator('dialog .item-previa-status').first()).toHaveText('Você ganhou de presente.');
-    await expect(page.locator('dialog').getByRole('button', { name: 'Usar' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Dar selos e carteirinhas' })).toHaveCount(0);
 });
 
 const QUIZ = { pergunta: 'Quem construiu a arca antes do dilúvio?', opcoes: ['Moisés', 'Noé', 'Davi', 'Abraão'], respondida: false, acertos: 0 };
@@ -576,11 +624,9 @@ test('Pergunta do dia: sem pergunta, a bolinha não aparece (D161)', async ({ pa
     await expect(page.locator('.bolha-pergunta')).toHaveCount(0);
 });
 
-test('Conquistas: mostra o que o próximo nível libera e festeja quando sobe (D161)', async ({ page, simular }) => {
+test('Conquistas: festeja quando sobe de nível (D161)', async ({ page, simular }) => {
     await page.addInitScript(() => localStorage.setItem('iejb-nivel-visto', '1'));
     await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING } });
-    await expect(page.locator('.conquistas-proxima')).toContainText('No nível Chama:');
-    await expect(page.locator('.conquistas-proxima .conquistas-mini')).toHaveCount(5); // 2 carteirinhas, cor, gota, enfeite
     await expect(page.locator('.festa-titulo')).toHaveText('Você chegou em Brasa!');
     expect(await page.evaluate(() => localStorage.getItem('iejb-nivel-visto'))).toBe('2');
 });
@@ -597,10 +643,21 @@ test('Pessoas da igreja: buscar e abrir o perfil de quem nunca postou (D160)', a
     await expect(page).toHaveURL(/#\/pessoa\/p-bia$/);
 });
 
-test('Perfil mostra a carteirinha que a pessoa escolheu (D158)', async ({ page, simular }) => {
-    await simular.abrir('#/pessoa/p-bia', umaConta(), { rpc: { perfil_da_pessoa: { ...PERFIL_BIA, visual: { card: 'noite', cor: 'ceu' } } } });
-    await expect(page.locator('.perfil-cartao')).toHaveAttribute('data-skin', 'noite');
-    await expect(page.locator('.perfil-cartao')).toHaveAttribute('style', /--capa-ceu/);
+test('Perfil mostra a carteirinha escolhida, os selos em destaque e a fileira de selos (D174)', async ({ page, simular }) => {
+    await page.addInitScript(jaViuColecao);
+    const bia = { ...COLECAO, eu: false, escolha: { card: 'altar', destaque: ['servir', 'trinta-dias'] }, cards: ['iejb', 'altar'] };
+    await simular.abrir('#/pessoa/p-bia', umaConta(), { rpc: { perfil_da_pessoa: PERFIL_BIA, colecao_da_pessoa: bia } });
+    await expect(page.locator('.perfil-cartao')).toHaveAttribute('data-card', 'altar');
+    await expect(page.locator('.perfil-cartao .carteirinha-selos .insignia')).toHaveCount(2);
+    await expect(page.locator('.perfil-cartao .carteirinha-selos')).toHaveAttribute('aria-label', 'Selos em destaque: Servir · Chama, Firme na Palavra');
+    await expect(page.locator('.colecao-linha .colecao-item')).toHaveCount(5); // Servir, Palavra, Casa, o secreto e 2026
+});
+
+test('Mural: o selo mais alto aparece ao lado do nome (D174)', async ({ page, simular }) => {
+    const post = { id: 'm1', tipo: 'palavra', titulo: null, texto: 'Que culto!', referencia: null, fotos: [], fixado_ate: null, criado_em: new Date().toISOString(),
+        criado_por: 'p-bia', de_membro: true, guardar: false, culto: null, autor: { nome: 'Bia Lima', apelido: 'Bia', foto: null }, mural_reacao: [] };
+    await simular.abrir('#/inicio', umaConta(), { mural_publicacao: [post], rpc: { selo_mais_alto: [{ pessoa_id: 'p-bia', selo: 'servir', fase: 4 }] } });
+    await expect(page.locator('.mural-selo .insignia[data-fase="4"]')).toHaveAttribute('aria-label', 'Servir · Fogo');
 });
 
 test('Conquistas: quem está em ministério não vê o aviso (nem "false" solto)', async ({ page, simular }) => {

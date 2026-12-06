@@ -13,6 +13,7 @@ import { blocoFoto, interruptor } from './equipe/pecas.js';
 import { abrirFolha, avisar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { supabase } from '../supabase.js';
+import { carregarColecao, vestirCarteirinha, faixaDeSelos } from '../util/colecao.js';
 
 // Linha de lista: ícone, nome, texto de apoio e seta. Toda a linha é o link.
 export function linhaLista({ href, nome, texto, nomeIcone }) {
@@ -139,7 +140,7 @@ function carteirinha(conta, pessoa, nome) {
         .map((m) => `${m.ministerio?.nome ?? 'Louvor'}${m.e_lider ? ' (líder)' : ''}`);
     const ministerios = vinculos.length ? vinculos.join(' · ') : null;
     const desde = conta.criado_em ? `${MESES[Number(conta.criado_em.slice(5, 7)) - 1]} de ${conta.criado_em.slice(0, 4)}` : null;
-    const cartao = h('section', { class: 'carteirinha', 'data-skin': pessoa.visual?.card, 'aria-label': `Carteirinha de ${nome}` },
+    const cartao = h('section', { class: 'carteirinha', 'aria-label': `Carteirinha de ${nome}` },
         h('div', { class: 'carteirinha-topo' },
             h('img', { src: '/simbolo-fogo-iejb.png', alt: '', width: 15, height: 30 }),
             h('span', null, `IEJB · ${nomeDoTitulo(pessoa.titulo)}`)),
@@ -151,6 +152,16 @@ function carteirinha(conta, pessoa, nome) {
                 ministerios && h('p', { class: 'carteirinha-ministerio' }, ministerios))),
         desde && h('p', { class: 'carteirinha-desde' }, `No IEJB Hub desde ${desde}`),
         h('span', { class: 'carteirinha-brilho', 'aria-hidden': 'true' }));
+    // A carteirinha escolhida na coleção (D174): já abre com a guardada e
+    // confere no banco; os selos em destaque entram no canto
+    vestirCarteirinha(cartao, pessoa.visual?.card ?? 'iejb');
+    carregarColecao().then((colecao) => {
+        if (!colecao) return;
+        vestirCarteirinha(cartao, colecao.escolha.card);
+        cartao.querySelector('.carteirinha-selos')?.remove();
+        const faixa = faixaDeSelos(colecao.escolha.destaque, colecao);
+        if (faixa) cartao.append(faixa);
+    });
 
     const mover = (px, py) => {
         cartao.style.setProperty('--brilho', `${(px * 160 - 40).toFixed(1)}%`);
