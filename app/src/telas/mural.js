@@ -359,7 +359,12 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         nova.decoding = 'async';
         nova.src = grande;
         try { await nova.decode(); } catch { return; } // sem rede: fica a miniatura
-        img.src = grande;
+        // A grande entra POR CIMA da miniatura, já decodificada. Trocar o src
+        // da mesma imagem fazia o Safari pintar um quadro vazio (a piscada).
+        nova.alt = '';
+        nova.className = 'mural-foto-grande';
+        botao.classList.add('carregou');
+        botao.append(nova);
     }
 
     // --- Amém e coração ------------------------------------------------------
