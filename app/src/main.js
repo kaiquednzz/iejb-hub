@@ -33,6 +33,7 @@ import { telaPedirAcesso } from './telas/pedir-acesso.js';
 import { telaAguardando } from './telas/aguardando.js';
 import { telaTrocarSenha } from './telas/trocar-senha.js';
 import { telaEscala } from './telas/escala.js';
+import { telaEscalaMidia } from './telas/escala-midia.js';
 import { telaEquipe } from './telas/equipe/index.js';
 import { telaMontar } from './telas/montar/index.js';
 import { telaEventos } from './telas/eventos.js';
@@ -40,7 +41,7 @@ import { telaInicio } from './telas/inicio.js';
 import { telaRepertorios } from './telas/repertorios.js';
 import { telaCaderno } from './telas/caderno.js';
 import { telaFinanceiro } from './telas/financeiro/index.js';
-import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, veEscalaDoLouvor } from './sessao.js';
+import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, veEscalaDoLouvor, serveNoMinisterio, eLiderNoMinisterio } from './sessao.js';
 import { sincronizarPush } from './util/push.js';
 import { limparRetornoDoGoogle } from './util/google.js';
 import { telaErro } from './telas/erro.js';
@@ -79,6 +80,8 @@ let contaPronta = null;  // conta ativa e sem senha temporária: pode navegar pe
 // para os outros cai na escala
 const ROTAS_DA_CONTA = {
     '#/inicio': telaInicio,
+    '#/midia/escala': (conta) => telaEscalaMidia(conta, 'escala'),
+    '#/midia/montar': (conta) => telaEscalaMidia(conta, 'montar'),
     '#/escala': (conta) => (veEscalaDoLouvor(conta) ? telaEscala(conta) : telaRepertorios(conta)),
     '#/repertorios': telaRepertorios,
     '#/caderno': telaCaderno,
@@ -112,6 +115,8 @@ function rotaAberta(conta) {
     const h = location.hash;
     if (LINK_DE_CULTO.test(h)) return veEscalaDoLouvor(conta) ? '#/escala' : '#/repertorios';
     if (h === '#/escala' && !veEscalaDoLouvor(conta)) return '#/repertorios';
+    if (h.startsWith('#/midia/') && !serveNoMinisterio(conta, 'Mídia')) return '#/ministerios';
+    if (h === '#/midia/montar' && !eLiderNoMinisterio(conta, 'Mídia')) return '#/midia/escala';
     if (LINK_DO_MURAL.test(h)) return '#/inicio';
     if (PAGINA_DE_MINISTERIO.test(h) || PERFIL.test(h)) return h;
     if (h === '#/montar' && !eLiderDeLouvor(conta)) return '#/escala';
