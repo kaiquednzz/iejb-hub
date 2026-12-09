@@ -1273,3 +1273,15 @@ test('integrante de Mídia não acessa a montagem', async ({ page, simular }) =>
     await expect(page).toHaveURL(/#\/midia\/escala$/);
     await expect(page.getByRole('link', { name: 'Montar' })).toHaveCount(0);
 });
+
+test('admin pode consultar escala publicada de Mídia, sem poder montar', async ({ page, simular }) => {
+    await simular.abrir('#/midia/escala', umaConta({ admin: true }), {
+        ministerio: MINISTERIOS.map((m) => m.nome === 'Mídia' ? { ...m, membro_ministerio: MEMBROS_MIDIA } : m),
+        culto: [CULTO_MIDIA],
+    });
+    await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
+    await expect(page.locator('.midia-papeis').first()).toContainText('Foto e vídeo');
+    await expect(page.locator('.midia-papeis').first()).toContainText('Redes sociais');
+    await expect(page.getByRole('link', { name: 'Montar' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Montar escala/ })).toHaveCount(0);
+});
