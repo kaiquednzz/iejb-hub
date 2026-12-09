@@ -22,7 +22,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
     let lidera = false;
     let ocupado = false;
 
-    const compartilharMes = h('a', { class: 'midia-compartilhar-mes', target: '_blank', rel: 'noopener noreferrer' }, icone('whatsapp'), 'Compartilhar mês');
+    const compartilharMes = h('a', { class: 'midia-compartilhar-mes', hidden: true, target: '_blank', rel: 'noopener noreferrer' }, icone('whatsapp'), 'Compartilhar mês');
     const conteudo = h('main', { id: 'conteudo', class: 'app-conteudo midia-conteudo', 'aria-busy': 'true' },
         h('header', { class: 'midia-topo' },
             h('div', null, h('p', { class: 'casa-ministerio' }, 'Ministério de'),
