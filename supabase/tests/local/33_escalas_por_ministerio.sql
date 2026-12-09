@@ -14,6 +14,8 @@ select id as p_avu from public.pessoa where apelido = 'Avu' \gset
 select id as p_gabi from public.pessoa where apelido = 'Gabi' \gset
 select id as p_gui from public.pessoa where apelido = 'Gui' \gset
 select id as culto_midia from public.culto
+where estado = 'ativo' and tem_louvor order by data, horario limit 1 \gset
+select id as culto_sem_louvor from public.culto
 where estado = 'ativo' and not tem_louvor order by data, horario limit 1 \gset
 select id as culto_rascunho from public.culto
 where estado = 'ativo' and id <> :'culto_midia'
@@ -22,6 +24,12 @@ select id as culto_com_louvor from public.culto c
 where c.estado = 'ativo' and c.tem_louvor
   and not exists (select 1 from public.escala e where e.culto_id = c.id and e.ministerio_id = :'louvor')
 order by c.data, c.horario limit 1 \gset
+
+-- EBD e outros cultos sem louvor não recebem escala de Mídia nem de Louvor.
+select teste.deve_falhar(format(
+  'insert into public.escala (culto_id, ministerio_id) values (%L, %L)',
+  :'culto_sem_louvor', :'midia'),
+  'Mídia continua restrita a cultos marcados com louvor');
 
 -- Um ministério que não foi habilitado não ganha escala por acidente.
 select teste.deve_falhar(format(
@@ -38,7 +46,7 @@ reset role;
 insert into public.membro_ministerio (pessoa_id, ministerio_id, e_lider)
 values (:'p_mem', :'midia', true), (:'p_avu', :'midia', false), (:'p_gabi', :'midia', false);
 
--- A liderança de Mídia pode escalar em culto sem louvor.
+-- A liderança de Mídia pode escalar em culto com louvor.
 set role authenticated;
 select teste.entrar('membro@teste');
 select public.definir_funcoes_midia_culto(:'culto_midia', :'p_mem', :'p_avu', true) as escala_midia \gset
