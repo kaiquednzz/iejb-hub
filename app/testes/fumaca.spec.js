@@ -1285,3 +1285,14 @@ test('admin pode consultar escala publicada de Mídia, sem poder montar', async 
     await expect(page.getByRole('link', { name: 'Montar' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Montar escala/ })).toHaveCount(0);
 });
+
+
+test('administrador pode consultar a escala publicada sem liderar Mídia', async ({ page, simular }) => {
+    await simular.abrir('#/midia/escala', umaConta({ admin: true }), {
+        ministerio: MINISTERIO_MIDIA,
+        culto: [CULTO_MIDIA],
+    });
+    await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
+    await expect(page.locator('.midia-papeis')).toContainText('Redes sociais');
+    await expect(page.getByRole('link', { name: 'Montar' })).toHaveCount(0);
+});
