@@ -143,6 +143,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
         try {
             const { data, error } = await supabase.from('culto')
                 .select('id, nome, rotulo, data, horario, estado, escala ( id, ministerio_id, estado, escala_item ( id, pessoa_id, funcao_midia, pessoa:pessoa_id ( id, nome, apelido, foto ) ) )')
+                .eq('tem_louvor', true)
                 .gte('data', inicio).lte('data', fim)
                 .order('data').order('horario');
             if (minhaRodada !== rodadaCultos) return;
