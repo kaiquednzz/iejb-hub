@@ -120,7 +120,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
                 h('div', { class: 'midia-culto-titulos' },
                     h('h2', null, culto.nome, culto.rotulo && h('span', { class: 'rotulo-culto' }, culto.rotulo)),
                     h('p', { class: 'cartao-quando' }, `${rotuloDoDia(culto.data)}, ${formatarHorario(culto.horario)}`)),
-                h('span', { class: `estado-pill ${publicada ? 'estado-publicada' : 'estado-rascunho'}` }, publicada ? 'Publicada' : escala ? 'Rascunho' : 'Sem escala')),
+                h('span', { class: `estado-pill ${publicada ? 'estado-publicada' : escala ? 'estado-rascunho' : 'estado-cancelado'}` }, publicada ? 'Publicada' : escala ? 'Rascunho' : 'Não montada')),
             h('div', { class: 'midia-pessoas' },
                 itens.length ? h('ul', { class: 'midia-escalados' }, itens.map((item) => h('li', null,
                     h('span', { class: 'midia-ponto' }), nomePessoa(item.pessoa ?? membros.find((p) => p.id === item.pessoa_id) ?? {}))))
@@ -201,10 +201,10 @@ export function telaEscalaMidia(conta, modo = 'escala') {
             const pessoas = (escala.escala_item ?? []).map((item) =>
                 nomePessoa(item.pessoa ?? membros.find((p) => p.id === item.pessoa_id) ?? {}));
             linhas.push('', `*${rotuloDoDia(culto.data, true)} · ${culto.nome} · ${formatarHorario(culto.horario)}*`);
-            linhas.push(pessoas.length ? pessoas.map((n) => `• ${n}`).join('\\n') : 'Sem pessoas escaladas.');
+            linhas.push(pessoas.length ? pessoas.map((n) => `• ${n}`).join('\n') : 'Sem pessoas escaladas.');
         }
         linhas.push('', '📲 Ver no IEJB Hub', `${location.origin}/#/midia/escala`);
-        return linhas.join('\\n');
+        return linhas.join('\n');
     }
 
     function textoWhats(culto, itens) {
@@ -214,7 +214,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
             `${rotuloDoDia(culto.data, true)} · ${formatarHorario(culto.horario)}`,
             '', '*Pessoas escaladas*', ...nomes.map((n) => `• ${n}`),
             '', '📲 Ver no IEJB Hub', `${location.origin}/#/midia/escala`,
-        ].join('\\n');
+        ].join('\n');
     }
 
     function falha(texto) {
