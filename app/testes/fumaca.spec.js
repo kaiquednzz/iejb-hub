@@ -1246,7 +1246,7 @@ test('integrante de Mídia vê somente escalas publicadas e compartilha o mês',
     await expect(page.locator('.midia-papeis').first()).toContainText('Davi');
     await expect(page.locator('.midia-culto')).toHaveCount(2);
     await expect(page.locator('.midia-culto').nth(1)).toContainText('Aguardando');
-    await expect(page.locator('.midia-culto')).not.toContainText('Rascunho');
+    await expect(page.locator('.midia-lista')).not.toContainText('Rascunho');
     await expect(page.locator('.midia-compartilhar-mes')).toBeVisible();
     await expect(page.locator('.midia-compartilhar-mes')).toHaveAttribute('href', /Escala%20de%20M%C3%ADdia/);
 });
@@ -1270,8 +1270,9 @@ test('integrante de Mídia não acessa a montagem', async ({ page, simular }) =>
         ministerio: [{ ...MINISTERIO_MIDIA[0], membro_ministerio: MEMBROS_MIDIA.map((v) => ({ ...v, e_lider: false })) }],
         culto: [CULTO_MIDIA],
     });
-    await expect(page).toHaveURL(/#\/midia\/escala$/);
+    await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Montar' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Montar escala/ })).toHaveCount(0);
 });
 
 test('admin pode consultar escala publicada de Mídia, sem poder montar', async ({ page, simular }) => {
