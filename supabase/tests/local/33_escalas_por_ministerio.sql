@@ -90,10 +90,8 @@ select teste.deve_falhar(format(
 select public.definir_funcoes_midia_culto(:'culto_rascunho', :'p_mem', :'p_avu', false) as escala_rascunho \gset
 select teste.ok((select count(*) = 1 from public.escala where id = :'escala_rascunho'),
   'liderança de Mídia vê seu próprio rascunho');
-select teste.deve_falhar(format(
-  'update public.escala set estado = %L where id = %L',
-  'publicada', :'escala_rascunho'),
-  'rascunho vazio não pode ser publicado');
+select teste.ok((select count(*) = 2 from public.escala_item where escala_id = :'escala_rascunho'),
+  'rascunho começa com as duas funções preenchidas');
 
 select teste.entrar('avulso@teste');
 select teste.ok((select count(*) = 1 from public.escala where id = :'escala_midia'),
