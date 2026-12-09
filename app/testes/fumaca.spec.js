@@ -1277,6 +1277,22 @@ test('líder de Mídia monta escala e salva várias pessoas juntas', async ({ pa
         .toMatchObject({ p_culto: 'culto-midia-1', p_foto_video: 'p-eu', p_redes_sociais: 'p-davi', p_publicar: false });
 });
 
+test('líder de Mídia consegue excluir um rascunho sem excluir o culto', async ({ page, simular }) => {
+    const rascunho = {
+        ...CULTO_MIDIA,
+        escala: [{ ...CULTO_MIDIA.escala[0], estado: 'rascunho' }],
+    };
+    await simular.abrir('#/midia/montar', umaConta({ midia: true, liderMidia: true }), {
+        ministerio: MINISTERIO_MIDIA,
+        culto: [rascunho],
+    });
+    await page.getByRole('button', { name: 'Editar responsáveis' }).click();
+    await page.getByRole('button', { name: 'Excluir escala' }).click();
+    await page.getByRole('button', { name: 'Excluir escala' }).last().click();
+    await expect.poll(() => simular.chamadas.find((c) => c.tabela === 'escala' && c.metodo === 'DELETE'))
+        .toMatchObject({ tabela: 'escala', metodo: 'DELETE' });
+});
+
 test('a permissão atual do ministério prevalece sobre a cópia antiga da sessão', async ({ page, simular }) => {
     // A sessão ainda diz membro, mas o banco já promoveu a pessoa a líder.
     // O roteador não pode redirecionar antes de a tela conferir o vínculo atual.
