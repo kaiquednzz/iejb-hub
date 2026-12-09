@@ -1237,7 +1237,13 @@ const CULTO_MIDIA = {
 test('integrante de Mídia vê somente escalas publicadas e compartilha o mês', async ({ page, simular }) => {
     await simular.abrir('#/midia/escala', umaConta({ midia: true }), {
         ministerio: [{ ...MINISTERIO_MIDIA[0], membro_ministerio: MEMBROS_MIDIA.map((v) => ({ ...v, e_lider: false })) }],
-        culto: [CULTO_MIDIA, { ...CULTO_MIDIA, id: 'culto-midia-2', data: '2026-11-30', escala: [] }],
+        // O culto do dia 1 fica fora dos próximos 42 dias, mas precisa entrar
+        // na mensagem mensal compartilhada no WhatsApp.
+        culto: [
+            { ...CULTO_MIDIA, id: 'culto-midia-passado', data: '2026-11-01' },
+            CULTO_MIDIA,
+            { ...CULTO_MIDIA, id: 'culto-midia-2', data: '2026-11-30', escala: [] },
+        ],
     });
     await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
     await expect(page.locator('.semana-escala')).toHaveCount(1);
@@ -1250,6 +1256,11 @@ test('integrante de Mídia vê somente escalas publicadas e compartilha o mês',
     await expect(page.locator('.lista-cultos')).not.toContainText('Rascunho');
     await expect(page.locator('.midia-compartilhar-mes')).toBeVisible();
     await expect(page.locator('.midia-compartilhar-mes')).toHaveAttribute('href', /Escala%20de%20M%C3%ADdia/);
+    const link = new URL(await page.locator('.midia-compartilhar-mes').getAttribute('href'));
+    const mensagem = link.searchParams.get('text');
+    expect(mensagem).toContain('01 de novembro');
+    expect(mensagem).toContain('Foto e vídeo: Ana');
+    expect(mensagem).toContain('Redes sociais: Davi');
 });
 
 test('líder de Mídia monta escala e salva várias pessoas juntas', async ({ page, simular }) => {
