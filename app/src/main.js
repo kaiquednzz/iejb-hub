@@ -16,6 +16,7 @@ import './estilo/componentes.css';
 import './estilo/telas.css';
 import './estilo/equipe.css';
 import './estilo/montar.css';
+import './estilo/midia.css';
 import './estilo/eventos.css';
 import './estilo/inicio.css';
 import './estilo/financeiro.css';
