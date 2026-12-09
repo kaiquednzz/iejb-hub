@@ -153,7 +153,14 @@ export function telaMinisterio(conta, id) {
                 avatar(p, 'pessoa-avatar mural-rosto'),
                 h('span', { class: 'mural-nome' }, nomeCurto(p)),
                 p.titulo && p.titulo !== 'membro' && h('span', { class: 'mural-instrumentos' }, nomeDoTitulo(p.titulo))));
+        const linksMidia = m.nome === 'Mídia' ? h('section', { class: 'casa-escala-ministerio' },
+            h('p', { class: 'campo-dica' }, 'Organize quem vai cuidar das transmissões, projeções e operação em cada culto.'),
+            h('nav', { class: 'subnav midia-subnav', 'aria-label': 'Escala de Mídia' },
+                h('a', { href: '#/midia/escala' }, 'Ver escala'),
+                vinculos.some((v) => v.pessoa?.id === conta.pessoa?.id && v.e_lider)
+                    ? h('a', { href: '#/midia/montar' }, 'Montar escala') : null)) : null;
         lugar.replaceChildren(...[
+            linksMidia,
             h('h2', { class: 'rotulo-secao' }, lideres.length === 1 ? 'Quem lidera' : 'Quem lidera'),
             lideres.length ? h('ul', { class: 'mural' }, lideres.map(rosto)) : h('p', { class: 'ministerio-vazio' }, 'Ninguém marcado como líder ainda.'),
             h('h2', { class: 'rotulo-secao' }, 'Quem serve'),
