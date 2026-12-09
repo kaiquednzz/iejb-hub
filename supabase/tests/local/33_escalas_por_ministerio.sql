@@ -18,7 +18,7 @@ where estado = 'ativo' and tem_louvor order by data, horario limit 1 \gset
 select id as culto_sem_louvor from public.culto
 where estado = 'ativo' and not tem_louvor order by data, horario limit 1 \gset
 select id as culto_rascunho from public.culto
-where estado = 'ativo' and id <> :'culto_midia'
+where estado = 'ativo' and tem_louvor and id <> :'culto_midia'
 order by data, horario limit 1 \gset
 select id as culto_com_louvor from public.culto c
 where c.estado = 'ativo' and c.tem_louvor
