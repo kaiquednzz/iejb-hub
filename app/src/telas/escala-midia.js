@@ -26,7 +26,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
     let lidera = false;
     let ocupado = false;
 
-    const compartilharMes = h('a', { class: 'midia-compartilhar-mes', target: '_blank', rel: 'noopener noreferrer' },
+    const compartilharMes = h('a', { class: 'midia-compartilhar-mes', hidden: true, target: '_blank', rel: 'noopener noreferrer' },
         icone('whatsapp'), 'Compartilhar mês');
     const conteudo = h('main', { id: 'conteudo', class: 'app-conteudo midia-conteudo', 'aria-busy': 'true' },
         h('header', { class: 'midia-topo' },
@@ -183,7 +183,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
             h('label', { class: 'midia-campo' },
                 h('span', null, h('strong', null, papel.nome), h('small', null, papel.detalhe)),
                 select)));
-        const salvar = h('button', { type: 'button', class: 'botao-principal botao-largo' }, 'Salvar rascunho');
+        const salvar = h('button', { type: 'button', class: 'botao-principal botao-largo' }, escala?.estado === 'publicada' ? 'Salvar alterações' : 'Salvar rascunho');
         const publicar = escala?.estado === 'publicada' ? null
             : h('button', { type: 'button', class: 'botao-secundario botao-largo' }, 'Publicar escala');
         const conteudoFolha = h('div', { class: 'form midia-editor' },
@@ -241,7 +241,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
             linhas.push(...linhasDoCulto(culto, porPapel));
         }
         linhas.push('', '📲 Ver no IEJB Hub', `${location.origin}/#/midia/escala`);
-        return linhas.join('\\n');
+        return linhas.join('\n');
     }
 
     function textoWhats(culto, porPapel) {
@@ -250,7 +250,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
             `${rotuloDoDia(culto.data, true)} · ${formatarHorario(culto.horario)}`,
             '', ...linhasDoCulto(culto, porPapel),
             '', '📲 Ver no IEJB Hub', `${location.origin}/#/midia/escala`,
-        ].join('\\n');
+        ].join('\n');
     }
 
     function falha(texto) {
