@@ -22,7 +22,7 @@ order by data limit 1 \gset
 -- Um culto com louvor sem escala de Mídia, para testar isolamento entre ministérios.
 select id as culto_com_louvor from public.culto c
 where c.estado = 'ativo' and c.tem_louvor
-  and not exists (select 1 from public.escala e where e.culto_id = c.id and e.ministerio_id = :'midia')
+  and not exists (select 1 from public.escala e where e.culto_id = c.id and e.ministerio_id in (:'midia', :'louvor'))
 order by c.data limit 1 \gset
 
 set role authenticated;
