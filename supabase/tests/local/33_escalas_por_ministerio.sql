@@ -77,7 +77,7 @@ select teste.deve_falhar(format(
 
 -- Criar uma escala de Louvor fora do papel de Mídia, para testar isolamento.
 reset role;
-select id as escala_louvor from public.escala e
+select e.id as escala_louvor from public.escala e
 join public.ministerio m on m.id = e.ministerio_id
 where m.nome = 'Louvor'
 order by e.alterada_em desc limit 1 \gset
