@@ -237,7 +237,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
             const escala = escalas.get(culto.id);
             if (escala?.estado !== 'publicada') continue;
             const porPapel = new Map((escala.escala_item ?? []).map((item) => [item.funcao_midia, item]));
-            linhas.push('', `* ${rotuloDoDia(culto.data, true)} · ${culto.nome} · ${formatarHorario(culto.horario)} *`);
+            linhas.push('', `*${rotuloDoDia(culto.data, true)} · ${culto.nome} · ${formatarHorario(culto.horario)}*`);
             linhas.push(...linhasDoCulto(culto, porPapel));
         }
         linhas.push('', '📲 Ver no IEJB Hub', `${location.origin}/#/midia/escala`);
