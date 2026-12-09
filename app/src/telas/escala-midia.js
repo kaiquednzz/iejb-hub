@@ -71,7 +71,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
             'aria-current': modo === 'montar' ? 'page' : null,
             hidden: true,
         }, 'Montar');
-        const acoes = modo === 'montar' ? h('div', { class: 'casa-acoes' }, compartilharMes) : null;
+        const acoes = h('div', { class: 'casa-acoes' }, compartilharMes);
         const cabecalho = h('div', { class: 'casa-topo' },
             h('div', { class: 'casa-linha' },
                 h('div', null,
@@ -153,13 +153,13 @@ export function telaEscalaMidia(conta, modo = 'escala') {
                 c.id,
                 c.escala?.find((e) => e.ministerio_id === ministerio.id) ?? null,
             ]));
+            const publicados = cultos.filter((c) => escalas.get(c.id)?.estado === 'publicada').length;
             if (modo === 'montar') {
-                const publicados = cultos.filter((c) => escalas.get(c.id)?.estado === 'publicada').length;
                 resumo.textContent = cultos.length + (cultos.length === 1 ? ' culto' : ' cultos') +
                     ' · ' + publicados + (publicados === 1 ? ' escala publicada' : ' escalas publicadas');
-                compartilharMes.href = linkDoWhatsApp(textoMes());
-                compartilharMes.hidden = publicados === 0;
             }
+            compartilharMes.href = linkDoWhatsApp(textoMes());
+            compartilharMes.hidden = publicados === 0;
             lista.removeAttribute('aria-busy');
             conteudo.removeAttribute('aria-busy');
             desenhar();
