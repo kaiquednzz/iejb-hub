@@ -22,7 +22,9 @@ export function telaEscalaMidia(conta, modo = 'escala') {
     let ministerio = null;
     let membros = [];
     let cultos = [];
+    let cultosDoMes = [];
     let escalas = new Map();
+    let escalasDoMes = new Map();
     let mes = dataMes(hojeEmBrasilia());
     let lidera = false;
     let rodadaCultos = 0;
@@ -134,33 +136,48 @@ export function telaEscalaMidia(conta, modo = 'escala') {
     async function carregarCultos() {
         const minhaRodada = ++rodadaCultos;
         const { inicio, fim } = intervaloAtual();
+        const [anoMes, numeroMes] = mes.split('-').map(Number);
+        const inicioMes = mesISO(anoMes, numeroMes - 1);
+        const fimMes = new Date(Date.UTC(anoMes, numeroMes, 0, 12)).toISOString().slice(0, 10);
         lista.setAttribute('aria-busy', 'true');
         conteudo.setAttribute('aria-busy', 'true');
         if (modo === 'montar') {
-            const [ano, numeroMes] = mes.split('-').map(Number);
-            tituloMes.textContent = MESES[numeroMes - 1].charAt(0).toUpperCase() + MESES[numeroMes - 1].slice(1) + ' de ' + ano;
+            tituloMes.textContent = MESES[numeroMes - 1].charAt(0).toUpperCase() + MESES[numeroMes - 1].slice(1) + ' de ' + anoMes;
         }
         try {
-            const { data, error } = await supabase.from('culto')
+            const selecionar = () => supabase.from('culto')
                 .select('id, nome, rotulo, data, horario, estado, escala ( id, ministerio_id, estado, escala_item ( id, pessoa_id, funcao_midia, pessoa:pessoa_id ( id, nome, apelido, foto ) ) )')
-                .eq('tem_louvor', true)
-                .gte('data', inicio).lte('data', fim)
-                .order('data').order('horario');
+                .eq('tem_louvor', true);
+            const consultaTela = selecionar().gte('data', inicio).lte('data', fim).order('data').order('horario');
+            const consultaMes = modo === 'montar'
+                ? null
+                : selecionar().gte('data', inicioMes).lte('data', fimMes).order('data').order('horario');
+            const [resTela, resMes] = await Promise.all([
+                consultaTela,
+                consultaMes ?? Promise.resolve(null),
+            ]);
             if (minhaRodada !== rodadaCultos) return;
-            if (error) throw error;
+            if (resTela.error) throw resTela.error;
+            if (resMes?.error) throw resMes.error;
 
-            cultos = (data ?? []).filter((c) => c.estado === 'ativo');
+            cultos = (resTela.data ?? []).filter((c) => c.estado === 'ativo');
+            cultosDoMes = (resMes?.data ?? resTela.data ?? []).filter((c) => c.estado === 'ativo');
             escalas = new Map(cultos.map((c) => [
                 c.id,
                 c.escala?.find((e) => e.ministerio_id === ministerio.id) ?? null,
             ]));
+            escalasDoMes = new Map(cultosDoMes.map((c) => [
+                c.id,
+                c.escala?.find((e) => e.ministerio_id === ministerio.id) ?? null,
+            ]));
             const publicados = cultos.filter((c) => escalas.get(c.id)?.estado === 'publicada').length;
+            const publicadosDoMes = cultosDoMes.filter((c) => escalasDoMes.get(c.id)?.estado === 'publicada').length;
             if (modo === 'montar') {
                 resumo.textContent = cultos.length + (cultos.length === 1 ? ' culto' : ' cultos') +
                     ' · ' + publicados + (publicados === 1 ? ' escala publicada' : ' escalas publicadas');
             }
             compartilharMes.href = linkDoWhatsApp(textoMes());
-            compartilharMes.hidden = publicados === 0;
+            compartilharMes.hidden = publicadosDoMes === 0;
             lista.removeAttribute('aria-busy');
             conteudo.removeAttribute('aria-busy');
             desenhar();
@@ -330,8 +347,8 @@ export function telaEscalaMidia(conta, modo = 'escala') {
         return cartao;
     }
 
-    function escalaVisivel(culto) {
-        const escala = escalas.get(culto.id);
+    function escalaVisivel(culto, mapa = escalas) {
+        const escala = mapa.get(culto.id);
         if (escala?.estado === 'rascunho' && !lidera) return null;
         return escala;
     }
@@ -413,8 +430,8 @@ export function telaEscalaMidia(conta, modo = 'escala') {
     function textoMes() {
         const [ano, numeroMes] = mes.split('-').map(Number);
         const linhas = ['*Escala de Mídia · ' + MESES[numeroMes - 1] + ' de ' + ano + '*'];
-        for (const culto of cultos) {
-            const escala = escalaVisivel(culto);
+        for (const culto of cultosDoMes) {
+            const escala = escalaVisivel(culto, escalasDoMes);
             if (escala?.estado !== 'publicada') continue;
             const porPapel = new Map((escala.escala_item ?? []).map((item) => [item.funcao_midia, item]));
             linhas.push('', '*' + rotuloDoDia(culto.data, true) + ' · ' + culto.nome + ' · ' + formatarHorario(culto.horario) + '*');
