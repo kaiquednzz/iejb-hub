@@ -1232,7 +1232,7 @@ const CULTO_MIDIA = {
 
 test('integrante de Mídia vê somente escalas publicadas e compartilha o mês', async ({ page, simular }) => {
     await simular.abrir('#/midia/escala', umaConta({ midia: true }), {
-        ministerio: MINISTERIO_MIDIA,
+        ministerio: [{ ...MINISTERIO_MIDIA[0], membro_ministerio: MEMBROS_MIDIA.map((v) => ({ ...v, e_lider: false })) }],
         culto: [CULTO_MIDIA, { ...CULTO_MIDIA, id: 'culto-midia-2', data: '2026-11-30',
             escala: [{ id: 'rascunho-midia', ministerio_id: MIDIA, estado: 'rascunho', escala_item: [] }] }],
     });
