@@ -1240,13 +1240,14 @@ test('integrante de Mídia vê somente escalas publicadas e compartilha o mês',
         culto: [CULTO_MIDIA, { ...CULTO_MIDIA, id: 'culto-midia-2', data: '2026-11-30', escala: [] }],
     });
     await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
-    await expect(page.locator('.midia-papeis').first()).toContainText('Foto e vídeo');
-    await expect(page.locator('.midia-papeis').first()).toContainText('Ana');
-    await expect(page.locator('.midia-papeis').first()).toContainText('Redes sociais');
-    await expect(page.locator('.midia-papeis').first()).toContainText('Davi');
-    await expect(page.locator('.midia-culto')).toHaveCount(2);
-    await expect(page.locator('.midia-culto').nth(1)).toContainText('Aguardando');
-    await expect(page.locator('.midia-lista')).not.toContainText('Rascunho');
+    await expect(page.locator('.semana-escala')).toHaveCount(1);
+    await expect(page.locator('.bloco-dia')).toHaveCount(2);
+    await expect(page.locator('.lista-pessoas').first()).toContainText('Foto e vídeo');
+    await expect(page.locator('.lista-pessoas').first()).toContainText('Ana');
+    await expect(page.locator('.lista-pessoas').first()).toContainText('Redes sociais');
+    await expect(page.locator('.lista-pessoas').first()).toContainText('Davi');
+    await expect(page.locator('.cartao-culto')).toHaveCount(2);
+    await expect(page.locator('.lista-cultos')).not.toContainText('Rascunho');
     await expect(page.locator('.midia-compartilhar-mes')).toBeVisible();
     await expect(page.locator('.midia-compartilhar-mes')).toHaveAttribute('href', /Escala%20de%20M%C3%ADdia/);
 });
@@ -1265,6 +1266,26 @@ test('líder de Mídia monta escala e salva várias pessoas juntas', async ({ pa
         .toMatchObject({ p_culto: 'culto-midia-1', p_foto_video: 'p-eu', p_redes_sociais: 'p-davi', p_publicar: false });
 });
 
+test('a permissão atual do ministério prevalece sobre a cópia antiga da sessão', async ({ page, simular }) => {
+    // A sessão ainda diz membro, mas o banco já promoveu a pessoa a líder.
+    // O roteador não pode redirecionar antes de a tela conferir o vínculo atual.
+    await simular.abrir('#/midia/montar', umaConta({ midia: true }), {
+        ministerio: MINISTERIO_MIDIA,
+        culto: [{ ...CULTO_MIDIA, escala: [] }],
+    });
+    await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Montar escala' })).toBeVisible();
+});
+
+test('falha ao carregar os cultos apresenta erro e opção de tentar novamente', async ({ page, simular }) => {
+    await simular.abrir('#/midia/escala', umaConta({ midia: true }), {
+        ministerio: MINISTERIO_MIDIA,
+        erros: { culto: { code: 'XX000', message: 'Falha simulada ao consultar cultos.' } },
+    });
+    await expect(page.getByText('Não foi possível carregar os cultos.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
+});
+
 test('integrante de Mídia não acessa a montagem', async ({ page, simular }) => {
     await simular.abrir('#/midia/montar', umaConta({ midia: true }), {
         ministerio: [{ ...MINISTERIO_MIDIA[0], membro_ministerio: MEMBROS_MIDIA.map((v) => ({ ...v, e_lider: false })) }],
@@ -1281,8 +1302,8 @@ test('admin pode consultar escala publicada de Mídia, sem poder montar', async 
         culto: [CULTO_MIDIA],
     });
     await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
-    await expect(page.locator('.midia-papeis').first()).toContainText('Foto e vídeo');
-    await expect(page.locator('.midia-papeis').first()).toContainText('Redes sociais');
+    await expect(page.locator('.lista-pessoas').first()).toContainText('Foto e vídeo');
+    await expect(page.locator('.lista-pessoas').first()).toContainText('Redes sociais');
     await expect(page.getByRole('link', { name: 'Montar' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Montar escala/ })).toHaveCount(0);
 });
