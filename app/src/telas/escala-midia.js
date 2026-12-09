@@ -3,7 +3,7 @@ import { h, icone, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { cabecalhoApp, avatar } from './moldura.js';
 import { hojeEmBrasilia, somarDias, formatarHorario, partesDaData, rotuloDoDia } from '../util/datas.js';
-import { avisar, abrirFolha } from '../util/folha.js';
+import { avisar, abrirFolha, confirmar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { botaoWhats, linkDoWhatsApp } from '../util/compartilhar.js';
 
@@ -381,17 +381,39 @@ export function telaEscalaMidia(conta, modo = 'escala') {
             escala?.estado === 'publicada' ? 'Salvar alterações' : 'Salvar rascunho');
         const publicar = escala?.estado === 'publicada' ? null
             : h('button', { type: 'button', class: 'botao-secundario botao-largo' }, 'Publicar escala');
+        const excluir = escala?.estado === 'rascunho'
+            ? h('button', { type: 'button', class: 'botao-texto-perigo' }, 'Excluir escala')
+            : null;
         const folha = abrirFolha({
             titulo: 'Responsáveis de Mídia',
             conteudo: h('div', { class: 'form midia-editor' },
                 h('p', { class: 'folha-texto' }, culto.nome + ' · ' + rotuloDoDia(culto.data, true) + ', ' + formatarHorario(culto.horario)),
                 h('p', { class: 'campo-dica' }, 'Defina quem cuida dos registros e quem faz a cobertura nas redes sociais.'),
                 membros.length < 2 ? h('p', { class: 'aviso-form', role: 'alert' }, 'Cadastre pelo menos duas pessoas ativas no ministério para montar esta escala.') : null,
-                listaCampos, aviso, salvar, publicar),
+                listaCampos, aviso, salvar, publicar, excluir),
         });
 
         salvar.addEventListener('click', () => executar(false));
         publicar?.addEventListener('click', () => executar(true));
+        excluir?.addEventListener('click', () => comCarregando(excluir, async () => {
+            const ok = await confirmar({
+                titulo: 'Excluir esta escala?',
+                texto: 'Os responsáveis definidos neste rascunho serão removidos. O culto continua no calendário.',
+                botao: 'Excluir escala',
+                perigo: true,
+            });
+            if (!ok) return;
+            const { error } = await supabase.from('escala').delete()
+                .eq('id', escala.id)
+                .eq('estado', 'rascunho');
+            if (error) {
+                aviso.textContent = mensagemDoBanco(error);
+                return;
+            }
+            folha.fechar();
+            avisar('Escala excluída.');
+            await carregarCultos();
+        }));
 
         async function executar(publicarAgora) {
             const fotoVideo = campos.find((c) => c.papel.chave === 'foto_video').select.value;
