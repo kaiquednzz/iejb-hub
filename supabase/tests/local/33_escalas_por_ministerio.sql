@@ -81,6 +81,9 @@ values (:'culto_com_louvor', :'midia')
 returning id as escala_rascunho \gset
 select teste.ok((select count(*) = 1 from public.escala where id = :'escala_rascunho'),
   'líder de Mídia vê seu próprio rascunho');
+select teste.deve_falhar(
+  format('update public.escala set estado = %L where id = %L', 'publicada', :'escala_rascunho'),
+  'o banco impede publicar escala vazia');
 
 select teste.entrar('avulso@teste'); -- Avu: integrante de Mídia, não líder.
 select teste.ok((select count(*) = 1 from public.escala where id = :'escala_midia'),
