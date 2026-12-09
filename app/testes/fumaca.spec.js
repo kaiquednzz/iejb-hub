@@ -1286,6 +1286,7 @@ test('líder de Mídia consegue excluir um rascunho sem excluir o culto', async 
         ministerio: MINISTERIO_MIDIA,
         culto: [rascunho],
     });
+    await page.locator('.bloco-dia').first().click();
     await page.getByRole('button', { name: 'Editar responsáveis' }).click();
     await page.getByRole('button', { name: 'Excluir escala' }).click();
     await page.getByRole('button', { name: 'Excluir escala' }).last().click();
