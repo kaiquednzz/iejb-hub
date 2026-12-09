@@ -7,7 +7,7 @@
 
 reset role;
 insert into public.ministerio (nome) values ('Mídia'), ('Recepção');
-select id as recepcao from public.ministerio where nome = 'Recepção' \\gset
+select id as recepcao from public.ministerio where nome = 'Recepção' \gset
 select id as midia from public.ministerio where nome = 'Mídia' \gset
 select id as louvor from public.ministerio where nome = 'Louvor' \gset
 select id as p_mem from public.pessoa where apelido = 'Mem' \gset
