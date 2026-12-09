@@ -112,3 +112,22 @@
     .midia-papel { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; padding-inline: 9px; }
     .midia-papel-pessoa { max-width: 105px; font-size: 12px; }
 }
+
+
+/* Mídia usa a mesma estrutura semanal da Escala do Louvor. */
+.tela-midia .casa-topo { margin-bottom: 22px; }
+.tela-midia .lista-cultos { display: grid; gap: 18px; }
+.tela-midia .semana-escala-grupo { background: var(--cor-marca-fundo); }
+.tela-midia .midia-lista-pessoas { margin-top: 0; }
+.tela-midia .midia-lista-pessoas li { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.tela-midia .midia-lista-pessoas .pessoa-instrumento { max-width: 125px; }
+.tela-midia .midia-editar,
+.tela-midia .midia-whats { width: 100%; margin: 14px 0 0; }
+.tela-midia .midia-compartilhar-mes { min-height: 42px; }
+.tela-midia .midia-compartilhar-mes[hidden] { display: none; }
+.tela-midia .mes-navegacao { margin-top: 8px; }
+.tela-midia .mes-resumo { margin-bottom: 18px; }
+@media (max-width: 480px) {
+    .tela-midia .midia-lista-pessoas .pessoa-instrumento { max-width: 104px; font-size: 12px; }
+    .tela-midia .casa-topo { margin-bottom: 18px; }
+}
