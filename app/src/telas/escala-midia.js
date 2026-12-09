@@ -92,6 +92,8 @@ export function telaEscalaMidia(conta, modo = 'escala') {
         conteudo.querySelector('.midia-resumo').textContent = cultos.length
             ? `${cultos.length} ${cultos.length === 1 ? 'culto' : 'cultos'} neste mês`
             : 'Nenhum culto ativo neste mês.';
+        compartilharMes.href = linkDoWhatsApp(textoMes());
+        compartilharMes.hidden = !cultos.some((c) => escalas.get(c.id)?.estado === 'publicada');
         desenhar();
     }
 
@@ -190,13 +192,28 @@ export function telaEscalaMidia(conta, modo = 'escala') {
         }
     }
 
+    function textoMes() {
+        const [ano, numeroMes] = mes.split('-').map(Number);
+        const linhas = [`*Escala de Mídia · ${MESES[numeroMes - 1]} de ${ano}*`];
+        for (const culto of cultos) {
+            const escala = escalas.get(culto.id);
+            if (escala?.estado !== 'publicada') continue;
+            const pessoas = (escala.escala_item ?? []).map((item) =>
+                nomePessoa(item.pessoa ?? membros.find((p) => p.id === item.pessoa_id) ?? {}));
+            linhas.push('', `*${rotuloDoDia(culto.data, true)} · ${culto.nome} · ${formatarHorario(culto.horario)}*`);
+            linhas.push(pessoas.length ? pessoas.map((n) => `• ${n}`).join('\\n') : 'Sem pessoas escaladas.');
+        }
+        linhas.push('', '📲 Ver no IEJB Hub', `${location.origin}/#/midia/escala`);
+        return linhas.join('\\n');
+    }
+
     function textoWhats(culto, itens) {
         const nomes = itens.map((i) => nomePessoa(i.pessoa ?? membros.find((p) => p.id === i.pessoa_id) ?? {}));
         return [
             `*Escala de Mídia · ${culto.nome}*`,
             `${rotuloDoDia(culto.data, true)} · ${formatarHorario(culto.horario)}`,
             '', '*Pessoas escaladas*', ...nomes.map((n) => `• ${n}`),
-            '', '📲 Ver no IEJB Hub', `${location.origin}/#/midia`,
+            '', '📲 Ver no IEJB Hub', `${location.origin}/#/midia/escala`,
         ].join('\\n');
     }
 
