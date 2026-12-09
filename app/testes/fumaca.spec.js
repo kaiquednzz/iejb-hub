@@ -1258,7 +1258,7 @@ test('integrante de Mídia vê somente escalas publicadas e compartilha o mês',
     await expect(page.locator('.midia-compartilhar-mes')).toHaveAttribute('href', /Escala%20de%20M%C3%ADdia/);
     const link = new URL(await page.locator('.midia-compartilhar-mes').getAttribute('href'));
     const mensagem = link.searchParams.get('text');
-    expect(mensagem).toContain('01 de novembro');
+    expect(mensagem).toContain('Domingo, 1 de nov.');
     expect(mensagem).toContain('Foto e vídeo: Ana');
     expect(mensagem).toContain('Redes sociais: Davi');
 });
