@@ -12,6 +12,7 @@ select id as louvor from public.ministerio where nome = 'Louvor' \gset
 select id as p_mem from public.pessoa where apelido = 'Mem' \gset
 select id as p_avu from public.pessoa where apelido = 'Avu' \gset
 select id as p_gabi from public.pessoa where apelido = 'Gabi' \gset
+select id as p_gui from public.pessoa where apelido = 'Gui' \gset
 select id as culto_midia from public.culto
 where estado = 'ativo' and not tem_louvor order by data, horario limit 1 \gset
 select id as culto_rascunho from public.culto
@@ -35,7 +36,7 @@ select teste.deve_falhar(format(
 -- Fixture de liderança/equipe criada pelo papel de sistema do teste.
 reset role;
 insert into public.membro_ministerio (pessoa_id, ministerio_id, e_lider)
-values (:'p_mem', :'midia', true), (:'p_avu', :'midia', false);
+values (:'p_mem', :'midia', true), (:'p_avu', :'midia', false), (:'p_gabi', :'midia', false);
 
 -- A liderança de Mídia pode escalar em culto sem louvor.
 set role authenticated;
@@ -65,12 +66,23 @@ select teste.deve_falhar(format(
   'select public.definir_funcoes_midia_culto(%L, %L, %L, true)',
   :'culto_midia', :'p_mem', :'p_mem'),
   'a mesma pessoa não pode ocupar as duas funções');
+-- Substituir uma pessoa em escala publicada precisa funcionar na mesma transação.
+select public.definir_funcoes_midia_culto(:'culto_midia', :'p_gabi', :'p_mem', true);
+select teste.ok((select count(*) = 2 from public.escala_item where escala_id = :'escala_midia'),
+  'substituição em escala publicada mantém exatamente duas pessoas');
+select teste.ok((select pessoa_id = :'p_gabi' from public.escala_item
+  where escala_id = :'escala_midia' and funcao_midia = 'foto_video'),
+  'a nova pessoa assume Foto e vídeo sem despublicar a escala');
+
 select teste.deve_falhar(format(
   'select public.definir_funcoes_midia_culto(%L, %L, %L, true)',
-  :'culto_midia', :'p_gabi', :'p_mem'),
+  :'culto_midia', :'p_gui', :'p_mem'),
   'pessoa que não integra Mídia não pode ser escalada');
 select teste.ok((select count(*) = 2 from public.escala_item where escala_id = :'escala_midia'),
   'falha de validação não deixa exclusão parcial');
+select teste.ok((select pessoa_id = :'p_gabi' from public.escala_item
+  where escala_id = :'escala_midia' and funcao_midia = 'foto_video'),
+  'falha ao escalar pessoa externa preserva a pessoa anterior');
 select teste.deve_falhar(format(
   'select public.definir_pessoas_escala(%L, array[%L]::uuid[], false)',
   :'escala_midia', :'p_mem'),
