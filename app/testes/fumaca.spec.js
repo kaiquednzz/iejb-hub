@@ -1240,7 +1240,10 @@ test('integrante de Mídia vê somente escalas publicadas e compartilha o mês',
         culto: [CULTO_MIDIA, { ...CULTO_MIDIA, id: 'culto-midia-2', data: '2026-11-30', escala: [] }],
     });
     await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
-    await expect(page.locator('.midia-papeis').first()).toContainText(['Foto e vídeo', 'Ana', 'Redes sociais', 'Davi']);
+    await expect(page.locator('.midia-papeis').first()).toContainText('Foto e vídeo');
+    await expect(page.locator('.midia-papeis').first()).toContainText('Ana');
+    await expect(page.locator('.midia-papeis').first()).toContainText('Redes sociais');
+    await expect(page.locator('.midia-papeis').first()).toContainText('Davi');
     await expect(page.locator('.midia-culto')).toHaveCount(2);
     await expect(page.locator('.midia-culto').nth(1)).toContainText('Aguardando');
     await expect(page.locator('.midia-culto')).not.toContainText('Rascunho');
