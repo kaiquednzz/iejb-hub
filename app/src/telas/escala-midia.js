@@ -4,7 +4,7 @@ import { supabase } from '../supabase.js';
 import { cabecalhoApp } from './moldura.js';
 import { nomeCurto } from '../sessao.js';
 import { hojeEmBrasilia, somarDias, formatarHorario, partesDaData, rotuloDoDia } from '../util/datas.js';
-import { avisar } from '../util/folha.js';
+import { avisar, abrirFolha } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { botaoWhats, linkDoWhatsApp } from '../util/compartilhar.js';
 
@@ -136,58 +136,42 @@ export function telaEscalaMidia(conta) {
             if (error) { ocupado = false; return avisar(mensagemDoBanco(error)); }
             escala = { id: data.id, estado: data.estado, escala_item: [] };
         }
+
         const escolhidos = new Set(atuais);
-        const aviso = h('p', { class: 'campo-dica', role: 'status' }, 'As pessoas selecionadas serão escaladas neste culto.');
+        const aviso = h('p', { class: 'campo-dica', role: 'status' },
+            'As alterações ficam restritas a este culto. A equipe recebe aviso quando uma escala publicada muda.');
         const opcoes = h('div', { class: 'midia-opcoes' }, membros.length
             ? membros.map((p) => {
+                const linha = h('label', { class: 'midia-opcao' });
                 const check = h('input', { type: 'checkbox', checked: escolhidos.has(p.id), value: p.id });
                 check.addEventListener('change', () => check.checked ? escolhidos.add(p.id) : escolhidos.delete(p.id));
-                return h('label', { class: 'midia-opcao' }, check,
-                    h('span', { class: 'midia-opcao-nome' }, nomePessoa(p)));
+                linha.append(check, h('span', { class: 'midia-opcao-nome' }, nomePessoa(p)));
+                return linha;
             })
             : [h('p', { class: 'ministerio-vazio' }, 'Não há integrantes ativos cadastrados.')]);
-        const salvar = h('button', { type: 'button', class: 'botao-principal botao-largo' }, 'Salvar rascunho');
-        const publicar = h('button', { type: 'button', class: 'botao-secundario botao-largo' }, 'Publicar escala');
+        const salvar = h('button', { type: 'button', class: 'botao-principal botao-largo' },
+            escala.estado === 'publicada' ? 'Salvar alterações' : 'Salvar rascunho');
+        const publicar = escala.estado === 'publicada' ? null
+            : h('button', { type: 'button', class: 'botao-secundario botao-largo' }, 'Publicar escala');
         const conteudoFolha = h('div', { class: 'form midia-editor' },
             h('p', { class: 'folha-texto' }, `${culto.nome} · ${rotuloDoDia(culto.data)}, ${formatarHorario(culto.horario)}`),
-            h('p', { class: 'campo-dica' }, 'Marque uma ou mais pessoas. Você pode salvar como rascunho e publicar quando estiver pronto.'),
+            h('p', { class: 'campo-dica' }, 'Marque todas as pessoas que vão servir neste culto.'),
             opcoes, aviso, salvar, publicar);
-        const { abrirFolha } = await import('../util/folha.js');
-        const folha = abrirFolha({ titulo: 'Montar escala de Mídia', conteudo: conteudoFolha });
+        const folha = abrirFolha({ titulo: 'Escala de Mídia', conteudo: conteudoFolha });
         ocupado = false;
-
         salvar.addEventListener('click', () => executar(false));
-        publicar.addEventListener('click', () => executar(true));
+        publicar?.addEventListener('click', () => executar(true));
 
         async function executar(publicarAgora) {
             await comCarregando(publicarAgora ? publicar : salvar, async () => {
-                const novos = [...escolhidos];
-                if (publicarAgora && novos.length === 0) {
-                    aviso.textContent = 'Selecione pelo menos uma pessoa antes de publicar.';
-                    return;
-                }
-                const { data: atuaisBanco, error: erroBusca } = await supabase.from('escala_item')
-                    .select('id, pessoa_id').eq('escala_id', escala.id);
-                if (erroBusca) { aviso.textContent = mensagemDoBanco(erroBusca); return; }
-                const idsAtuais = new Set((atuaisBanco ?? []).map((i) => i.pessoa_id));
-                const remover = [...idsAtuais].filter((id) => !escolhidos.has(id));
-                const adicionar = novos.filter((id) => !idsAtuais.has(id));
-                if (remover.length) {
-                    const { error } = await supabase.from('escala_item').delete().eq('escala_id', escala.id).in('pessoa_id', remover);
-                    if (error) { aviso.textContent = mensagemDoBanco(error); return; }
-                }
-                if (adicionar.length) {
-                    const { error } = await supabase.from('escala_item').insert(adicionar.map((pessoa_id) => ({
-                        escala_id: escala.id, pessoa_id, instrumento_exibido: [],
-                    })));
-                    if (error) { aviso.textContent = mensagemDoBanco(error); return; }
-                }
-                if (publicarAgora) {
-                    const { error } = await supabase.from('escala').update({ estado: 'publicada' }).eq('id', escala.id);
-                    if (error) { aviso.textContent = mensagemDoBanco(error); return; }
-                }
+                const { error } = await supabase.rpc('definir_pessoas_escala', {
+                    p_escala: escala.id,
+                    p_pessoas: [...escolhidos],
+                    p_publicar: publicarAgora,
+                });
+                if (error) { aviso.textContent = mensagemDoBanco(error); return; }
                 folha.fechar();
-                avisar(publicarAgora ? 'Escala publicada.' : 'Rascunho salvo.');
+                avisar(publicarAgora ? 'Escala publicada.' : 'Escala salva.');
                 await carregarCultos();
             });
         }
