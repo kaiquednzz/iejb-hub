@@ -22,6 +22,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
     let lidera = false;
     let ocupado = false;
 
+    const compartilharMes = h('a', { class: 'midia-compartilhar-mes', target: '_blank', rel: 'noopener noreferrer' }, icone('whatsapp'), 'Compartilhar mês');
     const conteudo = h('main', { id: 'conteudo', class: 'app-conteudo midia-conteudo', 'aria-busy': 'true' },
         h('header', { class: 'midia-topo' },
             h('div', null, h('p', { class: 'casa-ministerio' }, 'Ministério de'),
@@ -30,7 +31,8 @@ export function telaEscalaMidia(conta, modo = 'escala') {
             h('nav', { class: 'subnav midia-subnav', 'aria-label': 'Partes da escala de Mídia' },
                 h('a', { href: '#/midia/escala', 'aria-current': modo === 'escala' ? 'page' : null }, 'Escala'),
                 liderNavLink()),
-            h('a', { class: 'midia-voltar', href: '#/ministerios' }, 'Ministérios')),
+            h('div', { class: 'midia-acoes-topo' }, compartilharMes,
+                h('a', { class: 'midia-voltar', href: '#/ministerios' }, 'Ministérios'))),
         h('div', { class: 'midia-mes' },
             botaoSeta(-1), h('div', { class: 'midia-mes-titulo', 'aria-live': 'polite' }, 'Carregando…'), botaoSeta(1)),
         h('div', { class: 'midia-resumo' }),
@@ -66,6 +68,8 @@ export function telaEscalaMidia(conta, modo = 'escala') {
         const vinculos = (m.membro_ministerio ?? []).filter((v) => v.ativo && v.pessoa?.ativa);
         membros = vinculos.map((v) => v.pessoa).sort((a,b) => nomePessoa(a).localeCompare(nomePessoa(b), 'pt-BR'));
         lidera = vinculos.some((v) => v.pessoa_id === conta.pessoa?.id && v.e_lider);
+        const linkMontar = conteudo.querySelector('.midia-subnav a[href="#/midia/montar"]');
+        if (linkMontar) linkMontar.hidden = !lidera;
         if (modo === 'montar' && !lidera) { location.hash = '#/midia/escala'; return; }
         await carregarCultos();
     }
