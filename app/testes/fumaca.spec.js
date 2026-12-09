@@ -1,6 +1,6 @@
 // Testes de fumaça: cada um abre uma tela como uma pessoa de verdade usaria
 // e confere o essencial. Supabase simulado (simulador.js).
-import { test, expect, umaConta, MINISTERIOS, LOUVOR, KIDS } from './simulador.js';
+import { test, expect, umaConta, MINISTERIOS, LOUVOR, KIDS, MIDIA } from './simulador.js';
 
 // Nenhuma tela pode estourar erro no console
 test.beforeEach(async ({ page }, info) => {
@@ -1214,4 +1214,55 @@ test('Sair da tela de espera também desliga os avisos deste aparelho (D165)', a
     await page.getByRole('button', { name: 'Sair' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entrar');
     expect(simular.chamadas.find((c) => c.tabela === 'dispositivo_push')).toMatchObject({ metodo: 'DELETE' });
+});
+
+
+const MEMBROS_MIDIA = [
+    { pessoa_id: 'p-eu', e_lider: true, ativo: true, pessoa: { id: 'p-eu', nome: 'Ana Souza', apelido: 'Ana', foto: null, ativa: true } },
+    { pessoa_id: 'p-davi', e_lider: false, ativo: true, pessoa: { id: 'p-davi', nome: 'Davi Lima', apelido: 'Davi', foto: null, ativa: true } },
+];
+const MINISTERIO_MIDIA = [{ id: MIDIA, nome: 'Mídia', ativo: true, membro_ministerio: MEMBROS_MIDIA }];
+const CULTO_MIDIA = {
+    id: 'culto-midia-1', nome: 'Culto da Família', rotulo: null, data: '2026-11-29',
+    horario: '18:00:00', estado: 'ativo',
+    escala: [{ id: 'escala-midia-1', ministerio_id: MIDIA, estado: 'publicada',
+        escala_item: [{ id: 'item-midia-1', pessoa_id: 'p-davi',
+            pessoa: { id: 'p-davi', nome: 'Davi Lima', apelido: 'Davi', foto: null } }] }],
+};
+
+test('integrante de Mídia vê somente escalas publicadas e compartilha o mês', async ({ page, simular }) => {
+    await simular.abrir('#/midia/escala', umaConta({ midia: true }), {
+        ministerio: MINISTERIO_MIDIA,
+        culto: [CULTO_MIDIA, { ...CULTO_MIDIA, id: 'culto-midia-2', data: '2026-11-30',
+            escala: [{ id: 'rascunho-midia', ministerio_id: MIDIA, estado: 'rascunho', escala_item: [] }] }],
+    });
+    await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
+    await expect(page.locator('.midia-escalados')).toContainText('Davi');
+    await expect(page.locator('.midia-culto')).toHaveCount(2);
+    await expect(page.locator('.midia-culto').nth(1)).toContainText('A escala ainda não foi publicada.');
+    await expect(page.locator('.midia-culto')).not.toContainText('Rascunho');
+    await expect(page.locator('.midia-compartilhar-mes')).toBeVisible();
+    await expect(page.locator('.midia-compartilhar-mes')).toHaveAttribute('href', /Escala%20de%20M%C3%ADdia/);
+});
+
+test('líder de Mídia monta escala e salva várias pessoas juntas', async ({ page, simular }) => {
+    await simular.abrir('#/midia/montar', umaConta({ midia: true, liderMidia: true }), {
+        ministerio: MINISTERIO_MIDIA,
+        culto: [{ ...CULTO_MIDIA, escala: [] }],
+    });
+    await page.getByRole('button', { name: 'Montar escala' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByLabel('Davi').check();
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'definir_pessoas_escala')?.args)
+        .toMatchObject({ p_escala: 'escala-nova', p_pessoas: ['p-davi'], p_publicar: false });
+});
+
+test('integrante de Mídia não acessa a montagem', async ({ page, simular }) => {
+    await simular.abrir('#/midia/montar', umaConta({ midia: true }), {
+        ministerio: [{ ...MINISTERIO_MIDIA[0], membro_ministerio: MEMBROS_MIDIA.map((v) => ({ ...v, e_lider: false })) }],
+        culto: [CULTO_MIDIA],
+    });
+    await expect(page).toHaveURL(/#\/midia\/escala$/);
+    await expect(page.getByRole('link', { name: 'Montar' })).toHaveCount(0);
 });
