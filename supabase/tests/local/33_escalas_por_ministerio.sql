@@ -30,8 +30,11 @@ select teste.deve_falhar(format(
   'Recepção não recebe escala');
 
 -- Admin define a liderança e a equipe de Mídia.
+reset role;
+select set_config('request.jwt.claims',
+  json_build_object('sub', (select id from public.conta where login = 'kaique@teste'))::text,
+  false);
 set role authenticated;
-select teste.entrar('kaique@teste');
 insert into public.membro_ministerio (pessoa_id, ministerio_id, e_lider)
 values (:'p_mem', :'midia', true), (:'p_avu', :'midia', false);
 
