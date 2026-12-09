@@ -65,3 +65,4 @@ cenario 29_apurar_leve.sql
 cenario 30_sair_do_ranking.sql
 cenario 31_eventos_no_caderno.sql
 cenario 32_colecao.sql
+cenario 33_escalas_por_ministerio.sql
