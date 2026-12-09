@@ -116,7 +116,7 @@ function rotaAberta(conta) {
     const h = location.hash;
     if (LINK_DE_CULTO.test(h)) return veEscalaDoLouvor(conta) ? '#/escala' : '#/repertorios';
     if (h === '#/escala' && !veEscalaDoLouvor(conta)) return '#/repertorios';
-    if (h.startsWith('#/midia/') && !serveNoMinisterio(conta, 'Mídia')) return '#/ministerios';
+    if (h.startsWith('#/midia/') && !serveNoMinisterio(conta, 'Mídia') && !conta.e_administrador) return '#/ministerios';
     if (h === '#/midia/montar' && !eLiderNoMinisterio(conta, 'Mídia')) return '#/midia/escala';
     if (LINK_DO_MURAL.test(h)) return '#/inicio';
     if (PAGINA_DE_MINISTERIO.test(h) || PERFIL.test(h)) return h;
