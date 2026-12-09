@@ -27,7 +27,7 @@ select teste.deve_falhar(format(
 -- Admin define a liderança e a equipe de Mídia.
 reset role;
 select set_config('request.jwt.claims',
-  json_build_object('sub', (select id from public.conta where login = 'kaique@teste'))::text,
+  json_build_object('sub', (select id from public.conta where login = 'lider@teste'))::text,
   false);
 set role authenticated;
 insert into public.membro_ministerio (pessoa_id, ministerio_id, e_lider)
