@@ -120,7 +120,7 @@ select teste.deve_falhar(format(
 
 select set_config('test.escala_midia', :'escala_midia', false);
 select set_config('test.p_mem', :'p_mem', false);
-do $
+do $test$
 begin
   begin
     update public.escala_item
@@ -133,8 +133,8 @@ begin
     raise notice 'ok: a chave única impede duas pessoas na mesma função';
   end;
 end;
-$;
-do $
+$test$;
+do $test$
 begin
   begin
     delete from public.escala_item
@@ -146,7 +146,7 @@ begin
     raise notice 'ok: escala publicada não pode perder uma das duas funções';
   end;
 end;
-$$;
+$test$;
 select teste.ok((select count(*) = 2 from public.escala_item where escala_id = :'escala_midia'),
   'tentativa de remoção inválida foi revertida');
 
