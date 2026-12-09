@@ -74,6 +74,7 @@ export const test = base.extend({
                 return responder(rota, { Key: 'ok' });
             }
             const rest = caminho.replace('/rest/v1/', '');
+            if (dados.erros?.[rest]) return responder(rota, dados.erros[rest], dados.erros[rest].status ?? 500);
             if (rest.startsWith('rpc/')) {
                 const nome = rest.slice(4);
                 chamadas.push({ rpc: nome, args: corpo });
