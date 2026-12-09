@@ -13,7 +13,7 @@ const dataMes = (data) => data.slice(0, 7);
 const mesISO = (ano, mes) => `${ano}-${String(mes + 1).padStart(2, '0')}-01`;
 const nomePessoa = (p) => nomeCurto(p, 'Pessoa');
 
-export function telaEscalaMidia(conta) {
+export function telaEscalaMidia(conta, modo = 'escala') {
     let ministerio = null;
     let membros = [];
     let cultos = [];
@@ -27,6 +27,9 @@ export function telaEscalaMidia(conta) {
             h('div', null, h('p', { class: 'casa-ministerio' }, 'Ministério de'),
                 h('h1', { class: 'casa-nome' }, 'Mídia'),
                 h('p', { class: 'subtitulo-tela' }, 'Quem está servindo em cada culto.')),
+            h('nav', { class: 'subnav midia-subnav', 'aria-label': 'Partes da escala de Mídia' },
+                h('a', { href: '#/midia/escala', 'aria-current': modo === 'escala' ? 'page' : null }, 'Escala'),
+                liderNavLink()),
             h('a', { class: 'midia-voltar', href: '#/ministerios' }, 'Ministérios')),
         h('div', { class: 'midia-mes' },
             botaoSeta(-1), h('div', { class: 'midia-mes-titulo', 'aria-live': 'polite' }, 'Carregando…'), botaoSeta(1)),
@@ -50,6 +53,10 @@ export function telaEscalaMidia(conta) {
         return b;
     }
 
+    function liderNavLink() {
+        return h('a', { href: '#/midia/montar', 'aria-current': modo === 'montar' ? 'page' : null, hidden: !lidera }, 'Montar');
+    }
+
     async function carregar() {
         const { data: m, error } = await supabase.from('ministerio')
             .select('id, nome, ativo, membro_ministerio ( pessoa_id, e_lider, ativo, pessoa:pessoa_id ( id, nome, apelido, foto, ativa ) )')
@@ -59,6 +66,7 @@ export function telaEscalaMidia(conta) {
         const vinculos = (m.membro_ministerio ?? []).filter((v) => v.ativo && v.pessoa?.ativa);
         membros = vinculos.map((v) => v.pessoa).sort((a,b) => nomePessoa(a).localeCompare(nomePessoa(b), 'pt-BR'));
         lidera = vinculos.some((v) => v.pessoa_id === conta.pessoa?.id && v.e_lider);
+        if (modo === 'montar' && !lidera) { location.hash = '#/midia/escala'; return; }
         await carregarCultos();
     }
 
@@ -111,7 +119,7 @@ export function telaEscalaMidia(conta) {
                     h('span', { class: 'midia-ponto' }), nomePessoa(item.pessoa ?? membros.find((p) => p.id === item.pessoa_id) ?? {}))))
                     : h('p', { class: 'midia-vazio' }, publicada ? 'Ninguém escalado.' : lidera ? 'Ainda sem pessoas.' : 'A escala ainda não foi publicada.')),
         );
-        if (lidera) {
+        if (lidera && modo === 'montar') {
             const editar = h('button', { type: 'button', class: 'botao-secundario botao-largo midia-editar' },
                 icone('pessoas'), publicada ? 'Editar escala' : escala ? 'Continuar montagem' : 'Montar escala');
             editar.addEventListener('click', () => abrirEditor(culto, escala, selecionados));
@@ -119,7 +127,7 @@ export function telaEscalaMidia(conta) {
         } else if (publicada && itens.length) {
             card.append(botaoWhats({ rotulo: `Compartilhar escala de ${culto.nome} no WhatsApp`, texto: () => textoWhats(culto, itens), classe: 'midia-whats' }));
         }
-        if (lidera && publicada && itens.length) {
+        if (lidera && publicada && itens.length && modo === 'montar') {
             card.append(botaoWhats({ rotulo: `Compartilhar escala de ${culto.nome} no WhatsApp`, texto: () => textoWhats(culto, itens), classe: 'midia-whats' }));
         }
         return card;
