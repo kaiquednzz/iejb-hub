@@ -204,7 +204,7 @@ async function decidirTela() {
 //   avanca  → entrou num nível mais fundo (Ministérios → Louvor): empurra da direita
 //   volta   → o contrário: a tela de antes volta da esquerda
 const ABAS = ['#/inicio', '#/agenda', '#/ministerios', '#/voce'];
-const IRMAS = ['#/escala', '#/montar', '#/repertorios', '#/equipe'];
+const IRMAS = ['#/escala', '#/montar', '#/repertorios', '#/equipe', '#/midia/escala', '#/midia/montar'];
 const nivel = (rota) => (ABAS.includes(rota) || rota === '' ? 0 : 1);
 let rotaAnterior = location.hash;
 function tipoDeTroca(de, para) {
