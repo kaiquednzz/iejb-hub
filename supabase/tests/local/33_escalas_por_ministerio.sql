@@ -66,6 +66,12 @@ select teste.deve_falhar(format(
   'select public.definir_funcoes_midia_culto(%L, %L, %L, true)',
   :'culto_midia', :'p_gabi', :'p_mem'),
   'pessoa que não integra Mídia não pode ser escalada');
+select teste.ok((select count(*) = 2 from public.escala_item where escala_id = :'escala_midia'),
+  'falha de validação não deixa exclusão parcial');
+select teste.deve_falhar(format(
+  'select public.definir_pessoas_escala(%L, array[%L]::uuid[], false)',
+  :'escala_midia', :'p_mem'),
+  'RPC genérica não pode ignorar as duas funções de Mídia');
 
 -- Um integrante comum não monta a escala.
 select teste.entrar('avulso@teste');
@@ -114,7 +120,21 @@ select teste.deve_falhar(format(
 
 select set_config('test.escala_midia', :'escala_midia', false);
 select set_config('test.p_mem', :'p_mem', false);
-do $$
+do $
+begin
+  begin
+    update public.escala_item
+    set funcao_midia = 'foto_video'
+    where escala_id = current_setting('test.escala_midia')::uuid
+      and funcao_midia = 'redes_sociais';
+    set constraints escala_item_escala_funcao_midia_key immediate;
+    raise exception 'FALHOU: duas pessoas ocuparam a mesma função';
+  exception when unique_violation then
+    raise notice 'ok: a chave única impede duas pessoas na mesma função';
+  end;
+end;
+$;
+do $
 begin
   begin
     delete from public.escala_item
