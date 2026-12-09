@@ -25,6 +25,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
     let mes = dataMes(hojeEmBrasilia());
     let lidera = false;
     let ocupado = false;
+    let rodadaCultos = 0;
 
     const compartilharMes = h('a', { class: 'midia-compartilhar-mes', hidden: true, target: '_blank', rel: 'noopener noreferrer' },
         icone('whatsapp'), 'Compartilhar mês');
@@ -80,6 +81,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
     }
 
     async function carregarCultos() {
+        const minhaRodada = ++rodadaCultos;
         const [ano, numeroMes] = mes.split('-').map(Number);
         const inicio = mesISO(ano, numeroMes - 1);
         const fim = somarDias(mesISO(ano, numeroMes), -1);
@@ -89,6 +91,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
         const { data, error } = await supabase.from('culto')
             .select('id, nome, rotulo, data, horario, estado, escala ( id, ministerio_id, estado, escala_item ( id, pessoa_id, funcao_midia, pessoa:pessoa_id ( id, nome, apelido, foto ) ) )')
             .gte('data', inicio).lte('data', fim).order('data').order('horario');
+        if (minhaRodada !== rodadaCultos) return;
         lista.removeAttribute('aria-busy');
         if (error) return falha(mensagemDoBanco(error));
         cultos = (data ?? []).filter((c) => c.estado === 'ativo');
@@ -254,6 +257,7 @@ export function telaEscalaMidia(conta, modo = 'escala') {
     }
 
     function falha(texto) {
+        compartilharMes.hidden = true;
         const lista = conteudo.querySelector('.midia-lista');
         lista.removeAttribute('aria-busy');
         lista.replaceChildren(h('div', { class: 'estado-vazio' }, h('p', null, texto),
