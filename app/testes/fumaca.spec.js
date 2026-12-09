@@ -1276,7 +1276,7 @@ test('integrante de Mídia não acessa a montagem', async ({ page, simular }) =>
 
 test('admin pode consultar escala publicada de Mídia, sem poder montar', async ({ page, simular }) => {
     await simular.abrir('#/midia/escala', umaConta({ admin: true }), {
-        ministerio: MINISTERIOS.map((m) => m.nome === 'Mídia' ? { ...m, membro_ministerio: MEMBROS_MIDIA } : m),
+        ministerio: MINISTERIOS.map((m) => m.nome === 'Mídia' ? { ...m, membro_ministerio: [] } : m),
         culto: [CULTO_MIDIA],
     });
     await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
