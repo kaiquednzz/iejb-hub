@@ -42,7 +42,7 @@ import { telaInicio } from './telas/inicio.js';
 import { telaRepertorios } from './telas/repertorios.js';
 import { telaCaderno } from './telas/caderno.js';
 import { telaFinanceiro } from './telas/financeiro/index.js';
-import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, veEscalaDoLouvor, serveNoMinisterio, eLiderNoMinisterio } from './sessao.js';
+import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, veEscalaDoLouvor } from './sessao.js';
 import { sincronizarPush } from './util/push.js';
 import { limparRetornoDoGoogle } from './util/google.js';
 import { telaErro } from './telas/erro.js';
@@ -116,8 +116,9 @@ function rotaAberta(conta) {
     const h = location.hash;
     if (LINK_DE_CULTO.test(h)) return veEscalaDoLouvor(conta) ? '#/escala' : '#/repertorios';
     if (h === '#/escala' && !veEscalaDoLouvor(conta)) return '#/repertorios';
-    if (h.startsWith('#/midia/') && !serveNoMinisterio(conta, 'Mídia') && !conta.e_administrador) return '#/ministerios';
-    if (h === '#/midia/montar' && !eLiderNoMinisterio(conta, 'Mídia')) return '#/midia/escala';
+    // Mídia confere o vínculo atual no banco ao abrir a tela. Não bloquear
+    // aqui com a cópia de permissões carregada no login: ela pode estar velha
+    // se alguém acabou de ser promovido ou removido do ministério.
     if (LINK_DO_MURAL.test(h)) return '#/inicio';
     if (PAGINA_DE_MINISTERIO.test(h) || PERFIL.test(h)) return h;
     if (h === '#/montar' && !eLiderDeLouvor(conta)) return '#/escala';
