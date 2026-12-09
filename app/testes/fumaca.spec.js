@@ -1237,19 +1237,30 @@ const CULTO_MIDIA = {
 test('integrante de Mídia vê somente escalas publicadas e compartilha o mês', async ({ page, simular }) => {
     await simular.abrir('#/midia/escala', umaConta({ midia: true }), {
         ministerio: [{ ...MINISTERIO_MIDIA[0], membro_ministerio: MEMBROS_MIDIA.map((v) => ({ ...v, e_lider: false })) }],
-        culto: [CULTO_MIDIA, { ...CULTO_MIDIA, id: 'culto-midia-2', data: '2026-11-30', escala: [] }],
+        // O culto do dia 1 fica fora dos próximos 42 dias, mas precisa entrar
+        // na mensagem mensal compartilhada no WhatsApp.
+        culto: [
+            { ...CULTO_MIDIA, id: 'culto-midia-passado', data: '2026-11-01' },
+            CULTO_MIDIA,
+            { ...CULTO_MIDIA, id: 'culto-midia-2', data: '2026-11-30', escala: [] },
+        ],
     });
     await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
-    await expect(page.locator('.semana-escala')).toHaveCount(1);
-    await expect(page.locator('.bloco-dia')).toHaveCount(2);
+    await expect(page.locator('.semana-escala')).toHaveCount(2);
+    await expect(page.locator('.bloco-dia')).toHaveCount(3);
     await expect(page.locator('.lista-pessoas').first()).toContainText('Foto e vídeo');
     await expect(page.locator('.lista-pessoas').first()).toContainText('Ana');
     await expect(page.locator('.lista-pessoas').first()).toContainText('Redes sociais');
     await expect(page.locator('.lista-pessoas').first()).toContainText('Davi');
-    await expect(page.locator('.cartao-culto')).toHaveCount(2);
+    await expect(page.locator('.cartao-culto')).toHaveCount(3);
     await expect(page.locator('.lista-cultos')).not.toContainText('Rascunho');
     await expect(page.locator('.midia-compartilhar-mes')).toBeVisible();
     await expect(page.locator('.midia-compartilhar-mes')).toHaveAttribute('href', /Escala%20de%20M%C3%ADdia/);
+    const link = new URL(await page.locator('.midia-compartilhar-mes').getAttribute('href'));
+    const mensagem = link.searchParams.get('text');
+    expect(mensagem).toContain('Domingo, 1 de nov.');
+    expect(mensagem).toContain('Foto e vídeo: Ana');
+    expect(mensagem).toContain('Redes sociais: Davi');
 });
 
 test('líder de Mídia monta escala e salva várias pessoas juntas', async ({ page, simular }) => {
@@ -1264,6 +1275,22 @@ test('líder de Mídia monta escala e salva várias pessoas juntas', async ({ pa
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'definir_funcoes_midia_culto')?.args)
         .toMatchObject({ p_culto: 'culto-midia-1', p_foto_video: 'p-eu', p_redes_sociais: 'p-davi', p_publicar: false });
+});
+
+test('líder de Mídia consegue excluir um rascunho sem excluir o culto', async ({ page, simular }) => {
+    const rascunho = {
+        ...CULTO_MIDIA,
+        escala: [{ ...CULTO_MIDIA.escala[0], estado: 'rascunho' }],
+    };
+    await simular.abrir('#/midia/montar', umaConta({ midia: true, liderMidia: true }), {
+        ministerio: MINISTERIO_MIDIA,
+        culto: [rascunho],
+    });
+    await page.locator('.bloco-dia').first().click();
+    await page.getByRole('button', { name: 'Editar responsáveis' }).click();
+    await page.getByRole('button', { name: 'Excluir escala' }).click();
+    await page.getByRole('button', { name: 'Excluir escala' }).last().click();
+    await expect(page.getByRole('status')).toContainText('Escala excluída.');
 });
 
 test('a permissão atual do ministério prevalece sobre a cópia antiga da sessão', async ({ page, simular }) => {
