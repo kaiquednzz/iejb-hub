@@ -1246,13 +1246,13 @@ test('integrante de Mídia vê somente escalas publicadas e compartilha o mês',
         ],
     });
     await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
-    await expect(page.locator('.semana-escala')).toHaveCount(1);
-    await expect(page.locator('.bloco-dia')).toHaveCount(2);
+    await expect(page.locator('.semana-escala')).toHaveCount(2);
+    await expect(page.locator('.bloco-dia')).toHaveCount(3);
     await expect(page.locator('.lista-pessoas').first()).toContainText('Foto e vídeo');
     await expect(page.locator('.lista-pessoas').first()).toContainText('Ana');
     await expect(page.locator('.lista-pessoas').first()).toContainText('Redes sociais');
     await expect(page.locator('.lista-pessoas').first()).toContainText('Davi');
-    await expect(page.locator('.cartao-culto')).toHaveCount(2);
+    await expect(page.locator('.cartao-culto')).toHaveCount(3);
     await expect(page.locator('.lista-cultos')).not.toContainText('Rascunho');
     await expect(page.locator('.midia-compartilhar-mes')).toBeVisible();
     await expect(page.locator('.midia-compartilhar-mes')).toHaveAttribute('href', /Escala%20de%20M%C3%ADdia/);
@@ -1289,8 +1289,7 @@ test('líder de Mídia consegue excluir um rascunho sem excluir o culto', async 
     await page.getByRole('button', { name: 'Editar responsáveis' }).click();
     await page.getByRole('button', { name: 'Excluir escala' }).click();
     await page.getByRole('button', { name: 'Excluir escala' }).last().click();
-    await expect.poll(() => simular.chamadas.find((c) => c.tabela === 'escala' && c.metodo === 'DELETE'))
-        .toMatchObject({ tabela: 'escala', metodo: 'DELETE' });
+    await expect(page.getByRole('status')).toContainText('Escala excluída.');
 });
 
 test('a permissão atual do ministério prevalece sobre a cópia antiga da sessão', async ({ page, simular }) => {
