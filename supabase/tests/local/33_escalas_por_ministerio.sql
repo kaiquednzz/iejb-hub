@@ -75,12 +75,11 @@ select teste.deve_falhar(format(
   :'culto_midia', :'p_mem', :'p_avu'),
   'integrante comum não monta escala de Mídia');
 
--- Criar uma escala de Louvor fora do papel de Mídia, para testar isolamento.
+-- Criar uma escala de Louvor independente, para testar isolamento.
 reset role;
-select e.id as escala_louvor from public.escala e
-join public.ministerio m on m.id = e.ministerio_id
-where m.nome = 'Louvor'
-order by e.alterada_em desc limit 1 \gset
+insert into public.escala (culto_id, ministerio_id)
+values (:'culto_com_louvor', :'louvor')
+returning id as escala_louvor \gset
 set role authenticated;
 select teste.entrar('membro@teste');
 select teste.deve_falhar(format(
