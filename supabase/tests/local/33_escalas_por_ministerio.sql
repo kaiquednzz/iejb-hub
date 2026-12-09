@@ -6,7 +6,8 @@
 \set ON_ERROR_STOP 1
 
 reset role;
-insert into public.ministerio (nome) values ('Mídia');
+insert into public.ministerio (nome) values ('Mídia'), ('Recepção');
+select id as recepcao from public.ministerio where nome = 'Recepção' \\gset
 select id as midia from public.ministerio where nome = 'Mídia' \gset
 select id as louvor from public.ministerio where nome = 'Louvor' \gset
 select id as p_mem from public.pessoa where apelido = 'Mem' \gset
@@ -19,6 +20,10 @@ values (:'p_mem', :'midia', true), (:'p_avu', :'midia', false);
 select id as culto_sem_louvor from public.culto
 where estado = 'ativo' and not tem_louvor
 order by data limit 1 \gset
+select teste.deve_falhar(
+  format('insert into public.escala (culto_id, ministerio_id) values (%L, %L)', :'culto_sem_louvor', :'recepcao'),
+  'ministério sem escala habilitada não recebe escala');
+
 -- Um culto com louvor sem escala de Mídia, para testar isolamento entre ministérios.
 select id as culto_com_louvor from public.culto c
 where c.estado = 'ativo' and c.tem_louvor
@@ -50,6 +55,10 @@ select teste.entrar('membro@teste');
 select teste.deve_falhar(
   format('insert into public.escala_item (escala_id, pessoa_id) values (%L, %L)', :'escala_louvor', :'p_mem'),
   'líder de Mídia não pode editar escala do Louvor');
+
+select teste.deve_falhar(
+  format('select public.definir_pessoas_escala(%L, array[]::uuid[], false)', :'escala_midia'),
+  'escala publicada não pode ficar vazia');
 
 -- A função transacional publica e mantém as pessoas selecionadas.
 select public.definir_pessoas_escala(:'escala_midia', array[:'p_avu']::uuid[], true);
