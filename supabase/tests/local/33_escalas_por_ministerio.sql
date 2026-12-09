@@ -24,16 +24,13 @@ select teste.deve_falhar(format(
   :'culto_midia', :'recepcao'),
   'Recepção não recebe escala');
 
--- Admin define a liderança e a equipe de Mídia.
+-- Fixture de liderança/equipe criada pelo papel de sistema do teste.
 reset role;
-select set_config('request.jwt.claims',
-  json_build_object('sub', (select id from public.conta where login = 'lider@teste'))::text,
-  false);
-set role authenticated;
 insert into public.membro_ministerio (pessoa_id, ministerio_id, e_lider)
 values (:'p_mem', :'midia', true), (:'p_avu', :'midia', false);
 
 -- A liderança de Mídia pode escalar em culto sem louvor.
+set role authenticated;
 select teste.entrar('membro@teste');
 select public.definir_funcoes_midia_culto(:'culto_midia', :'p_mem', :'p_avu', true) as escala_midia \gset
 select teste.ok((select estado = 'publicada' from public.escala where id = :'escala_midia'),
