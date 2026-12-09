@@ -17,12 +17,20 @@ where estado = 'ativo' and not tem_louvor order by data, horario limit 1 \gset
 select id as culto_rascunho from public.culto
 where estado = 'ativo' and id <> :'culto_midia'
 order by data, horario limit 1 \gset
+select id as culto_com_louvor from public.culto c
+where c.estado = 'ativo' and c.tem_louvor
+  and not exists (select 1 from public.escala e where e.culto_id = c.id and e.ministerio_id = :'louvor')
+order by c.data, c.horario limit 1 \gset
 
 -- Um ministério que não foi habilitado não ganha escala por acidente.
 select teste.deve_falhar(format(
   'insert into public.escala (culto_id, ministerio_id) values (%L, %L)',
   :'culto_midia', :'recepcao'),
   'Recepção não recebe escala');
+select teste.deve_falhar(format(
+  'insert into public.escala (culto_id, ministerio_id) values (%L, %L)',
+  :'culto_midia', :'louvor'),
+  'Louvor continua restrito a cultos marcados com louvor');
 
 -- Fixture de liderança/equipe criada pelo papel de sistema do teste.
 reset role;
