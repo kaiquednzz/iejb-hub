@@ -82,12 +82,13 @@ export function telaEscalaMidia(conta, modo = 'escala') {
         lista.setAttribute('aria-busy', 'true');
         conteudo.querySelector('.midia-mes-titulo').textContent = `${MESES[numeroMes - 1]} de ${ano}`;
         const { data, error } = await supabase.from('culto')
-            .select('id, nome, rotulo, data, horario, estado, escala ( id, estado, escala_item ( id, pessoa_id, pessoa:pessoa_id ( id, nome, apelido, foto ) ) )')
+            .select('id, nome, rotulo, data, horario, estado, escala ( id, ministerio_id, estado, escala_item ( id, pessoa_id, pessoa:pessoa_id ( id, nome, apelido, foto ) ) )')
             .gte('data', inicio).lte('data', fim).order('data').order('horario');
         lista.removeAttribute('aria-busy');
         if (error) return falha(mensagemDoBanco(error));
         cultos = (data ?? []).filter((c) => c.estado === 'ativo');
-        escalas = new Map(cultos.map((c) => [c.id, c.escala?.find((e) => e.estado === 'publicada') ?? (lidera ? c.escala?.[0] : null)]));
+        escalas = new Map(cultos.map((c) => [c.id, c.escala?.find((e) => e.ministerio_id === ministerio.id && e.estado === 'publicada')
+            ?? (lidera ? c.escala?.find((e) => e.ministerio_id === ministerio.id) : null)]));
         conteudo.querySelector('.midia-resumo').textContent = cultos.length
             ? `${cultos.length} ${cultos.length === 1 ? 'culto' : 'cultos'} neste mês`
             : 'Nenhum culto ativo neste mês.';
