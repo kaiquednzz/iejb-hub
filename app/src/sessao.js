@@ -44,6 +44,11 @@ async function buscarConta(idUsuario) {
 export function eLiderDeLouvor(conta) {
     return !!conta?.pessoa?.membro_ministerio?.some((m) => m.e_lider && m.ativo && (m.ministerio?.nome ?? 'Louvor') === 'Louvor');
 }
+// Permissões reutilizáveis por ministério (escala de Mídia e próximos módulos).
+export const serveNoMinisterio = (conta, nome) =>
+    !!conta?.pessoa?.membro_ministerio?.some((m) => m.ativo && m.ministerio?.nome === nome);
+export const eLiderNoMinisterio = (conta, nome) =>
+    !!conta?.pessoa?.membro_ministerio?.some((m) => m.e_lider && m.ativo && m.ministerio?.nome === nome);
 export const serveNoLouvor = (conta) =>
     !!conta?.pessoa?.membro_ministerio?.some((m) => m.ativo && (m.ministerio?.nome ?? 'Louvor') === 'Louvor');
 // Pastor é título (D71), não permissão: recebe oração e publica no mural

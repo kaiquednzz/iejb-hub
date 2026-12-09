@@ -1,0 +1,114 @@
+/* Escala do ministério de Mídia */
+.tela-midia { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+.midia-conteudo { padding-top: 30px; }
+.midia-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.midia-topo > div:first-child { min-width: 180px; }
+.midia-topo .casa-nome { margin-top: 2px; }
+.midia-topo .subtitulo-tela { max-width: 38ch; }
+.midia-acoes-topo { display: flex; align-items: center; gap: 12px; }
+.midia-voltar { color: var(--texto-2); font-size: 13px; font-weight: 600; text-decoration: none; }
+.midia-compartilhar-mes { display: inline-flex; align-items: center; gap: 7px; padding: 9px 13px; border: 1px solid rgb(var(--tinta-rgb) / .1); border-radius: var(--raio-capsula); background: var(--cor-superficie); color: var(--texto-vinho); font-size: 13px; font-weight: 700; text-decoration: none; transition: transform .45s var(--mola), background .2s ease; }
+.midia-compartilhar-mes[hidden] { display: none; }
+.midia-compartilhar-mes:active { transform: scale(.96); }
+.midia-compartilhar-mes .icone { width: 17px; height: 17px; color: #16834a; }
+.midia-subnav { margin-top: 16px; }
+.midia-mes { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 12px; margin: 28px 0 6px; }
+.midia-mes-titulo { text-align: center; color: var(--texto-vinho); font: italic 700 23px/1.2 var(--fonte-titulo); text-transform: capitalize; }
+.midia-seta-volta .icone { rotate: 180deg; }
+.midia-resumo { margin: 0 0 16px; color: var(--texto-2); font-size: 13px; text-align: center; }
+.midia-lista { display: grid; gap: 12px; }
+.midia-culto { padding: 16px; border: 1px solid var(--vidro-borda); border-radius: var(--raio-l); background: color-mix(in srgb, var(--cor-superficie) 90%, transparent); box-shadow: var(--sombra-1), var(--brilho); animation: subir .38s calc(min(var(--i, 0), 7) * .035s) var(--ease-out) backwards; }
+.midia-culto-cabecalho { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.midia-culto-titulos { min-width: 0; }
+.midia-culto-titulos h2 { color: var(--texto-vinho); font: 700 17px/1.25 var(--fonte-titulo); }
+.midia-culto-titulos .cartao-quando { margin-top: 5px; font-size: 13px; }
+.midia-pessoas { margin: 16px 0 2px 58px; }
+.midia-escalados { display: grid; gap: 9px; list-style: none; padding: 0; }
+.midia-escalados li { display: flex; align-items: center; gap: 9px; color: var(--texto); font-size: 14px; }
+.midia-ponto { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 3px rgb(31 122 77 / .1); }
+.midia-vazio { color: var(--texto-2); font-size: 13px; }
+.midia-editar { margin: 16px 0 0 58px; width: calc(100% - 58px); }
+.midia-whats { margin: 12px 0 0 58px; }
+.midia-editor { gap: 12px; }
+.midia-opcoes { display: grid; gap: 7px; max-height: min(46vh, 420px); overflow: auto; padding: 2px 1px; }
+.midia-opcao { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 12px; border: 1px solid rgb(var(--tinta-rgb) / .09); border-radius: 14px; background: var(--cor-superficie); cursor: pointer; transition: border-color .2s ease, background .2s ease, transform .35s var(--mola); }
+.midia-opcao:active { transform: scale(.985); }
+.midia-opcao:has(input:checked) { border-color: var(--principal); background: var(--fundo-rosado); }
+.midia-opcao input { width: 19px; height: 19px; accent-color: var(--principal); }
+.midia-opcao-nome { color: var(--texto-vinho); font-weight: 600; }
+.casa-escala-ministerio { display: grid; gap: 12px; padding: 16px; margin-bottom: 20px; border: 1px solid var(--vidro-borda); border-radius: var(--raio-l); background: var(--cor-superficie); }
+.casa-escala-ministerio .campo-dica { margin: 0; }
+@media (max-width: 480px) {
+  .midia-culto { padding: 13px; }
+  .midia-culto-cabecalho { grid-template-columns: 42px minmax(0, 1fr); }
+  .midia-culto-cabecalho > .estado-pill { grid-column: 2; justify-self: start; }
+  .midia-pessoas, .midia-editar, .midia-whats { margin-left: 54px; }
+  .midia-editar { width: calc(100% - 54px); }
+  .midia-acoes-topo { width: 100%; justify-content: space-between; }
+}
+
+
+/* Cada culto tem dois responsáveis, com funções que não se sobrepõem. */
+.midia-papeis {
+    display: grid;
+    gap: 9px;
+    margin: 16px 0 2px 58px;
+    padding: 0;
+    list-style: none;
+}
+.midia-papel {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 58px;
+    padding: 9px 12px;
+    border: 1px solid rgb(var(--tinta-rgb) / .08);
+    border-radius: 15px;
+    background: color-mix(in srgb, var(--cor-superficie) 78%, var(--fundo-rosado));
+}
+.midia-papel-icone {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--fundo-rosado);
+    color: var(--texto-vinho);
+}
+.midia-papel-icone .icone { width: 18px; height: 18px; }
+.midia-papel-info { min-width: 0; display: grid; gap: 2px; }
+.midia-papel-info strong { color: var(--texto-vinho); font-size: 13px; }
+.midia-papel-info small { color: var(--texto-2); font-size: 11px; }
+.midia-papel-pessoa {
+    max-width: 135px;
+    overflow: hidden;
+    color: var(--texto);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.midia-editor-campos { display: grid; gap: 14px; }
+.midia-campo { display: grid; gap: 7px; }
+.midia-campo > span { display: grid; gap: 2px; }
+.midia-campo strong { color: var(--texto-vinho); font-size: 14px; }
+.midia-campo small { color: var(--texto-2); font-size: 12px; }
+.midia-selecao {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 13px;
+    border: 1px solid rgb(var(--tinta-rgb) / .14);
+    border-radius: 13px;
+    background: var(--cor-superficie);
+    color: var(--texto);
+    font: inherit;
+    font-size: 15px;
+}
+.midia-selecao:focus-visible { outline: 2px solid var(--principal); outline-offset: 2px; }
+@media (max-width: 480px) {
+    .midia-papeis { margin-left: 0; }
+    .midia-papel { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; padding-inline: 9px; }
+    .midia-papel-pessoa { max-width: 105px; font-size: 12px; }
+}

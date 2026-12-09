@@ -19,14 +19,18 @@ function sessao(id) {
 // Uma conta pronta: membro (sem área), com ministério, cargos, admin...
 export const LOUVOR = 'min-louvor';
 export const KIDS = 'min-kids';
-export const MINISTERIOS = [{ id: LOUVOR, nome: 'Louvor', ativo: true }, { id: KIDS, nome: 'Kids', ativo: true }];
+export const MIDIA = 'min-midia';
+export const MINISTERIOS = [{ id: LOUVOR, nome: 'Louvor', ativo: true }, { id: KIDS, nome: 'Kids', ativo: true }, { id: MIDIA, nome: 'Mídia', ativo: true }];
 
-export function umaConta({ nome = 'Ana Souza', apelido = null, admin = false, louvor = false, lider = false, cargos = [], aniversario = null,
+export function umaConta({ nome = 'Ana Souza', apelido = null, admin = false, louvor = false, lider = false, midia = false, liderMidia = false, cargos = [], aniversario = null,
     titulo = 'membro', estado = 'ativa', apresentou = true } = {}) {
     const pessoa = {
         id: 'p-eu', nome, apelido, foto: null, titulo,
         aniversario_dia: aniversario?.[0] ?? null, aniversario_mes: aniversario?.[1] ?? null,
-        membro_ministerio: louvor ? [{ e_lider: lider, ativo: true, ministerio_id: LOUVOR, ministerio: { nome: 'Louvor' } }] : [],
+        membro_ministerio: [
+            ...(louvor ? [{ e_lider: lider, ativo: true, ministerio_id: LOUVOR, ministerio: { nome: 'Louvor' } }] : []),
+            ...(midia ? [{ e_lider: liderMidia, ativo: true, ministerio_id: MIDIA, ministerio: { nome: 'Mídia' } }] : []),
+        ],
         cargo_pessoa: cargos.map((cargo) => ({ cargo })),
     };
     return { id: 'c-eu', login: 'ana@teste', estado, e_administrador: admin, senha_temporaria: false,
@@ -78,6 +82,8 @@ export const test = base.extend({
             }
             if (metodo !== 'GET' && metodo !== 'HEAD') {
                 chamadas.push({ tabela: rest, metodo, corpo, filtro: url.search });
+                if (rest === 'escala' && metodo === 'POST')
+                    return responder(rota, { id: 'escala-nova', estado: 'rascunho' }, 201);
                 return rota.fulfill({ status: metodo === 'POST' ? 201 : 204, body: '' });
             }
             if (rest === 'conta') {
