@@ -15,13 +15,8 @@ select id as p_gabi from public.pessoa where apelido = 'Gabi' \gset
 select id as culto_midia from public.culto
 where estado = 'ativo' and not tem_louvor order by data, horario limit 1 \gset
 select id as culto_rascunho from public.culto
-where estado = 'ativo' and not tem_louvor and id <> :'culto_midia'
+where estado = 'ativo' and id <> :'culto_midia'
 order by data, horario limit 1 \gset
-select id as culto_com_louvor from public.culto c
-where c.estado = 'ativo' and c.tem_louvor
-  and not exists (select 1 from public.escala e
-    where e.culto_id = c.id and e.ministerio_id in (:'midia', :'louvor'))
-order by c.data, c.horario limit 1 \gset
 
 -- Um ministério que não foi habilitado não ganha escala por acidente.
 select teste.deve_falhar(format(
@@ -85,9 +80,10 @@ select teste.deve_falhar(format(
 
 -- Criar uma escala de Louvor fora do papel de Mídia, para testar isolamento.
 reset role;
-insert into public.escala (culto_id, ministerio_id)
-values (:'culto_com_louvor', :'louvor')
-returning id as escala_louvor \gset
+select id as escala_louvor from public.escala e
+join public.ministerio m on m.id = e.ministerio_id
+where m.nome = 'Louvor'
+order by e.alterada_em desc limit 1 \gset
 set role authenticated;
 select teste.entrar('membro@teste');
 select teste.deve_falhar(format(
