@@ -11,7 +11,7 @@ import { supabase } from '../supabase.js';
 import { abrirFolha, avisar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { rotuloDoDia, formatarHorario } from '../util/datas.js';
-import { FUNCAO_MESA, naoVai } from '../util/escala.js';
+import { FUNCAO_MESA, naoVai, escalaDoMinisterio } from '../util/escala.js';
 import { avatar } from '../util/foto.js';
 import { eLiderDeLouvor, nomeCurto } from '../sessao.js';
 import { folhaItem, folhaAdicionarPessoa } from './montar/culto.js';
@@ -19,7 +19,7 @@ import { folhaItem, folhaAdicionarPessoa } from './montar/culto.js';
 // Mesma regra do banco (privado.lidera_grupo_na_escala). O líder de louvor
 // não precisa deste atalho: ele mexe em tudo pela aba Montar.
 export function podeAjustar(culto, conta) {
-    const escala = culto.escala?.[0];
+    const escala = escalaDoMinisterio(culto);
     if (!escala || escala.estado !== 'publicada' || culto.estado !== 'ativo' || eLiderDeLouvor(conta)) return false;
     return escala.escala_grupo.some((g) => g.grupo?.lider_pessoa_id === conta.pessoa?.id);
 }
@@ -32,7 +32,7 @@ export function blocoAjustar(culto, conta, aoMudar) {
 }
 
 async function abrirAjuste(culto, aoMudar) {
-    const escalaId = culto.escala[0].id;
+    const escalaId = escalaDoMinisterio(culto).id;
     let mudou = false;
     let dados = null;
 

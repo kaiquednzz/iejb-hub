@@ -1234,36 +1234,67 @@ const CULTO_MIDIA = {
         ] }],
 };
 
-test('integrante de Mídia vê somente escalas publicadas e compartilha o mês', async ({ page, simular }) => {
+test('integrante de Mídia vê a escala como a do Louvor, com a função dele em destaque', async ({ page, simular }) => {
     await simular.abrir('#/midia/escala', umaConta({ midia: true }), {
         ministerio: [{ ...MINISTERIO_MIDIA[0], membro_ministerio: MEMBROS_MIDIA.map((v) => ({ ...v, e_lider: false })) }],
         culto: [CULTO_MIDIA, { ...CULTO_MIDIA, id: 'culto-midia-2', data: '2026-11-30', escala: [] }],
     });
     await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
+    await expect(page.locator('.destaque-area')).toContainText('Sua próxima escala');
+    await expect(page.locator('.destaque-area')).toContainText('Foto e vídeo');
     await expect(page.locator('.semana-escala')).toHaveCount(1);
     await expect(page.locator('.bloco-dia')).toHaveCount(2);
-    await expect(page.locator('.lista-pessoas').first()).toContainText('Foto e vídeo');
-    await expect(page.locator('.lista-pessoas').first()).toContainText('Ana');
-    await expect(page.locator('.lista-pessoas').first()).toContainText('Redes sociais');
-    await expect(page.locator('.lista-pessoas').first()).toContainText('Davi');
-    await expect(page.locator('.cartao-culto')).toHaveCount(2);
+    const lista = page.locator('.cartao-culto.vis .lista-pessoas');
+    await expect(lista).toContainText('Foto e vídeo');
+    await expect(lista).toContainText('Ana');
+    await expect(lista).toContainText('Redes sociais');
+    await expect(lista).toContainText('Davi');
     await expect(page.locator('.lista-cultos')).not.toContainText('Rascunho');
-    await expect(page.locator('.midia-compartilhar-mes')).toBeVisible();
-    await expect(page.locator('.midia-compartilhar-mes')).toHaveAttribute('href', /Escala%20de%20M%C3%ADdia/);
+    await expect(page.getByRole('link', { name: 'Montar' })).toHaveCount(0);
 });
 
-test('líder de Mídia monta escala e salva várias pessoas juntas', async ({ page, simular }) => {
+test('integrante de Mídia avisa que não vai, e a liderança é avisada pelo banco', async ({ page, simular }) => {
+    await simular.abrir('#/midia/escala', umaConta({ midia: true }), {
+        ministerio: [{ ...MINISTERIO_MIDIA[0], membro_ministerio: MEMBROS_MIDIA.map((v) => ({ ...v, e_lider: false })) }],
+        culto: [CULTO_MIDIA],
+    });
+    await page.locator('.cartao-culto.vis').getByRole('button', { name: 'Não vou poder ir' }).click();
+    await page.getByRole('button', { name: 'Avisar que não vou' }).click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'marcar_presenca')?.args)
+        .toMatchObject({ p_escala: 'escala-midia-1', p_vai: false });
+});
+
+test('líder de Mídia monta no calendário: um toque em cada função salva', async ({ page, simular }) => {
     await simular.abrir('#/midia/montar', umaConta({ midia: true, liderMidia: true }), {
         ministerio: MINISTERIO_MIDIA,
         culto: [{ ...CULTO_MIDIA, escala: [] }],
     });
-    await page.getByRole('button', { name: 'Montar escala' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.getByLabel(/Foto e vídeo/).selectOption('p-eu');
-    await page.getByLabel(/Redes sociais/).selectOption('p-davi');
-    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    // Hoje é 23/11: depois do dia 20 o Montar já abre no mês seguinte (como no Louvor)
+    await page.getByRole('button', { name: 'Mês anterior' }).click();
+    await expect(page.locator('.cal-sete')).toBeVisible();
+    await page.getByRole('button', { name: /Domingo 29: Culto da Família, falta escalar/ }).click();
+    const folha = page.getByRole('dialog');
+    await expect(folha).toBeVisible();
+    await folha.getByRole('radiogroup', { name: 'Foto e vídeo' }).getByRole('radio', { name: /Ana/ }).click();
+    // Quem já está numa função não pode ficar na outra
+    await expect(folha.getByRole('radiogroup', { name: 'Redes sociais' }).getByRole('radio', { name: /Ana/ })).toBeDisabled();
+    expect(simular.chamadas.find((c) => c.rpc === 'definir_funcoes_midia_culto')).toBeUndefined();
+    await folha.getByRole('radiogroup', { name: 'Redes sociais' }).getByRole('radio', { name: /Davi/ }).click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'definir_funcoes_midia_culto')?.args)
         .toMatchObject({ p_culto: 'culto-midia-1', p_foto_video: 'p-eu', p_redes_sociais: 'p-davi', p_publicar: false });
+});
+
+test('líder de Mídia publica os rascunhos do mês de uma vez', async ({ page, simular }) => {
+    const rascunho = { ...CULTO_MIDIA, escala: [{ ...CULTO_MIDIA.escala[0], estado: 'rascunho' }] };
+    await simular.abrir('#/midia/montar', umaConta({ midia: true, liderMidia: true }), {
+        ministerio: MINISTERIO_MIDIA,
+        culto: [rascunho],
+    });
+    await page.getByRole('button', { name: 'Mês anterior' }).click();
+    await page.getByRole('button', { name: 'Publicar 1 culto' }).click();
+    await expect.poll(() => simular.chamadas.find((c) => c.tabela === 'escala' && c.metodo === 'PATCH'))
+        .toMatchObject({ corpo: { estado: 'publicada' } });
+    expect(simular.chamadas.find((c) => c.tabela === 'escala' && c.metodo === 'PATCH').filtro).toContain('escala-midia-1');
 });
 
 test('a permissão atual do ministério prevalece sobre a cópia antiga da sessão', async ({ page, simular }) => {
@@ -1274,16 +1305,17 @@ test('a permissão atual do ministério prevalece sobre a cópia antiga da sess�
         culto: [{ ...CULTO_MIDIA, escala: [] }],
     });
     await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Montar escala' })).toBeVisible();
+    await expect(page.locator('.cal-sete')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Montar' })).toBeVisible();
 });
 
-test('falha ao carregar os cultos apresenta erro e opção de tentar novamente', async ({ page, simular }) => {
+test('falha ao carregar a escala de Mídia apresenta erro e opção de tentar de novo', async ({ page, simular }) => {
     await simular.abrir('#/midia/escala', umaConta({ midia: true }), {
         ministerio: MINISTERIO_MIDIA,
         erros: { culto: { code: 'XX000', message: 'Falha simulada ao consultar cultos.' } },
     });
-    await expect(page.getByText('Não foi possível carregar os cultos.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
+    await expect(page.getByText('Não foi possível carregar a escala.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
 });
 
 test('integrante de Mídia não acessa a montagem', async ({ page, simular }) => {
@@ -1291,9 +1323,10 @@ test('integrante de Mídia não acessa a montagem', async ({ page, simular }) =>
         ministerio: [{ ...MINISTERIO_MIDIA[0], membro_ministerio: MEMBROS_MIDIA.map((v) => ({ ...v, e_lider: false })) }],
         culto: [CULTO_MIDIA],
     });
+    await expect(page).toHaveURL(/#\/midia\/escala$/);
     await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Montar' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Montar escala/ })).toHaveCount(0);
+    await expect(page.locator('.cal')).toHaveCount(0);
 });
 
 test('admin pode consultar escala publicada de Mídia, sem poder montar', async ({ page, simular }) => {
@@ -1302,10 +1335,44 @@ test('admin pode consultar escala publicada de Mídia, sem poder montar', async 
         culto: [CULTO_MIDIA],
     });
     await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
-    await expect(page.locator('.lista-pessoas').first()).toContainText('Foto e vídeo');
-    await expect(page.locator('.lista-pessoas').first()).toContainText('Redes sociais');
+    await expect(page.locator('.cartao-culto.vis .lista-pessoas')).toContainText('Foto e vídeo');
+    await expect(page.locator('.cartao-culto.vis .lista-pessoas')).toContainText('Redes sociais');
     await expect(page.getByRole('link', { name: 'Montar' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Montar escala/ })).toHaveCount(0);
 });
 
+// D177: o culto pode trazer a escala do Louvor e a da Mídia. A do Louvor tem
+// que ser a do Louvor mesmo que a da Mídia venha primeiro.
+const ESCALA_LOUVOR_DO_CULTO = { id: 'escala-louvor-1', estado: 'publicada', ministerio: { nome: 'Louvor' },
+    escala_grupo: [], escala_item: [{ id: 'item-louvor-1', pessoa_id: 'p-joao', instrumento_exibido: ['Violão'], saiu_em: null,
+        pessoa: { nome: 'João Pereira', apelido: 'João', foto: null } }] };
+const ESCALA_MIDIA_DO_CULTO = { ...CULTO_MIDIA.escala[0], ministerio: { nome: 'Mídia' },
+    escala_grupo: [], escala_item: CULTO_MIDIA.escala[0].escala_item.map((i) => ({ ...i, instrumento_exibido: [], saiu_em: null })) };
 
+test('a Escala do Louvor mostra a escala do Louvor quando o culto também tem a da Mídia', async ({ page, simular }) => {
+    await simular.abrir('#/escala', umaConta({ louvor: true, midia: true }), {
+        culto: [{ ...CULTO_MIDIA, repertorio_item: [], escala: [ESCALA_MIDIA_DO_CULTO, ESCALA_LOUVOR_DO_CULTO] }],
+    });
+    const cartao = page.locator('.cartao-culto.vis');
+    await expect(cartao.locator('.lista-pessoas')).toContainText('João');
+    await expect(cartao.locator('.lista-pessoas')).not.toContainText('Davi');
+    await expect(cartao).not.toContainText('Você toca');
+});
+
+test('quem só está na Mídia não ganha a aba Escala do Louvor', async ({ page, simular }) => {
+    const conta = umaConta({ midia: true });
+    conta.pessoa.escalado = [{ id: 'item-midia-1', funcao_midia: 'foto_video' }];
+    await simular.abrir('#/escala', conta, { repertorio_item: [], culto: [] });
+    // #/escala cai em Repertórios, sem a aba Escala
+    const partes = page.getByRole('navigation', { name: 'Partes do Louvor' });
+    await expect(partes.getByRole('link', { name: 'Repertórios' })).toHaveAttribute('aria-current', 'page');
+    await expect(partes.getByRole('link', { name: 'Escala' })).toHaveCount(0);
+});
+
+test('Início: o compromisso da Mídia mostra a função e leva para a escala da Mídia', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta({ midia: true }), {
+        culto: [{ ...CULTO_MIDIA, escala: [ESCALA_MIDIA_DO_CULTO] }],
+    });
+    const compromisso = page.locator('.inicio-compromisso.meu, .inicio-compromisso.compacto').first();
+    await expect(compromisso).toContainText('Foto e vídeo');
+    await expect(compromisso).toHaveAttribute('href', '#/midia/escala');
+});

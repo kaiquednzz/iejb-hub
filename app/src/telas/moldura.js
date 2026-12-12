@@ -223,6 +223,25 @@ export function navLouvor(conta, atual, ...acoes) {
             lado('#/equipe', 'Equipe')));
 }
 
+// Cabeçalho da Mídia (D177): o mesmo do Louvor. "lidera" vem do vínculo lido
+// do banco ao abrir a tela, não da cópia da sessão (pode estar velha).
+const NOME_DA_ABA_MIDIA = { '#/midia/escala': 'Escala', '#/midia/montar': 'Montar escala' };
+export function navMidia(atual, lidera, ...acoes) {
+    const lado = (rota, nome) => h('a', { href: rota, 'aria-current': atual === rota ? 'page' : null }, nome);
+    const montar = lado('#/midia/montar', 'Montar');
+    montar.hidden = !lidera;
+    const topo = h('div', { class: 'casa-topo' },
+        h('div', { class: 'casa-linha' },
+            h('div', null,
+                h('p', { class: 'casa-ministerio' }, 'Ministério de'),
+                h('h1', { class: 'casa-nome', tabindex: -1 }, 'Mídia', h('span', { class: 'sr-only' }, `, ${NOME_DA_ABA_MIDIA[atual]}`))),
+            acoes.length ? h('div', { class: 'casa-acoes' }, acoes) : null),
+        h('nav', { class: 'subnav', 'aria-label': 'Partes da Mídia' }, lado('#/midia/escala', 'Escala'), montar));
+    // A tela só sabe se a pessoa lidera depois de ler o banco
+    topo.mostrarMontar = (sim) => { montar.hidden = !sim; };
+    return topo;
+}
+
 export { iniciais, avatar } from '../util/foto.js';
 
 // "Entrar com Google" + divisória "ou". Some se o Google não estiver ligado.

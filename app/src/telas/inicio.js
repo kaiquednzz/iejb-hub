@@ -18,7 +18,7 @@ import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { hojeEmBrasilia, rotuloDoDia, formatarHorario, diasEntre, partesDaData } from '../util/datas.js';
 import { escalaGuardada } from '../offline.js';
-import { naoVai, FUNCAO_MESA } from '../util/escala.js';
+import { naoVai, funcoesDoItem, escalaDoMinisterio } from '../util/escala.js';
 import { cabecalhoApp } from './moldura.js';
 import { blocoConferir } from './financeiro/conferir.js';
 import { faixaDeDestaques } from './destaques.js';
@@ -101,7 +101,7 @@ async function carregarCompromisso(conta, destaque) {
     const hoje = hojeEmBrasilia();
     let cultos;
     let consulta = supabase.from('culto')
-        .select('id, nome, rotulo, data, horario, estado, escala ( estado, escala_item ( pessoa_id, instrumento_exibido, saiu_em ) )')
+        .select('id, nome, rotulo, data, horario, estado, escala ( estado, ministerio:ministerio_id ( nome ), escala_item ( pessoa_id, instrumento_exibido, funcao_midia, saiu_em ) )')
         .eq('estado', 'ativo').gte('data', hoje)
         .order('data').order('horario').limit(40);
     // O culto continua vindo mesmo sem escala da pessoa; os itens embutidos
@@ -134,11 +134,20 @@ async function carregarCompromisso(conta, destaque) {
     return eventoDoCulto(proximo, eventos);
 }
 
+// O que a pessoa faz no culto: instrumentos no Louvor e/ou a função na Mídia (D177)
 function meusInstrumentos(culto, meuId) {
-    const eu = culto.escala.flatMap((e) => e.escala_item).find((i) => i.pessoa_id === meuId);
-    const lista = eu ? eu.instrumento_exibido.filter((x) => x !== FUNCAO_MESA) : [];
-    if (eu?.instrumento_exibido.includes(FUNCAO_MESA)) lista.push('Mesa de som');
-    return lista;
+    const meus = (culto.escala ?? []).filter((e) => e.estado === 'publicada')
+        .flatMap((e) => e.escala_item).filter((i) => i.pessoa_id === meuId && !naoVai(i));
+    // Mesa de som por último, como sempre
+    return meus.flatMap(funcoesDoItem).sort((a, b) => (a === 'Mesa de som') - (b === 'Mesa de som'));
+}
+
+// Para onde o "Seu compromisso" leva: o culto na Escala do Louvor; quem só
+// está na Mídia vai para a escala dela
+function destinoDoCompromisso(culto, meuId) {
+    const noLouvor = escalaDoMinisterio(culto)?.escala_item.some((i) => i.pessoa_id === meuId && !naoVai(i));
+    if (!noLouvor) return '#/midia/escala';
+    return diasEntre(hojeEmBrasilia(), culto.data) < 42 ? `#/culto/${culto.id}` : '#/escala';
 }
 
 // Nome que aparece: o do evento, se houver um no mesmo horário
@@ -177,7 +186,7 @@ function cartoesDoProximo(proximo, meu, meuId) {
     const faltaMeu = quantoFalta(meu.data);
     const funcoes = meusInstrumentos(meu, meuId);
     // O culto fica a até 6 semanas na Escala; mais longe, abre a Escala no topo (como a Agenda)
-    const destino = diasEntre(hojeEmBrasilia(), meu.data) < 42 ? `#/culto/${meu.id}` : '#/escala';
+    const destino = destinoDoCompromisso(meu, meuId);
     // Uma linha só, da altura da faixa compacta: o culto da igreja num
     // quadradinho (abre ao tocar) e o seu compromisso numa faixa vermelha
     const p = partesDaData(proximo.data);

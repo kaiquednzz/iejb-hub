@@ -38,7 +38,7 @@ select teste.deve_falhar(format(
   'Recepção não recebe escala');
 select teste.deve_falhar(format(
   'insert into public.escala (culto_id, ministerio_id) values (%L, %L)',
-  :'culto_midia', :'louvor'),
+  :'culto_sem_louvor', :'louvor'),
   'Louvor continua restrito a cultos marcados com louvor');
 
 -- Fixture de liderança/equipe criada pelo papel de sistema do teste.
@@ -91,10 +91,6 @@ select teste.ok((select count(*) = 2 from public.escala_item where escala_id = :
 select teste.ok((select pessoa_id = :'p_gabi' from public.escala_item
   where escala_id = :'escala_midia' and funcao_midia = 'foto_video'),
   'falha ao escalar pessoa externa preserva a pessoa anterior');
-select teste.deve_falhar(format(
-  'select public.definir_pessoas_escala(%L, array[%L]::uuid[], false)',
-  :'escala_midia', :'p_mem'),
-  'RPC genérica não pode ignorar as duas funções de Mídia');
 
 -- Um integrante comum não monta a escala.
 select teste.entrar('avulso@teste');
@@ -189,5 +185,67 @@ select teste.ok((
   join public.aviso a on a.id = d.aviso_id
   where a.escala_id = :'escala_midia' and d.pessoa_id = :'p_avu'
 ), 'publicação e mudanças geram aviso para integrante escalado');
+
+
+
+-- =============================================================================
+-- D177: o que a Mídia deixou para trás no resto do banco
+-- =============================================================================
+reset role;
+select teste.ok((select count(*) = 3 from pg_policies where tablename = 'escala_item' and cmd <> 'SELECT'),
+  'D177: escala_item fica com uma policy por ação (sem as antigas duplicadas)');
+select teste.ok(not exists (select 1 from pg_proc where proname = 'definir_pessoas_escala'),
+  'D177: a RPC genérica que o app não usa saiu');
+
+-- O aviso diz de qual ministério é a escala
+select teste.ok((
+  select bool_and(a.resumo like '%· Mídia%')
+  from public.aviso a where a.escala_id = :'escala_midia'
+), 'D177: aviso da Mídia diz que é da Mídia');
+select teste.ok((select privado.descrever_culto(:'escala_louvor') not like '%·%'),
+  'D177: aviso do Louvor continua sem sufixo');
+
+-- O push sabe o ministério (título e destino no enviar-push)
+insert into public.dispositivo_push (conta_id, endpoint, chave_p256dh, chave_auth)
+select c.id, 'https://push.teste/midia', 'p', 'a' from public.conta c where c.pessoa_id = :'p_avu';
+select teste.ok((select bool_and(ministerio = case when escala_id = :'escala_midia' then 'Mídia' else 'Louvor' end)
+  from public.reservar_pushes(100000) where endpoint = 'https://push.teste/midia'),
+  'D177: a fila de push devolve o ministério da escala');
+
+-- Agenda (.ics): a linha da Mídia vem com o ministério e a função
+insert into public.culto (nome, data, horario, tem_louvor)
+values ('Culto D177', (now() at time zone 'America/Sao_Paulo')::date + 10, '19:00', true)
+returning id as culto_futuro \gset
+set role authenticated;
+select teste.entrar('membro@teste');
+select public.definir_funcoes_midia_culto(:'culto_futuro', :'p_gabi', :'p_mem', true);
+reset role;
+insert into public.agenda_link (pessoa_id, token) values (:'p_gabi', repeat('d', 64))
+  on conflict (pessoa_id) do update set token = excluded.token;
+select teste.ok((select count(*) = 1 from public.agenda_do_link(repeat('d', 64))
+  where ministerio = 'Mídia' and funcao_midia is not null),
+  'D177: a agenda da pessoa da Mídia traz o ministério e a função');
+
+-- Lembrete de ensaio só para o Louvor
+select c.data - 3 as tres_dias_antes from public.culto c
+join public.escala e on e.culto_id = c.id where e.id = :'escala_midia' \gset
+select privado.lembrar_ensaio(:'tres_dias_antes');
+select teste.ok(not exists (select 1 from public.aviso where tipo = 'lembrete_ensaio' and escala_id = :'escala_midia'),
+  'D177: a Mídia não recebe "Bora ensaiar"');
+
+-- A Mídia não muda de nome (as regras dependem dele); pode sair da lista
+select teste.deve_falhar(format(
+  'update public.ministerio set nome = %L where id = %L', 'Comunicação', :'midia'),
+  'D177: a Mídia não muda de nome');
+
+-- Repertório é só do Louvor
+select id as musica from public.musica limit 1 \gset
+set role authenticated;
+select teste.entrar('membro@teste');
+select teste.deve_falhar(format(
+  'insert into public.repertorio_item (culto_id, ministerio_id, musica_id, posicao) values (%L, %L, %L, 1)',
+  :'culto_midia', :'midia', :'musica'),
+  'D177: líder da Mídia não grava repertório pela Mídia');
+reset role;
 
 \warn 'TESTES DE ESCALAS POR MINISTÉRIO E MÍDIA PASSARAM'

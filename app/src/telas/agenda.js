@@ -8,7 +8,7 @@ import { hojeEmBrasilia, somarDias, formatarHorario, partesDaData, diasEntre } f
 import { cabecalhoApp } from './moldura.js';
 import { blocoData, linhaDoEvento, detalhesDoEvento } from './inicio-eventos.js';
 import { proximosEventos, eventoDoCulto } from '../util/eventos.js';
-import { naoVai, FUNCAO_MESA } from '../util/escala.js';
+import { naoVai, funcoesDoItem, ministerioDaEscala, LOUVOR } from '../util/escala.js';
 import { escalaGuardada } from '../offline.js';
 import { botaoAgenda } from '../util/agenda.js';
 import { marcarEscalado } from '../util/chama.js';
@@ -67,7 +67,7 @@ export function telaAgenda(conta) {
         dados = novos;
         const { cultos, eventos } = novos;
         lista.removeAttribute('aria-busy');
-        const meus = cultos.filter((c) => minhaParte(c, conta));
+        const meus = cultos.filter((c) => minhasPartes(c, conta).length);
         if (!meus.length) atual = 'tudo';
         desenharFiltro(meus.length > 0);
         const soMeus = atual === 'meus';
@@ -114,7 +114,7 @@ export async function cultosDaIgreja(conta) {
     const meuId = conta.pessoa?.id;
     const hoje = hojeEmBrasilia();
     let consulta = supabase.from('culto')
-        .select('id, nome, rotulo, data, horario, estado, escala ( estado, escala_item ( pessoa_id, instrumento_exibido, saiu_em ) )')
+        .select('id, nome, rotulo, data, horario, estado, escala ( estado, ministerio:ministerio_id ( nome ), escala_item ( pessoa_id, instrumento_exibido, funcao_midia, saiu_em ) )')
         .eq('estado', 'ativo').gte('data', hoje).lte('data', somarDias(hoje, SEMANAS * 7))
         .order('data').order('horario');
     if (meuId) consulta = consulta.eq('escala.escala_item.pessoa_id', meuId);
@@ -136,14 +136,21 @@ function grupoDe(dataISO, hoje) {
     return [dataISO.slice(0, 7), MESES[mes - 1], String(ano) === hoje.slice(0, 4) ? null : ano];
 }
 
-// O item da escala publicada da pessoa neste culto (ou nada)
-const minhaParte = (culto, conta) => (culto.escala ?? []).filter((e) => e.estado === 'publicada')
-    .flatMap((e) => e.escala_item ?? []).find((i) => i.pessoa_id === conta.pessoa?.id);
+// Os itens das escalas publicadas da pessoa neste culto: pode servir no
+// Louvor e na Mídia no mesmo culto (D177)
+const minhasPartes = (culto, conta) => (culto.escala ?? []).filter((e) => e.estado === 'publicada')
+    .flatMap((e) => (e.escala_item ?? []).filter((i) => i.pessoa_id === conta.pessoa?.id)
+        .map((i) => ({ ...i, ministerio: ministerioDaEscala(e) })));
 
 function linhaDoCulto(culto, conta, hoje, evento = null) {
-    const eu = minhaParte(culto, conta);
-    const vai = Boolean(eu) && !naoVai(eu);
-    const funcoes = (eu?.instrumento_exibido ?? []).map((x) => (x === FUNCAO_MESA ? 'Mesa de som' : x)).join(', ');
+    const partes = minhasPartes(culto, conta);
+    const vao = partes.filter((i) => !naoVai(i));
+    // "Você avisou que não vai" só quando não vai em nenhuma das escalas
+    const eu = vao[0] ?? partes[0];
+    const vai = vao.length > 0;
+    const funcoes = vao.flatMap(funcoesDoItem).join(', ');
+    // Quem só está na Mídia vai para a escala dela
+    const noLouvor = partes.some((i) => i.ministerio === LOUVOR);
     const p = partesDaData(culto.data);
     const dias = diasEntre(hoje, culto.data);
     const quando = dias === 0 ? 'Hoje' : dias === 1 ? 'Amanhã' : `${p.semana.charAt(0).toUpperCase()}${p.semana.slice(1)}`;
@@ -155,7 +162,7 @@ function linhaDoCulto(culto, conta, hoje, evento = null) {
         class: `item-lista agenda-culto${tag === 'div' ? ' agenda-culto-informativo' : ''}${eu && !vai ? ' nao-vai' : ''}`,
         // Quem serve cai direto no culto dele na Escala, não no topo dela (D124).
         // A Escala mostra 6 semanas: culto mais longe abre a Escala no topo.
-        ...(eu ? { href: dias < 42 ? `#/culto/${culto.id}` : '#/escala' } : evento ? { type: 'button' } : {}),
+        ...(eu ? { href: !noLouvor ? '#/midia/escala' : dias < 42 ? `#/culto/${culto.id}` : '#/escala' } : evento ? { type: 'button' } : {}),
     },
         blocoData(culto.data),
         h('span', { class: 'item-textos' },

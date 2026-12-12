@@ -34,7 +34,8 @@ import { telaPedirAcesso } from './telas/pedir-acesso.js';
 import { telaAguardando } from './telas/aguardando.js';
 import { telaTrocarSenha } from './telas/trocar-senha.js';
 import { telaEscala } from './telas/escala.js';
-import { telaEscalaMidia } from './telas/escala-midia.js';
+import { telaEscalaMidia } from './telas/midia/escala.js';
+import { telaMontarMidia } from './telas/midia/montar.js';
 import { telaEquipe } from './telas/equipe/index.js';
 import { telaMontar } from './telas/montar/index.js';
 import { telaEventos } from './telas/eventos.js';
@@ -81,8 +82,8 @@ let contaPronta = null;  // conta ativa e sem senha temporária: pode navegar pe
 // para os outros cai na escala
 const ROTAS_DA_CONTA = {
     '#/inicio': telaInicio,
-    '#/midia/escala': (conta) => telaEscalaMidia(conta, 'escala'),
-    '#/midia/montar': (conta) => telaEscalaMidia(conta, 'montar'),
+    '#/midia/escala': telaEscalaMidia,
+    '#/midia/montar': telaMontarMidia,
     '#/escala': (conta) => (veEscalaDoLouvor(conta) ? telaEscala(conta) : telaRepertorios(conta)),
     '#/repertorios': telaRepertorios,
     '#/caderno': telaCaderno,

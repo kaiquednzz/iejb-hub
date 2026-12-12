@@ -12,11 +12,12 @@ import { mensagemDoBanco } from '../util/erros.js';
 import { rotuloDoDia, formatarHorario, diasEntre } from '../util/datas.js';
 import { linksDeBusca, buscarLinksDiretos, abrirComReserva, filaDoYoutube, idDoYoutube, linkSeguro, termoDeBusca, TONS } from '../util/musica.js';
 import { eLiderDeLouvor } from '../sessao.js';
+import { escalaDoMinisterio } from '../util/escala.js';
 import { campo, caixaDeAviso } from './moldura.js';
 
 export function podeEditarRepertorio(culto, conta) {
     if (conta.e_administrador || eLiderDeLouvor(conta)) return true;
-    const escala = culto.escala?.[0];
+    const escala = escalaDoMinisterio(culto);
     return escala?.estado === 'publicada' &&
         escala.escala_grupo.some((g) => g.grupo?.lider_pessoa_id === conta.pessoa?.id);
 }

@@ -45,6 +45,12 @@ const TITULOS: Record<string, string> = {
     acesso_pedido: 'Pedido de acesso',
 };
 
+// Escala da Mídia (D177): o mesmo aviso, com o nome dela no título
+function tituloDo(e: Record<string, string>): string {
+    if (e.ministerio === 'Mídia' && (e.tipo === 'escala_alterada' || e.tipo === 'presenca_alterada')) return 'Escala de Mídia';
+    return TITULOS[e.tipo] ?? 'IEJB Hub';
+}
+
 // Para onde o toque na notificação leva
 const DESTINO: Record<string, string> = {
     solicitacao_nova: '/#/montar',
@@ -96,11 +102,11 @@ Deno.serve(async (req) => {
         // Um resultado por aparelho; quem decide o que fazer é decidir()
         const resultados = await Promise.all(entregas.map(async (e: Record<string, string>) => {
             const mensagem = JSON.stringify({
-                titulo: TITULOS[e.tipo] ?? 'IEJB Hub',
+                titulo: tituloDo(e),
                 corpo: e.resumo,
                 // Pedido novo vai para quem monta a escala; contagem, para o
-                // início ou o financeiro; o resto, para a escala
-                url: DESTINO[e.tipo] ?? '/#/escala',
+                // início ou o financeiro; o resto, para a escala do ministério
+                url: DESTINO[e.tipo] ?? (e.ministerio === 'Mídia' ? '/#/midia/escala' : '/#/escala'),
                 // Mesma escala = mesma notificação: a mais nova substitui a antiga
                 tag: e.escala_id ? `escala-${e.escala_id}` : e.tipo,
             });

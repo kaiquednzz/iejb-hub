@@ -1,7 +1,7 @@
 // Dados e contas da tela "Montar escala".
 import { supabase } from '../../supabase.js';
 import { hojeEmBrasilia, somarDias, formatarHorario } from '../../util/datas.js';
-import { separarMesa, FUNCAO_MESA } from '../../util/escala.js';
+import { separarMesa, FUNCAO_MESA, ministerioDaEscala, LOUVOR } from '../../util/escala.js';
 import { nomeCurto } from '../../sessao.js';
 
 // O mês da escala segue a planilha do líder: são as SEMANAS que começam
@@ -49,7 +49,7 @@ export async function carregarMontagem(mes) {
         supabase.from('culto')
             .select(`id, nome, rotulo, data, horario, estado, tipo_culto_id,
                      tipo:tipo_culto_id ( gerar_sozinho, grupo_padrao_id ),
-                     escala ( id, estado, escala_item ( id, pessoa_id, instrumento_exibido, origem_grupo_id, saiu_em ),
+                     escala ( id, estado, ministerio_id, escala_item ( id, pessoa_id, instrumento_exibido, origem_grupo_id, saiu_em ),
                               escala_grupo ( grupo_id ) )`)
             .eq('tem_louvor', true)
             .gte('data', inicio).lte('data', fim)
@@ -73,7 +73,9 @@ export async function carregarMontagem(mes) {
         p.membro_ministerio.some((m) => m.ministerio_id === ministerioId && m.ativo));
 
     const lista = cultos.data.map((c) => {
-        const escala = c.escala?.[0] ?? null;
+        // Só a escala do Louvor: o culto pode ter também a da Mídia (D177), e
+        // "Publicar N cultos" não pode pegar a errada
+        const escala = c.escala?.find((e) => (e.ministerio_id ? e.ministerio_id === ministerioId : ministerioDaEscala(e) === LOUVOR)) ?? null;
         const itens = escala?.escala_item ?? [];
         const { mesa } = separarMesa(itens);
         return {
