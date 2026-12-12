@@ -43,7 +43,29 @@ function horaLocal(data: string, horario: string, somarMin = 0): string {
     return `${t.getUTCFullYear()}${p(t.getUTCMonth() + 1)}${p(t.getUTCDate())}T${p(t.getUTCHours())}${p(t.getUTCMinutes())}00`;
 }
 
-type Culto = { culto_id: string; nome: string; rotulo: string | null; data: string; horario: string; instrumentos: string[]; grupos: string | null };
+type Linha = {
+    culto_id: string; nome: string; rotulo: string | null; data: string; horario: string;
+    instrumentos: string[]; grupos: string | null; ministerio: string | null; funcao_midia: string | null;
+};
+// Um culto em que a pessoa serve; pode ser no Louvor e na Mídia ao mesmo tempo (D177)
+type Culto = Omit<Linha, 'instrumentos' | 'ministerio' | 'funcao_midia'> & { louvor: string[] | null; midia: string | null };
+
+const FUNCAO_MIDIA: Record<string, string> = { foto_video: 'Foto e vídeo', redes_sociais: 'Redes sociais' };
+
+// O banco devolve uma linha por escala; o calendário quer um evento por culto (o UID é do culto)
+function juntar(linhas: Linha[]): Culto[] {
+    const porCulto = new Map<string, Culto>();
+    for (const l of linhas) {
+        const c = porCulto.get(l.culto_id) ?? { culto_id: l.culto_id, nome: l.nome, rotulo: l.rotulo, data: l.data, horario: l.horario, grupos: null, louvor: null, midia: null };
+        if (l.ministerio === 'Mídia') c.midia = FUNCAO_MIDIA[l.funcao_midia ?? ''] ?? 'Mídia';
+        else {
+            c.louvor = l.instrumentos.filter(Boolean).map((x) => (x === 'Mesa' ? 'Mesa de som' : x));
+            c.grupos = l.grupos;
+        }
+        porCulto.set(l.culto_id, c);
+    }
+    return [...porCulto.values()];
+}
 
 function calendario(cultos: Culto[]): string {
     const agora = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
@@ -54,7 +76,7 @@ function calendario(cultos: Culto[]): string {
         'CALSCALE:GREGORIAN',
         'METHOD:PUBLISH',
         'X-WR-CALNAME:IEJB · Minha escala',
-        'X-WR-CALDESC:Os cultos em que você está na escala do Louvor (IEJB Hub)',
+        'X-WR-CALDESC:Os cultos em que você está na escala (IEJB Hub)',
         'X-WR-TIMEZONE:America/Sao_Paulo',
         // Pede para a agenda buscar de novo a cada 6 h (o Google decide sozinho, em geral 8 a 24 h)
         'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
@@ -65,12 +87,14 @@ function calendario(cultos: Culto[]): string {
         'END:VTIMEZONE',
     ];
     for (const c of cultos) {
-        const funcoes = c.instrumentos.filter(Boolean).map((x) => (x === 'Mesa' ? 'Mesa de som' : x));
+        const funcoes = [...(c.louvor ?? []), ...(c.midia ? [c.midia] : [])];
         const titulo = `${c.nome}${c.rotulo ? ` (${c.rotulo})` : ''}${funcoes.length ? ` · ${funcoes.join(', ')}` : ''}`;
+        const link = c.louvor ? 'https://app.iejb.com.br/#/escala' : 'https://app.iejb.com.br/#/midia/escala';
         const descricao = [
-            `Você está na escala do Louvor${funcoes.length ? `: ${funcoes.join(', ')}` : ''}.`,
+            c.louvor && `Você está na escala do Louvor${c.louvor.length ? `: ${c.louvor.join(', ')}` : ''}.`,
             c.grupos ? `Grupo: ${c.grupos}.` : '',
-            'Escala e repertório: https://app.iejb.com.br/#/escala',
+            c.midia && `Você está na escala de Mídia: ${c.midia}.`,
+            c.louvor ? `Escala e repertório: ${link}` : `Escala: ${link}`,
         ].filter(Boolean).join('\n');
         linhas.push(
             'BEGIN:VEVENT',
@@ -81,7 +105,7 @@ function calendario(cultos: Culto[]): string {
             `SUMMARY:${esc(titulo)}`,
             `LOCATION:${esc(ENDERECO)}`,
             `DESCRIPTION:${esc(descricao)}`,
-            'URL:https://app.iejb.com.br/#/escala',
+            `URL:${link}`,
             'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(titulo)}`, 'TRIGGER:-PT2H', 'END:VALARM',
             'END:VEVENT',
         );
@@ -114,5 +138,5 @@ Deno.serve(async (req) => {
         // Erro nosso: 503 faz a agenda tentar de novo depois, sem apagar os eventos
         return new Response('Agenda indisponível agora', { status: 503 });
     }
-    return responder(calendario(data as Culto[]));
+    return responder(calendario(juntar((data ?? []) as Linha[])));
 });

@@ -11,6 +11,7 @@ import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { formatarHorario, diasEntre } from '../util/datas.js';
+import { escalaDoMinisterio } from '../util/escala.js';
 import { epocaDe } from '../util/epocas.js';
 import { abrirFolha } from '../util/folha.js';
 import { folhaOuvir } from './repertorio.js';
@@ -50,7 +51,7 @@ export function abrirCadernoNoCulto(cultoId) {
 // Uma busca só: o histórico inteiro é pequeno (~100 cultos por ano) e as
 // notas de margem ("10ª vez", "não tocávamos desde...") precisam dele todo
 const CONSULTA = `id, nome, rotulo, data, horario,
-    escala ( escala_grupo ( grupo:grupo_id ( nome ) ),
+    escala ( ministerio:ministerio_id ( nome ), escala_grupo ( grupo:grupo_id ( nome ) ),
         escala_item ( instrumento_exibido, saiu_em, pessoa:pessoa_id ( nome, apelido, foto ) ) ),
     repertorio_item!inner ( id, posicao, tom, musica:musica_id ( id, titulo, artista, link, links_streaming ) )`;
 
@@ -940,7 +941,8 @@ function paginaDoCulto(culto, notas = new Map(), aoTocarMusica = null) {
     const grupos = culto.escala.flatMap((e) => e.escala_grupo.map((g) => g.grupo?.nome)).filter(Boolean);
     const epoca = CARIMBO_DA_EPOCA[epocaDe(culto.data)?.id];
     const carimbos = [culto.rotulo, epoca].filter(Boolean);
-    const quem = culto.escala.flatMap((e) => e.escala_item).filter((i) => !i.saiu_em && i.pessoa);
+    // Quem serviu no Louvor (a Mídia do mesmo culto não entra no caderno, D177)
+    const quem = (escalaDoMinisterio(culto)?.escala_item ?? []).filter((i) => !i.saiu_em && i.pessoa);
     return folha('pag-culto',
         h('header', { class: 'culto-cabeca' },
             h('p', { class: 'papel-manuscrito culto-semana' }, `${semana(culto.data)},`),

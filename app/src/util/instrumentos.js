@@ -14,6 +14,9 @@ const DESENHOS = {
     bateria: 'M4 10c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M7.5 3.5l3 5M16.5 3.5l-3 5M8 13v5.5M16 13v5.5',
     cajon: 'M6 3h12v18H6zM12 10a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 7h12',
     mesa: 'M3 5h18v14H3zM7.5 8v8M12 8v8M16.5 8v8M6 12h3M10.5 10h3M15 14h3',
+    // As duas funções da Mídia (D177): câmera e balão de post
+    foto: 'M4 8h3l1.8-2.5h6.4L17 8h3v11H4zM12 10.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+    redes: 'M5 4.5h14v10.5H10l-5 4zM9 9.75l2 2 4-4',
     outro: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
 };
 
@@ -27,6 +30,8 @@ const chave = (nome) => {
     if (n.includes('teclado') || n.includes('piano')) return 'teclado';
     if (n.includes('bateria')) return 'bateria';
     if (n.includes('cajon')) return 'cajon';
+    if (n.includes('foto') || n.includes('video')) return 'foto';
+    if (n.includes('redes') || n.includes('social')) return 'redes';
     return 'outro';
 };
 

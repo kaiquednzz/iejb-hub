@@ -24,7 +24,7 @@ async function buscarConta(idUsuario) {
         .select(`id, login, estado, e_administrador, senha_temporaria, nome_informado, apresentou_em, foto_informada, criado_em,
                  pessoa:pessoa_id ( id, nome, apelido, foto, titulo, aniversario_dia, aniversario_mes, visual,
                    membro_ministerio ( e_lider, ativo, ministerio_id, ministerio ( nome ) ), cargo_pessoa ( cargo ),
-                   escalado:escala_item ( id ) )`)
+                   escalado:escala_item ( id, funcao_midia ) )`)
         .eq('id', idUsuario)
         .maybeSingle()
         // O supabase-js tenta de novo sozinho em erro de rede (espera 1s, 2s, 4s).
@@ -56,7 +56,9 @@ export const ePastor = (conta) => conta?.pessoa?.titulo === 'pastor' || conta?.p
 // Escala do Louvor (D90): quem serve no Louvor, quem já foi escalado (a Mesa
 // costuma ser gente de fora do Louvor), o pastor e o admin. Os outros
 // membros veem só os repertórios e quem serve (a escala é do time).
-export const veEscalaDoLouvor = (conta) => serveNoLouvor(conta) || !!conta?.pessoa?.escalado?.length
+// Quem só foi escalado na Mídia (tem função de Mídia) não ganha a do Louvor (D177).
+export const veEscalaDoLouvor = (conta) => serveNoLouvor(conta)
+    || !!conta?.pessoa?.escalado?.some((item) => !item.funcao_midia)
     || ePastor(conta) || !!conta?.e_administrador;
 
 // Permissões no app (D45, D71): tesouraria, ve_financeiro, comunicacao.

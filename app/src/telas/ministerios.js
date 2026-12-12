@@ -153,12 +153,14 @@ export function telaMinisterio(conta, id) {
                 avatar(p, 'pessoa-avatar mural-rosto'),
                 h('span', { class: 'mural-nome' }, nomeCurto(p)),
                 p.titulo && p.titulo !== 'membro' && h('span', { class: 'mural-instrumentos' }, nomeDoTitulo(p.titulo))));
-        const linksMidia = m.nome === 'Mídia' && (conta.e_administrador || vinculos.some((v) => v.pessoa?.id === conta.pessoa?.id && v.ativo)) ? h('section', { class: 'casa-escala-ministerio' },
-            h('p', { class: 'campo-dica' }, 'Organize quem vai cuidar das transmissões, projeções e operação em cada culto.'),
-            h('nav', { class: 'subnav midia-subnav', 'aria-label': 'Escala de Mídia' },
-                h('a', { href: '#/midia/escala' }, 'Ver escala'),
-                vinculos.some((v) => v.pessoa?.id === conta.pessoa?.id && v.e_lider)
-                    ? h('a', { href: '#/midia/montar' }, 'Montar escala') : null)) : null;
+        // A Mídia tem escala (D177): para quem serve nela, a entrada é a capa,
+        // como a do Louvor na lista de ministérios
+        const meu = vinculos.find((v) => v.pessoa?.id === conta.pessoa?.id);
+        const linksMidia = m.nome === 'Mídia' && (conta.e_administrador || meu) ? h('a', { class: 'capa-ministerio capa-midia', href: '#/midia/escala' },
+            h('span', { class: 'capa-sobre' }, 'Ministério de'),
+            h('span', { class: 'capa-nome' }, 'Mídia'),
+            h('span', { class: 'capa-texto' }, meu?.e_lider ? 'Escala e montar' : 'Escala'),
+            h('span', { class: 'capa-acao' }, 'Entrar', icone('seta', 'icone icone-p'))) : null;
         lugar.replaceChildren(...[
             linksMidia,
             h('h2', { class: 'rotulo-secao' }, lideres.length === 1 ? 'Quem lidera' : 'Quem lidera'),

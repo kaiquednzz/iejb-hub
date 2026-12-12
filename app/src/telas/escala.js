@@ -11,7 +11,7 @@ import { supabase } from '../supabase.js';
 import { nomeCurto } from '../sessao.js';
 import { hojeEmBrasilia, somarDias, rotuloDoDia, partesDaData, formatarHorario } from '../util/datas.js';
 import { cabecalhoApp, avatar, navLouvor } from './moldura.js';
-import { FUNCAO_MESA, separarMesa, naoVai, cultoJaComecou } from '../util/escala.js';
+import { FUNCAO_MESA, separarMesa, naoVai, cultoJaComecou, escalaDoMinisterio } from '../util/escala.js';
 import { confirmar, avisar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { blocoRepertorio } from './repertorio.js';
@@ -20,6 +20,7 @@ import { blocoAjustar } from './ajustar-escala.js';
 import { estadoDoPush, ativarPush } from '../util/push.js';
 import { guardarEscala, escalaGuardada, eErroDeRede } from '../offline.js';
 import { lembrado, lembrar } from '../util/memoria.js';
+import { semanasDe, semanaEmBlocos, esqueletoDasSemanas } from '../util/semanas.js';
 
 const SEMANAS_A_MOSTRAR = 6;
 const SEMANAS_PARA_GERAR = 8;
@@ -27,7 +28,7 @@ const SEMANAS_PARA_GERAR = 8;
 const CONSULTA = `
     id, nome, rotulo, data, horario, estado,
     escala (
-        id, estado,
+        id, estado, ministerio:ministerio_id ( nome ),
         escala_item ( id, pessoa_id, instrumento_exibido, saiu_em, pessoa:pessoa_id ( nome, apelido, foto ) ),
         escala_grupo ( grupo:grupo_id ( nome, lider_pessoa_id ) )
     ),
@@ -35,7 +36,7 @@ const CONSULTA = `
 `;
 
 export function telaEscala(conta) {
-    const lista = h('div', { class: 'lista-cultos', 'aria-busy': 'true' }, esqueleto());
+    const lista = h('div', { class: 'lista-cultos', 'aria-busy': 'true' }, esqueletoDasSemanas());
     const destaque = h('div', { class: 'destaque-area' });
     const faixaOffline = h('div', { class: 'faixa-offline-area', role: 'status' });
 
@@ -123,8 +124,12 @@ export function telaEscala(conta) {
         // A semana atual já abre no próximo culto; as outras ficam fechadas.
         seletores.clear();
         let i = 0;
-        lista.replaceChildren(...semanasDe(cultos).map((semana, s) =>
-            semanaEmBlocos(semana, s, meuId, extras, () => i++, seletores, s === 0)));
+        lista.replaceChildren(...semanasDe(cultos).map((semana, s) => semanaEmBlocos({
+            semana, indice: s, seletores, abrirPrimeiro: s === 0,
+            etiqueta: grupoDaSemana(semana),
+            blocoDoDia: (culto, painelId) => blocoDoDia(culto, meuId, painelId),
+            cartaoDoCulto: (culto, j) => cartaoCulto(culto, meuId, i++, { ...extras, anterior: semana.cultos[j - 1] }),
+        })));
         // O cartão "Seu próximo culto" e links #culto-... abrem o bloco certo
         destaque.querySelector('a.destaque')?.addEventListener('click', (evento) => {
             evento.preventDefault();
@@ -174,9 +179,10 @@ export function telaEscala(conta) {
 // Peças
 // ---------------------------------------------------------------------------
 
-// A escala que vale para a tela: publicada (todos) ou rascunho (só o líder vê)
+// A escala do Louvor no culto: publicada (todos) ou rascunho (só o líder vê).
+// O culto pode trazer também a da Mídia (D177).
 function escalaDo(culto) {
-    return culto.escala?.[0] ?? null;
+    return escalaDoMinisterio(culto);
 }
 
 function cartaoDestaque(cultos, meuId) {
@@ -284,65 +290,7 @@ function listaDaEscala(escala, meuId) {
     );
 }
 
-// --- Semanas (D43) -----------------------------------------------------------
-const EASE_IOS = 'cubic-bezier(0.32, 0.72, 0, 1)';
-const reduzirMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function semanaEmBlocos(semana, s, meuId, extras, proximoIndice, seletores, abrirPrimeiro) {
-    const painelId = `painel-semana-${semana.domingo}`;
-    const blocos = semana.cultos.map((culto) => blocoDoDia(culto, meuId, painelId));
-    const detalhes = semana.cultos.map((culto, j) => {
-        const cartao = cartaoCulto(culto, meuId, proximoIndice(), { ...extras, anterior: semana.cultos[j - 1] });
-        cartao.dataset.culto = culto.id;
-        cartao.inert = true;
-        return cartao;
-    });
-    const palco = h('div', { class: 'palco-semana' }, detalhes);
-    const painel = h('div', { class: 'painel-semana', id: painelId }, h('div', { class: 'painel-semana-dentro' }, palco));
-
-    let escolhido = null;
-    let ultimo = null; // continua no fluxo enquanto o painel fecha
-    function escolher(id, manter = false) {
-        const novo = escolhido === id && !manter ? null : id;
-        const alturaAntes = escolhido ? palco.offsetHeight : 0;
-        escolhido = novo;
-        if (novo) ultimo = novo;
-        for (const b of blocos) {
-            const on = b.dataset.culto === escolhido;
-            b.classList.toggle('sel', on);
-            b.setAttribute('aria-expanded', String(on));
-        }
-        for (const d of detalhes) {
-            const on = d.dataset.culto === escolhido;
-            d.classList.toggle('vis', on);
-            d.classList.toggle('no-fluxo', d.dataset.culto === ultimo);
-            d.inert = !on;
-        }
-        painel.classList.toggle('aberto', Boolean(escolhido));
-        // Trocar de dia com o painel aberto: a altura desliza em vez de pular
-        if (alturaAntes && escolhido && !reduzirMovimento()) {
-            const alturaDepois = palco.offsetHeight;
-            if (alturaAntes !== alturaDepois) {
-                palco.animate([{ height: `${alturaAntes}px` }, { height: `${alturaDepois}px` }], { duration: 480, easing: EASE_IOS });
-            }
-        }
-    }
-    blocos.forEach((b) => b.addEventListener('click', () => escolher(b.dataset.culto)));
-    for (const c of semana.cultos) seletores.set(c.id, () => escolher(c.id, true));
-    if (abrirPrimeiro) {
-        const proximo = semana.cultos.find((c) => c.estado !== 'cancelado') ?? semana.cultos[0];
-        escolher(proximo.id);
-    }
-
-    const grupo = grupoDaSemana(semana);
-    return h('section', { class: 'semana-escala', style: { '--i': Math.min(s, 6) }, 'aria-label': tituloDaSemana(semana) },
-        h('header', { class: 'semana-escala-topo' },
-            h('h2', { class: 'semana-escala-titulo' }, tituloDaSemana(semana)),
-            grupo && h('span', { class: 'semana-escala-grupo' }, grupo)),
-        h('div', { class: 'dias-semana' }, blocos),
-        painel,
-    );
-}
+// --- Semanas (D43): a peça é a mesma da Mídia (util/semanas.js) ------------
 
 // Um bloco por culto: dia, hora e quem toca. O detalhe fica no painel.
 function blocoDoDia(culto, meuId, painelId) {
@@ -374,28 +322,6 @@ function blocoDoDia(culto, meuId, painelId) {
     );
 }
 
-// A semana começa no domingo, como na planilha do líder e na tela Montar
-function semanasDe(cultos) {
-    const semanas = [];
-    for (const c of cultos) {
-        const dia = new Date(`${c.data}T12:00:00Z`).getUTCDay();
-        const domingo = somarDias(c.data, -dia);
-        if (semanas.at(-1)?.domingo !== domingo) semanas.push({ domingo, cultos: [] });
-        semanas.at(-1).cultos.push(c);
-    }
-    return semanas;
-}
-const DIA_MES = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const diaMes = (d) => DIA_MES.format(new Date(`${d}T12:00:00Z`)).replace('.', '').replace(' de ', ' ');
-function tituloDaSemana(semana) {
-    const hoje = hojeEmBrasilia();
-    const fim = somarDias(semana.domingo, 6);
-    if (hoje >= semana.domingo && hoje <= fim) return 'Esta semana';
-    if (somarDias(hoje, 7) >= semana.domingo && somarDias(hoje, 7) <= fim) return 'Semana que vem';
-    // "6 a 12 de dez"; virando o mês, "27 dez a 2 jan" (D141)
-    if (semana.domingo.slice(5, 7) === fim.slice(5, 7)) return `${Number(semana.domingo.slice(8))} a ${diaMes(fim).replace(' ', ' de ')}`;
-    return `${diaMes(semana.domingo)} a ${diaMes(fim)}`;
-}
 // O grupo que aparece na maioria dos cultos da semana (o "grupo da semana")
 function grupoDaSemana(semana) {
     const conta = new Map();
@@ -477,19 +403,9 @@ function alertaInline(onde, texto) {
     onde.append(h('p', { class: 'aviso-form', role: 'alert', 'data-tipo': 'erro' }, texto));
 }
 
-// Esqueleto com a forma da tela pronta (D121): semanas com os blocos dos
-// dias, a primeira com o dia escolhido mais largo. Nada pula quando chega.
-function esqueleto() {
-    return [0, 1, 2].map((s) => h('section', { class: 'semana-escala esqueleto', 'aria-hidden': 'true' },
-        h('div', { class: 'semana-escala-topo' }, h('span', { class: 'esq-linha', style: { width: '38%' } })),
-        h('div', { class: 'dias-semana' },
-            h('span', { class: `esq esq-dia${s === 0 ? ' largo' : ''}` }),
-            h('span', { class: 'esq esq-dia' }))));
-}
-
 // "Ativar avisos": só aparece enquanto dá para ativar. No iPhone o pedido de
 // permissão precisa sair de um toque, por isso é um botão e não automático.
-function cartaoAvisos() {
+export function cartaoAvisos() {
     if (estadoDoPush() !== 'pode-ativar') return null;
     const ativar = h('button', { type: 'button', class: 'botao-principal botao-pequeno' }, 'Ativar');
     const agoraNao = h('button', { type: 'button', class: 'cartao-avisos-fechar', 'aria-label': 'Agora não' }, icone('fechar', 'icone icone-p'));

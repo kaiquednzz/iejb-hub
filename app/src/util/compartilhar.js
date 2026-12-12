@@ -4,7 +4,7 @@
 import { h } from './dom.js';
 import { rotuloDoDia, formatarHorario } from './datas.js';
 import { filaDoYoutube } from './musica.js';
-import { naoVai, FUNCAO_MESA } from './escala.js';
+import { naoVai, FUNCAO_MESA, escalaDoMinisterio } from './escala.js';
 import { nomeCurto } from '../sessao.js';
 
 export function abrirWhatsApp(texto) {
@@ -84,7 +84,7 @@ const ORDEM = ['voz', 'violao', 'guitarra', 'baixo', 'teclado', 'bateria', 'cajo
 const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function quemToca(culto) {
     const porInstrumento = new Map();
-    for (const e of culto.escala ?? []) {
+    for (const e of [escalaDoMinisterio(culto)].filter(Boolean)) {
         if (e.estado && e.estado !== 'publicada') continue;
         for (const item of e.escala_item ?? []) {
             if (naoVai(item) || !item.pessoa) continue;
