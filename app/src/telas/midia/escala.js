@@ -21,7 +21,7 @@ import { carregarMidia } from './dados.js';
 const SEMANAS_A_MOSTRAR = 6;
 
 export function telaEscalaMidia(conta) {
-    const nav = navMidia('#/midia/escala', false, botaoAgenda());
+    const nav = navMidia('#/midia/escala', botaoAgenda());
     const lista = h('div', { class: 'lista-cultos', 'aria-busy': 'true' }, esqueletoDasSemanas());
     const destaque = h('div', { class: 'destaque-area' });
     const tela = h('div', { class: 'tela tela-app tela-midia' },
@@ -62,14 +62,14 @@ export function telaEscalaMidia(conta) {
         // A tela é de quem serve na Mídia (e do admin). O banco já não entrega
         // nada a quem é de fora; aqui só não mostra uma tela vazia.
         if (!dados.integra && !conta.e_administrador) {
-            location.hash = '#/ministerios';
+            location.hash = '#/midia/equipe';
             return;
         }
         if (lembrar(chave, dados)) desenhar(dados);
     }
 
     function desenhar(dados) {
-        nav.mostrarMontar(dados.lidera);
+        nav.mostrarAbas({ escala: true, montar: dados.lidera });
         const meuId = conta.pessoa?.id;
         const cultos = dados.cultos;
         destaque.replaceChildren(...cartaoDestaque(cultos, meuId));

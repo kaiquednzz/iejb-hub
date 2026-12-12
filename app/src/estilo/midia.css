@@ -18,6 +18,3 @@
 .folha-midia .folha-curta-culto.carregando-chip { opacity: 0.6; pointer-events: none; transition: opacity 0.2s ease; }
 .folha-midia .folha-curta-culto .bloco-titulo { margin-bottom: -4px; }
 .folha-midia .folha-curta-nome .estado-pill { vertical-align: middle; }
-
-/* Página do ministério: a escala entra como a capa do Louvor */
-.capa-ministerio.capa-midia { margin-bottom: 22px; }

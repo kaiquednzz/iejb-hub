@@ -63,6 +63,7 @@
     --fundo-rgb: 253 250 245;  /* vidro das barras: rgb(var(--fundo-rgb) / .9) */
     /* Capas grandes (dia de culto, carteirinha, ministério): o vermelho fundo da IEJB */
     --cor-marca-capa: var(--vermelho-700);
+    --cor-capa-vinho: #4A0E0C;  /* capa dos outros ministérios (D178): da família do vermelho, mais escura */
     /* Status: a cor forte é para texto/ícone, a sutil para o fundo */
     --cor-sucesso: var(--verde-700);
     --cor-sucesso-sutil: var(--verde-100);
@@ -209,6 +210,7 @@ html[data-tema="escuro"] {
     --marca-rgb: 242 118 107;
     --fundo-rgb: 14 13 12;
     --cor-marca-capa: #5E1713;
+    --cor-capa-vinho: #3A1411;
 
     --cor-superficie-vidro: rgba(14, 13, 12, 0.94);
     --cor-borda-vidro: rgba(255, 240, 232, 0.08);

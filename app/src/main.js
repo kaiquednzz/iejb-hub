@@ -36,6 +36,7 @@ import { telaTrocarSenha } from './telas/trocar-senha.js';
 import { telaEscala } from './telas/escala.js';
 import { telaEscalaMidia } from './telas/midia/escala.js';
 import { telaMontarMidia } from './telas/midia/montar.js';
+import { telaEquipeMidia } from './telas/midia/equipe.js';
 import { telaEquipe } from './telas/equipe/index.js';
 import { telaMontar } from './telas/montar/index.js';
 import { telaEventos } from './telas/eventos.js';
@@ -84,6 +85,7 @@ const ROTAS_DA_CONTA = {
     '#/inicio': telaInicio,
     '#/midia/escala': telaEscalaMidia,
     '#/midia/montar': telaMontarMidia,
+    '#/midia/equipe': telaEquipeMidia,
     '#/escala': (conta) => (veEscalaDoLouvor(conta) ? telaEscala(conta) : telaRepertorios(conta)),
     '#/repertorios': telaRepertorios,
     '#/caderno': telaCaderno,
@@ -206,7 +208,7 @@ async function decidirTela() {
 //   avanca  → entrou num nível mais fundo (Ministérios → Louvor): empurra da direita
 //   volta   → o contrário: a tela de antes volta da esquerda
 const ABAS = ['#/inicio', '#/agenda', '#/ministerios', '#/voce'];
-const IRMAS = ['#/escala', '#/montar', '#/repertorios', '#/equipe', '#/midia/escala', '#/midia/montar'];
+const IRMAS = ['#/escala', '#/montar', '#/repertorios', '#/equipe', '#/midia/escala', '#/midia/montar', '#/midia/equipe'];
 const nivel = (rota) => (ABAS.includes(rota) || rota === '' ? 0 : 1);
 let rotaAnterior = location.hash;
 function tipoDeTroca(de, para) {

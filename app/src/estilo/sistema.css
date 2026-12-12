@@ -697,6 +697,17 @@ html[data-tema="escuro"] .aba-gota::after { background: rgb(255 255 255 / 0.16);
     animation: subir 0.35s var(--ease-out) backwards;
 }
 .capa-ministerio:active { transform: scale(0.98); }
+/* Onde você serve (D178): uma capa por ministério, o Louvor em vermelho e os
+   outros em vinho; a linha de baixo traz o próximo compromisso da pessoa */
+.ministerios-sobre { margin: var(--esp-4) 0 var(--esp-3); font: 600 13px/1.2 var(--fonte-texto); color: var(--cor-texto-2); }
+.capas-servindo { display: grid; gap: var(--esp-3); }
+.capas-servindo .capa-ministerio { animation-delay: calc(var(--i, 0) * 0.04s); }
+.capa-ministerio.capa-vinho { background: var(--cor-capa-vinho); }
+.capa-texto { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.capa-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: var(--raio-capsula); background: rgba(255, 255, 255, 0.16); font: 600 13px/1.2 var(--fonte-texto); }
+.capa-chip .icone { width: 15px; height: 15px; }
+.ministerios-dica { display: flex; align-items: center; gap: var(--esp-3); margin: var(--esp-4) 0 0; padding: var(--esp-4); border-radius: var(--raio-2, 16px); background: var(--cor-superficie-rebaixada); font: 400 14px/1.4 var(--fonte-texto); color: var(--cor-texto-2); }
+.ministerios-dica .icone { flex: none; color: var(--cor-marca); }
 /* Logo abaixo do título da tela (sem o rótulo "Ministérios" repetido) */
 .titulo-tela + .capa-ministerio { margin-top: var(--esp-5); }
 .capa-marca { position: absolute; right: -18px; top: -14px; z-index: -1; color: rgba(255, 255, 255, 0.1); }

@@ -51,7 +51,7 @@ export function telaMontarMidia(conta) {
     whatsapp.addEventListener('click', () => dados && folhaWhatsApp(dados, mes));
     const area = h('div', { class: 'montar-area', 'aria-busy': 'true' }, esqueleto());
     const barraAcoes = h('div', { class: 'montar-acoes' });
-    const nav = navMidia('#/midia/montar', true, whatsapp);
+    const nav = navMidia('#/midia/montar', whatsapp);
 
     const tela = h('div', { class: 'tela tela-app tela-montar tela-midia' },
         cabecalhoApp(conta, { modulo: 'Mídia' }),
@@ -100,6 +100,7 @@ export function telaMontarMidia(conta) {
             location.hash = '#/midia/escala';
             return;
         }
+        nav.mostrarAbas({ escala: true, montar: true });
         dados = { ...resultado.dados, mes, inicio, fim, semanas: semanasDoMes(resultado.dados.cultos, inicio, fim) };
         desenhar();
     }

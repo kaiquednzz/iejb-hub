@@ -175,7 +175,7 @@ const ABA_DA_ROTA = {
     '#/privacidade': '#/voce', '#/termos': '#/voce', '#/oracao': '#/inicio',
 };
 export function barraAbas(conta, rota) {
-    const atual = ABA_DA_ROTA[rota] ?? (rota.startsWith('#/ministerio/') ? '#/ministerios' : rota);
+    const atual = ABA_DA_ROTA[rota] ?? (rota.startsWith('#/ministerio/') || rota.startsWith('#/midia/') ? '#/ministerios' : rota);
     const aba = (destino, nome, nomeIcone) => {
         const ativa = atual === destino;
         return h('a', { class: 'aba', href: destino, draggable: 'false', 'aria-current': ativa ? 'page' : null }, icone(nomeIcone), h('span', { class: 'aba-nome' }, nome));
@@ -223,22 +223,25 @@ export function navLouvor(conta, atual, ...acoes) {
             lado('#/equipe', 'Equipe')));
 }
 
-// Cabeçalho da Mídia (D177): o mesmo do Louvor. "lidera" vem do vínculo lido
-// do banco ao abrir a tela, não da cópia da sessão (pode estar velha).
-const NOME_DA_ABA_MIDIA = { '#/midia/escala': 'Escala', '#/midia/montar': 'Montar escala' };
-export function navMidia(atual, lidera, ...acoes) {
+// Cabeçalho da Mídia (D177, D178): o mesmo do Louvor, Escala · Montar · Equipe.
+// Quem vê o quê vem do vínculo lido do banco ao abrir a tela, não da cópia da
+// sessão (pode estar velha): até lá, só aparece a aba aberta e a Equipe.
+const NOME_DA_ABA_MIDIA = { '#/midia/escala': 'Escala', '#/midia/montar': 'Montar escala', '#/midia/equipe': 'Equipe' };
+export function navMidia(atual, ...acoes) {
     const lado = (rota, nome) => h('a', { href: rota, 'aria-current': atual === rota ? 'page' : null }, nome);
+    const escala = lado('#/midia/escala', 'Escala');
     const montar = lado('#/midia/montar', 'Montar');
-    montar.hidden = !lidera;
+    escala.hidden = atual !== '#/midia/escala';
+    montar.hidden = atual !== '#/midia/montar';
     const topo = h('div', { class: 'casa-topo' },
         h('div', { class: 'casa-linha' },
             h('div', null,
                 h('p', { class: 'casa-ministerio' }, 'Ministério de'),
                 h('h1', { class: 'casa-nome', tabindex: -1 }, 'Mídia', h('span', { class: 'sr-only' }, `, ${NOME_DA_ABA_MIDIA[atual]}`))),
             acoes.length ? h('div', { class: 'casa-acoes' }, acoes) : null),
-        h('nav', { class: 'subnav', 'aria-label': 'Partes da Mídia' }, lado('#/midia/escala', 'Escala'), montar));
-    // A tela só sabe se a pessoa lidera depois de ler o banco
-    topo.mostrarMontar = (sim) => { montar.hidden = !sim; };
+        h('nav', { class: 'subnav', 'aria-label': 'Partes da Mídia' }, escala, montar, lado('#/midia/equipe', 'Equipe')));
+    // Depois de ler o banco: Escala para quem serve (e o admin), Montar para a liderança
+    topo.mostrarAbas = ({ escala: veEscala, montar: veMontar }) => { escala.hidden = !veEscala; montar.hidden = !veMontar; };
     return topo;
 }
 
