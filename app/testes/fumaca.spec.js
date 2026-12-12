@@ -858,21 +858,69 @@ test('quem não é do Louvor vê repertórios e equipe, sem a escala (D90)', asy
     await expect(subnav.getByRole('link', { name: 'Repertórios' })).toHaveAttribute('aria-current', 'page');
     await expect(subnav.getByRole('link', { name: 'Equipe' })).toBeVisible();
     await expect(subnav.getByRole('link', { name: 'Escala' })).toHaveCount(0);
-    await page.goto('/#/ministerios');
-    await expect(page.locator('.capa-louvor')).toHaveAttribute('href', '#/repertorios');
-    await expect(page.locator('.capa-louvor')).toContainText('Repertórios e quem serve');
+});
+
+// D178: o Louvor segue a regra de todo ministério: capa só para quem serve nele
+const comVinculo = (ids = []) => MINISTERIOS.map((m) => ({ ...m, membro_ministerio: ids.filter(([min]) => min === m.id).map(([, p]) => ({ pessoa_id: p, ativo: true })) }));
+
+test('quem não é do Louvor vê o Louvor na lista, levando aos repertórios (D178)', async ({ page, simular }) => {
+    await simular.abrir('#/ministerios', umaConta(), { ministerio: comVinculo(), culto: [] });
+    await expect(page.locator('.capa-ministerio')).toHaveCount(0);
+    const louvor = page.getByRole('link', { name: /^Louvor/ });
+    await expect(louvor).toHaveAttribute('href', '#/repertorios');
+    await expect(louvor).toContainText('Repertórios e quem serve');
+    await expect(page.locator('.ministerios-dica')).toBeVisible();
 });
 
 test('quem serve no Louvor continua vendo a escala (D90)', async ({ page, simular }) => {
-    await simular.abrir('#/ministerios', umaConta({ louvor: true }));
+    await simular.abrir('#/ministerios', umaConta({ louvor: true }), { ministerio: comVinculo([[LOUVOR, 'p-eu']]), culto: [] });
     await expect(page.locator('.capa-louvor')).toHaveAttribute('href', '#/escala');
 });
 
 test('quem é de fora do Louvor mas já foi escalado (Mesa) vê a escala (D90)', async ({ page, simular }) => {
     const conta = umaConta();
     conta.pessoa.escalado = [{ id: 'item-1' }];
-    await simular.abrir('#/ministerios', conta);
-    await expect(page.locator('.capa-louvor')).toHaveAttribute('href', '#/escala');
+    await simular.abrir('#/ministerios', conta, { ministerio: comVinculo(), culto: [] });
+    await expect(page.getByRole('link', { name: /^Louvor/ })).toHaveAttribute('href', '#/escala');
+});
+
+test('Ministérios: capas de onde a pessoa serve, com o próximo compromisso (D178)', async ({ page, simular }) => {
+    const culto = { id: 'c-ter', data: '2026-11-24', horario: '19:30:00', estado: 'ativo', escala: [
+        { estado: 'publicada', ministerio: { nome: 'Mídia' }, escala_item: [{ pessoa_id: 'p-eu', instrumento_exibido: [], funcao_midia: 'foto_video', saiu_em: null }] },
+        { estado: 'publicada', ministerio: { nome: 'Louvor' }, escala_item: [{ pessoa_id: 'p-eu', instrumento_exibido: ['Violão'], funcao_midia: null, saiu_em: null }] },
+    ] };
+    await simular.abrir('#/ministerios', umaConta({ louvor: true, midia: true }), {
+        ministerio: comVinculo([[LOUVOR, 'p-eu'], [MIDIA, 'p-eu']]), culto: [culto],
+    });
+    const capas = page.locator('.capas-servindo .capa-ministerio');
+    await expect(capas).toHaveCount(2);
+    // O Louvor primeiro, depois a Mídia
+    await expect(capas.nth(0)).toContainText('Louvor');
+    await expect(capas.nth(0)).toContainText('Violão');
+    await expect(capas.nth(1)).toContainText('Mídia');
+    await expect(capas.nth(1)).toContainText('Foto e vídeo');
+    await expect(capas.nth(1)).toHaveAttribute('href', '#/midia/escala');
+    // O Kids, de que a pessoa não é, vai para a lista
+    await expect(page.getByRole('link', { name: /^Kids/ })).toHaveAttribute('href', `#/ministerio/${KIDS}`);
+});
+
+test('quem não é da Mídia vê a equipe dela, sem Escala nem Montar (D178)', async ({ page, simular }) => {
+    await simular.abrir('#/ministerios', umaConta(), { ministerio: comVinculo(), culto: [] });
+    await expect(page.getByRole('link', { name: /^Mídia/ })).toHaveAttribute('href', '#/midia/equipe');
+    await simular.abrir('#/midia/equipe', umaConta(), { ministerio: [{ ...MINISTERIO_MIDIA[0], membro_ministerio: MEMBROS_MIDIA.filter((v) => v.pessoa_id !== 'p-eu') }] });
+    const partes = page.getByRole('navigation', { name: 'Partes da Mídia' });
+    await expect(partes.getByRole('link', { name: 'Equipe' })).toHaveAttribute('aria-current', 'page');
+    await expect(partes.getByRole('link', { name: 'Escala' })).toHaveCount(0);
+    await expect(partes.getByRole('link', { name: 'Montar' })).toHaveCount(0);
+    await expect(page.locator('.ministerio-pagina')).toContainText('Davi');
+    await expect(page.locator('.barra-abas [aria-current="page"]')).toContainText('Ministérios');
+});
+
+test('a página antiga da Mídia leva para a Equipe dela (D178)', async ({ page, simular }) => {
+    await simular.abrir(`#/ministerio/${MIDIA}`, umaConta({ midia: true }), { ministerio: MINISTERIO_MIDIA });
+    await expect(page).toHaveURL(/#\/midia\/equipe$/);
+    const partes = page.getByRole('navigation', { name: 'Partes da Mídia' });
+    await expect(partes.getByRole('link', { name: 'Escala' })).toBeVisible();
 });
 
 // Caderno do Louvor (D91): os cultos que passaram, página por página

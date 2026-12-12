@@ -5,12 +5,15 @@
 import { h, icone, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { cabecalhoApp, contadorDePedidos, avatar, campo, caixaDeAviso } from './moldura.js';
-import { linhaLista } from './voce.js';
+import { linhaLista, linhaBotao } from './voce.js';
 import { veFinanceiro, cuidaDosEventos, eLiderDeLouvor, nomeCurto, veEscalaDoLouvor } from '../sessao.js';
 import { abrirFolha, avisar, confirmar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { nomeDoTitulo } from '../util/titulos.js';
 import { lembrado, lembrar } from '../util/memoria.js';
+import { hojeEmBrasilia, partesDaData, formatarHorario } from '../util/datas.js';
+import { naoVai, funcoesDoItem, ministerioDaEscala, LOUVOR, MIDIA } from '../util/escala.js';
+import { iconeInstrumento } from '../util/instrumentos.js';
 
 export function telaMinisterios(conta) {
     const areas = [
@@ -25,26 +28,18 @@ export function telaMinisterios(conta) {
         return li;
     });
 
-    // Os outros ministérios (D71): por enquanto, quem serve e quem lidera
-    // Esqueleto das capas (D121): o lugar delas já existe, a Administração não desce
-    const outros = h('ul', { class: 'capas-ministerios', 'aria-label': 'Outros ministérios', 'aria-busy': 'true' },
-        [0, 1].map(() => h('li', { 'aria-hidden': 'true' }, h('div', { class: 'capa-outro esqueleto' },
-            h('span', { class: 'esq-linha grossa', style: { width: '60%' } }),
-            h('span', { class: 'esq-linha', style: { width: '40%', marginTop: '6px' } })))));
-    carregarOutros(conta, outros);
+    // Os ministérios (D178): primeiro as capas de onde a pessoa serve, com o
+    // próximo compromisso dela em cada um; os outros numa lista. O Louvor
+    // segue a mesma regra: só é capa para quem serve nele.
+    const lugar = h('div', { class: 'ministerios-lista', 'aria-busy': 'true' },
+        h('div', { class: 'esqueleto ministerio-esqueleto', 'aria-hidden': 'true' }));
+    carregarMinisterios(conta, lugar);
 
     return h('div', { class: 'tela tela-app tela-ministerios' },
         cabecalhoApp(conta),
         h('main', { id: 'conteudo', class: 'app-conteudo' },
             h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Ministérios'),
-            // Capa do Louvor: a casa inteira é o link
-            h('a', { class: 'capa-ministerio capa-louvor', href: veEscalaDoLouvor(conta) ? '#/escala' : '#/repertorios' },
-                h('span', { class: 'capa-sobre' }, 'Ministério de'),
-                h('span', { class: 'capa-nome' }, 'Louvor'),
-                h('span', { class: 'capa-texto' }, eLiderDeLouvor(conta) ? 'Escala, montar, repertórios e equipe'
-                    : veEscalaDoLouvor(conta) ? 'Escala, repertórios e equipe' : 'Repertórios e quem serve'),
-                h('span', { class: 'capa-acao' }, 'Entrar', icone('seta', 'icone icone-p'))),
-            outros,
+            lugar,
             // Todo mundo, para abrir o perfil de qualquer um (D160)
             h('h2', { class: 'rotulo-secao' }, 'Igreja'),
             h('ul', { class: 'grupo-lista' }, linhaLista({ href: '#/igreja', nome: 'Pessoas da igreja', nomeIcone: 'pessoas' })),
@@ -55,32 +50,98 @@ export function telaMinisterios(conta) {
 }
 
 // Já viu nesta sessão: as capas aparecem na hora e atualizam por trás
-async function carregarOutros(conta, lugar) {
+async function carregarMinisterios(conta, lugar) {
     const chave = `ministerios:${conta.id}`;
     const vistos = lembrado(chave);
-    if (vistos && lugar.hasAttribute('aria-busy')) desenharOutros(conta, lugar, vistos);
-    const { data, error } = await supabase.from('ministerio')
-        .select('id, nome, ativo, membro_ministerio ( ativo )')
-        .neq('nome', 'Louvor').eq('ativo', true).order('nome');
-    if (error && !lugar.hasAttribute('aria-busy')) return; // falhou: fica o que já estava
-    if (lembrar(chave, data ?? []) || lugar.hasAttribute('aria-busy')) desenharOutros(conta, lugar, data ?? []);
+    if (vistos && lugar.hasAttribute('aria-busy')) desenharMinisterios(conta, lugar, vistos);
+    const meuId = conta.pessoa?.id;
+    // O vínculo vem do banco (a cópia da sessão pode ser de antes de uma
+    // mudança); os cultos trazem só os itens da própria pessoa
+    const [ministerios, cultos] = await Promise.all([
+        supabase.from('ministerio').select('id, nome, membro_ministerio ( pessoa_id, ativo )').eq('ativo', true).order('nome'),
+        meuId ? supabase.from('culto')
+            .select('id, data, horario, estado, escala ( estado, ministerio:ministerio_id ( nome ), escala_item ( pessoa_id, instrumento_exibido, funcao_midia, saiu_em ) )')
+            .eq('estado', 'ativo').gte('data', hojeEmBrasilia())
+            .eq('escala.escala_item.pessoa_id', meuId)
+            .order('data').order('horario').limit(40) : { data: [] },
+    ]);
+    if (ministerios.error && !lugar.hasAttribute('aria-busy')) return; // falhou: fica o que já estava
+    const dados = { ministerios: ministerios.data ?? [], cultos: cultos.data ?? [] };
+    if (lembrar(chave, dados) || lugar.hasAttribute('aria-busy')) desenharMinisterios(conta, lugar, dados);
 }
 
-function desenharOutros(conta, lugar, data) {
-    const itens = data.map((m, i) => {
-        const n = m.membro_ministerio.filter((v) => v.ativo).length;
-        return h('li', { style: { '--i': i } }, h('a', { class: 'capa-outro', href: `#/ministerio/${m.id}` },
-            h('span', { class: 'capa-outro-nome' }, m.nome),
-            h('span', { class: 'capa-outro-texto' }, n === 0 ? 'Ninguém ainda' : n === 1 ? '1 pessoa' : `${n} pessoas`),
-            icone('seta', 'icone icone-p capa-outro-seta')));
-    });
-    if (conta.e_administrador) {
-        const novo = h('button', { type: 'button', class: 'capa-outro capa-novo' }, icone('mais', 'icone'), h('span', null, 'Novo ministério'));
-        novo.addEventListener('click', () => folhaMinisterio(null, () => carregarOutros(conta, lugar)));
-        itens.push(h('li', null, novo));
+// Para onde cada ministério leva: a primeira parte que a pessoa pode usar
+function destinoDo(m, conta, serve) {
+    if (m.nome === LOUVOR) return veEscalaDoLouvor(conta) ? '#/escala' : '#/repertorios';
+    if (m.nome === MIDIA) return serve || conta.e_administrador ? '#/midia/escala' : '#/midia/equipe';
+    return `#/ministerio/${m.id}`;
+}
+
+const pessoasNo = (m) => {
+    const n = m.membro_ministerio.filter((v) => v.ativo).length;
+    return n === 0 ? 'Ninguém ainda' : n === 1 ? '1 pessoa' : `${n} pessoas`;
+};
+
+// O próximo culto em que a pessoa serve neste ministério (escala publicada, vai)
+function proximoCompromisso(m, cultos, meuId) {
+    for (const c of cultos) {
+        for (const e of c.escala ?? []) {
+            if (e.estado !== 'publicada' || ministerioDaEscala(e) !== m.nome) continue;
+            const eu = (e.escala_item ?? []).find((i) => i.pessoa_id === meuId && !naoVai(i));
+            if (eu) return { culto: c, funcoes: funcoesDoItem(eu) };
+        }
     }
+    return null;
+}
+
+function capaDo(m, conta, cultos) {
+    const prox = proximoCompromisso(m, cultos, conta.pessoa?.id);
+    let texto;
+    if (prox) {
+        const p = partesDaData(prox.culto.data);
+        const funcao = prox.funcoes[0];
+        texto = [`${p.semana.charAt(0).toUpperCase()}${p.semana.slice(1)} ${p.dia} · ${formatarHorario(prox.culto.horario)}`,
+            funcao && h('span', { class: 'capa-chip' }, iconeInstrumento(funcao, 'icone icone-p'), funcao)];
+    } else if (m.nome === LOUVOR) {
+        texto = [eLiderDeLouvor(conta) ? 'Escala, montar, repertórios e equipe' : 'Escala, repertórios e equipe'];
+    } else {
+        texto = [m.nome === MIDIA ? 'Escala e equipe' : pessoasNo(m)];
+    }
+    return h('a', { class: `capa-ministerio ${m.nome === LOUVOR ? 'capa-louvor' : 'capa-vinho'}`, href: destinoDo(m, conta, true),
+        'aria-label': `Ministério de ${m.nome}${prox ? `, você serve ${partesDaData(prox.culto.data).semana} ${partesDaData(prox.culto.data).dia}${prox.funcoes.length ? ` como ${prox.funcoes.join(', ')}` : ''}` : ''}` },
+        h('span', { class: 'capa-sobre' }, 'Ministério de'),
+        h('span', { class: 'capa-nome' }, m.nome),
+        h('span', { class: 'capa-texto' }, ...texto),
+        h('span', { class: 'capa-acao' }, 'Entrar', icone('seta', 'icone icone-p')));
+}
+
+function desenharMinisterios(conta, lugar, { ministerios, cultos }) {
+    const meuId = conta.pessoa?.id;
+    const sirvo = (m) => m.membro_ministerio.some((v) => v.ativo && v.pessoa_id === meuId);
+    // O Louvor primeiro (é o que mais gente usa), o resto em ordem alfabética
+    const ordem = (a, b) => (b.nome === LOUVOR) - (a.nome === LOUVOR) || a.nome.localeCompare(b.nome, 'pt-BR');
+    const meus = ministerios.filter(sirvo).sort(ordem);
+    const outros = ministerios.filter((m) => !sirvo(m)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+    const linhas = outros.map((m) => linhaLista({
+        href: destinoDo(m, conta, false),
+        nome: m.nome,
+        texto: m.nome === LOUVOR ? 'Repertórios e quem serve' : pessoasNo(m),
+    }));
+    if (conta.e_administrador) {
+        linhas.push(linhaBotao({ nome: 'Novo ministério', nomeIcone: 'mais',
+            aoTocar: () => folhaMinisterio(null, () => carregarMinisterios(conta, lugar)) }));
+    }
+
     lugar.removeAttribute('aria-busy');
-    lugar.replaceChildren(...itens);
+    lugar.replaceChildren(...[
+        meus.length
+            ? h('p', { class: 'ministerios-sobre' }, 'Onde você serve')
+            : h('p', { class: 'ministerios-dica' }, icone('pessoas'), h('span', null, 'Quando você entrar num ministério, ele aparece aqui em cima.')),
+        meus.length > 0 && h('div', { class: 'capas-servindo' }, meus.map((m, i) => { const c = capaDo(m, conta, cultos); c.style.setProperty('--i', i); return c; })),
+        linhas.length > 0 && h('h2', { class: 'rotulo-secao' }, meus.length ? 'Outros ministérios' : 'Ministérios da igreja'),
+        linhas.length > 0 && h('ul', { class: 'grupo-lista' }, linhas),
+    ].filter(Boolean));
 }
 
 // Criar ou renomear um ministério (só o admin; o banco confere)
@@ -137,39 +198,16 @@ export function telaMinisterio(conta, id) {
             return;
         }
         if (m.nome === 'Louvor') { location.hash = veEscalaDoLouvor(conta) ? '#/escala' : '#/repertorios'; return; }
+        // A Mídia tem casa própria (D177, D178): a equipe é uma aba dela
+        if (m.nome === MIDIA) { location.hash = '#/midia/equipe'; return; }
         titulo.textContent = m.nome;
-        const vinculos = m.membro_ministerio.filter((v) => v.ativo && v.pessoa?.ativa);
-        const lideres = vinculos.filter((v) => v.e_lider).map((v) => v.pessoa);
-        const servem = vinculos.filter((v) => !v.e_lider).map((v) => v.pessoa)
-            .sort((a, b) => nomeCurto(a).localeCompare(nomeCurto(b), 'pt-BR'));
 
         if (conta.e_administrador) {
             const opcoes = h('button', { type: 'button', class: 'botao-icone', 'aria-label': 'Opções do ministério' }, icone('reticencias'));
             opcoes.addEventListener('click', () => folhaOpcoes(m));
             acoes.replaceChildren(opcoes);
         }
-        const rosto = (p, i) => h('li', { style: { '--i': Math.min(i, 12) } },
-            h('a', { class: 'mural-pessoa', href: `#/pessoa/${p.id}` }, // abre o perfil (D157)
-                avatar(p, 'pessoa-avatar mural-rosto'),
-                h('span', { class: 'mural-nome' }, nomeCurto(p)),
-                p.titulo && p.titulo !== 'membro' && h('span', { class: 'mural-instrumentos' }, nomeDoTitulo(p.titulo))));
-        // A Mídia tem escala (D177): para quem serve nela, a entrada é a capa,
-        // como a do Louvor na lista de ministérios
-        const meu = vinculos.find((v) => v.pessoa?.id === conta.pessoa?.id);
-        const linksMidia = m.nome === 'Mídia' && (conta.e_administrador || meu) ? h('a', { class: 'capa-ministerio capa-midia', href: '#/midia/escala' },
-            h('span', { class: 'capa-sobre' }, 'Ministério de'),
-            h('span', { class: 'capa-nome' }, 'Mídia'),
-            h('span', { class: 'capa-texto' }, meu?.e_lider ? 'Escala e montar' : 'Escala'),
-            h('span', { class: 'capa-acao' }, 'Entrar', icone('seta', 'icone icone-p'))) : null;
-        lugar.replaceChildren(...[
-            linksMidia,
-            h('h2', { class: 'rotulo-secao' }, lideres.length === 1 ? 'Quem lidera' : 'Quem lidera'),
-            lideres.length ? h('ul', { class: 'mural' }, lideres.map(rosto)) : h('p', { class: 'ministerio-vazio' }, 'Ninguém marcado como líder ainda.'),
-            h('h2', { class: 'rotulo-secao' }, 'Quem serve'),
-            servem.length ? h('ul', { class: 'mural' }, servem.map(rosto)) : h('p', { class: 'ministerio-vazio' }, 'Ninguém ainda.'),
-            conta.e_administrador && h('p', { class: 'campo-dica ministerio-dica' },
-                'Para incluir alguém ou marcar quem lidera, abra a pessoa em ', h('a', { href: '#/pessoas' }, 'Cadastro e acessos'), '.'),
-        ].filter(Boolean));
+        lugar.replaceChildren(...equipeDoMinisterio(conta, m));
     }
 
     function folhaOpcoes(m) {
@@ -187,4 +225,26 @@ export function telaMinisterio(conta, id) {
             location.hash = '#/ministerios';
         });
     }
+}
+
+// Quem lidera e quem serve (D71): a página dos ministérios sem escala e a
+// aba Equipe da Mídia mostram igual
+export function equipeDoMinisterio(conta, m) {
+    const vinculos = (m.membro_ministerio ?? []).filter((v) => v.ativo && v.pessoa?.ativa);
+    const lideres = vinculos.filter((v) => v.e_lider).map((v) => v.pessoa);
+    const servem = vinculos.filter((v) => !v.e_lider).map((v) => v.pessoa)
+        .sort((a, b) => nomeCurto(a).localeCompare(nomeCurto(b), 'pt-BR'));
+    const rosto = (p, i) => h('li', { style: { '--i': Math.min(i, 12) } },
+        h('a', { class: 'mural-pessoa', href: `#/pessoa/${p.id}` }, // abre o perfil (D157)
+            avatar(p, 'pessoa-avatar mural-rosto'),
+            h('span', { class: 'mural-nome' }, nomeCurto(p)),
+            p.titulo && p.titulo !== 'membro' && h('span', { class: 'mural-instrumentos' }, nomeDoTitulo(p.titulo))));
+    return [
+        h('h2', { class: 'rotulo-secao' }, 'Quem lidera'),
+        lideres.length ? h('ul', { class: 'mural' }, lideres.map(rosto)) : h('p', { class: 'ministerio-vazio' }, 'Ninguém marcado como líder ainda.'),
+        h('h2', { class: 'rotulo-secao' }, 'Quem serve'),
+        servem.length ? h('ul', { class: 'mural' }, servem.map(rosto)) : h('p', { class: 'ministerio-vazio' }, 'Ninguém ainda.'),
+        conta.e_administrador && h('p', { class: 'campo-dica ministerio-dica' },
+            'Para incluir alguém ou marcar quem lidera, abra a pessoa em ', h('a', { href: '#/pessoas' }, 'Cadastro e acessos'), '.'),
+    ].filter(Boolean);
 }
