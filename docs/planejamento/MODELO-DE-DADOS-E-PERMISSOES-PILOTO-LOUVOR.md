@@ -193,7 +193,7 @@ Todas as tabelas têm identificador próprio, `criado_em` e `atualizado_em`, que
 
 💡 **Por que existe:** o aviso para "quem entrou, saiu ou continua escalado" (RN-41, Q14) precisa saber *o que mudou*, e a escala sozinha só mostra o estado atual. Esse registro também sustenta o agrupamento de avisos (RN-45) e o histórico futuro. É só de acréscimo: nunca se edita.
 
-**`solicitacao_alteracao`**: pedido do líder de grupo ao líder de louvor (RN-37 a RN-39).
+**`solicitacao_alteracao`** *(sem uso desde a Q23, 14/11/2026)*: era o pedido do líder de grupo ao líder de louvor. Hoje o líder de grupo ajusta a escala sozinho (RN-37 a RN-39) e ninguém abre pedido novo; a tabela fica só com os pedidos antigos.
 
 | Campo | Descrição |
 |---|---|
@@ -306,7 +306,7 @@ Legenda: **ver** · **criar** · **editar** · **-** sem acesso. "Integrante" va
 | `tipo_culto`, `culto` | criar e editar, cancelar | criar e editar, cancelar | ver | ver |
 | `escala`, `escala_item`, `escala_grupo` | ver **só as publicadas** | ver e editar tudo, inclusive rascunho; publicar | ver só publicadas | ver só publicadas |
 | `escala_alteracao` | ver | ver | - | - |
-| `solicitacao_alteracao` | - | ver todas; decidir | criar só em cultos do próprio grupo; ver as próprias | - |
+| `solicitacao_alteracao` *(sem uso desde a Q23)* | - | ver e decidir as antigas | ver as próprias | - |
 | `musica` | criar e editar | criar e editar | criar e editar | ver |
 | `repertorio_item` | editar de qualquer culto | editar de qualquer culto | editar só quando o grupo está em `escala_grupo` de uma escala **publicada** do culto | ver |
 | `aviso`, `aviso_destinatario` | ver os próprios | ver os próprios | ver os próprios | ver os próprios |

@@ -5,8 +5,8 @@ Banco do piloto Louvor, construído a partir do [modelo de dados e permissões](
 | | |
 |---|---|
 | Projeto Supabase | `iejb-hub` (organização IEJB Hub), região São Paulo (`sa-east-1`), Postgres 17 |
-| Estado | 16 migrações (10 a 16 em 14/11/2026), a função de servidor `admin-acesso` e o bucket `fotos`. |
-| Testes | 144 verificações, todas passando (`tests/local/rodar.sh`) |
+| Estado | 72 migrações em `migrations/`, as funções de servidor em `functions/` e o bucket `fotos`. |
+| Testes | `tests/local/rodar.sh`, rodado pelo CI em todo pull request |
 
 ## Estrutura
 
@@ -125,7 +125,7 @@ Para conferir se está entregando: `select push_enviado_em, push_erro from aviso
 
 ## Backup
 
-Semanal, criptografado, 90 dias no GitHub. Configuração e restauração (testada): [BACKUP-E-RESTAURACAO.md](BACKUP-E-RESTAURACAO.md).
+Semanal, criptografado, 90 dias no GitHub. Configuração e restauração (ensaiada em Postgres local; ainda não provada num projeto Supabase real): [BACKUP-E-RESTAURACAO.md](BACKUP-E-RESTAURACAO.md).
 
 ## Manter acordado
 
