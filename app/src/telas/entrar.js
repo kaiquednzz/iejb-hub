@@ -1,15 +1,41 @@
 import { h, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { mensagemDeErro } from '../sessao.js';
-import { molduraEntrada, campo, caixaDeAviso, blocoGoogle } from './moldura.js';
+import { campo, caixaDeAviso, blocoGoogle } from './moldura.js';
+import { molduraPasso, tituloDoPasso } from './passo.js';
+import { marcaOficial } from '../util/marca.js';
 import { prepararSom, tocarEntrada } from '../util/som.js';
 import { erroDoGoogle } from '../util/google.js';
+
+// Primeira tela de quem não está logado (D179): a logo e duas portas. Quem
+// chega pela primeira vez não precisa procurar um link no rodapé.
+export function telaBoasVindas() {
+    const aviso = caixaDeAviso();
+    const erroGoogle = erroDoGoogle();
+    if (erroGoogle) aviso.mostrar(erroGoogle);
+    const marca = marcaOficial();
+    marca.setAttribute('data-destino-abertura', '');
+
+    return h('div', { class: 'tela tela-ola' },
+        h('main', { id: 'conteudo', class: 'ola-palco' },
+            h('div', { class: 'ola-marca' }, marca),
+            h('section', { class: 'ola-folha', 'aria-labelledby': 'titulo-tela' },
+                h('h1', { id: 'titulo-tela', class: 'passo-titulo', tabindex: -1 }, 'Que bom ter você aqui'),
+                aviso.elemento,
+                h('a', { class: 'botao-principal botao-largo', href: '#/pedir-acesso' }, 'Sou novo aqui'),
+                h('a', { class: 'botao-secundario botao-largo', href: '#/entrar' }, 'Já tenho conta'),
+                h('nav', { class: 'ola-docs', 'aria-label': 'Documentos' },
+                    h('a', { href: '#/privacidade' }, 'Privacidade'),
+                    h('a', { href: '#/termos' }, 'Termos de uso')),
+            ),
+        ),
+    );
+}
 
 export function telaEntrar() {
     const aviso = caixaDeAviso();
     const botao = h('button', { type: 'submit', class: 'botao-principal botao-largo' }, 'Entrar');
-    const ajuda = h('p', { class: 'ajuda-senha', hidden: true },
-        'O Hub não envia e-mail. Fale com o administrador: ele redefine a sua senha e passa uma senha temporária.');
+    const ajuda = h('p', { class: 'ajuda-senha', hidden: true }, 'Peça uma senha nova ao administrador.');
 
     const form = h('form', {
         class: 'form', novalidate: true,
@@ -41,13 +67,8 @@ export function telaEntrar() {
         ajuda,
     );
 
-    const erroGoogle = erroDoGoogle();
-    if (erroGoogle) aviso.mostrar(erroGoogle);
-
-    return molduraEntrada({
-        titulo: 'Entrar',
-        subtitulo: 'Escalas e repertório do Louvor.',
-        conteudo: h('div', null, blocoGoogle('Entrar com Google', aviso), form),
-        rodape: h('span', null, 'Ainda não tem acesso? ', h('a', { href: '#/pedir-acesso' }, 'Pedir acesso')),
-    });
+    return molduraPasso([
+        tituloDoPasso('Entrar'),
+        h('div', null, blocoGoogle('Entrar com Google', aviso), form),
+    ], { voltar: '#/' });
 }

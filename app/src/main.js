@@ -4,7 +4,7 @@
 //
 // Não há "roteador" de verdade: o app tem poucas telas e o estado da conta
 // manda mais do que a URL. O hash só escolhe entre telas do mesmo "andar":
-//   deslogado: #/pedir-acesso ou a tela de entrar
+//   deslogado: boas-vindas, #/entrar ou #/pedir-acesso
 //   conta pronta: #/inicio (porta de entrada, D40) e os módulos:
 //     Louvor: #/escala, #/montar, #/repertorios, #/equipe (abas embaixo)
 //     Eventos do site: #/eventos (admin e comunicação)
@@ -25,11 +25,12 @@ import './estilo/toques.css';
 import './estilo/sistema.css';
 import './estilo/esqueletos.css';
 import './estilo/caderno.css';
+import './estilo/entrada.css';
 
 import { supabase, esperarRede } from './supabase.js';
 import { carregarConta } from './sessao.js';
 import { fecharAbertura } from './util/abertura.js';
-import { telaEntrar } from './telas/entrar.js';
+import { telaBoasVindas, telaEntrar } from './telas/entrar.js';
 import { telaPedirAcesso } from './telas/pedir-acesso.js';
 import { telaAguardando } from './telas/aguardando.js';
 import { telaTrocarSenha } from './telas/trocar-senha.js';
@@ -142,8 +143,9 @@ function telaDaConta(conta) {
     tela.append(barraAbas(conta, rota));
     return tela;
 }
-// Sem login, além de entrar só dá para pedir acesso e ler os documentos
+// Sem login: boas-vindas, entrar, pedir acesso e os documentos
 const ROTAS_SEM_CONTA = {
+    '#/entrar': telaEntrar,
     '#/pedir-acesso': telaPedirAcesso,
     '#/privacidade': () => telaDocumento('privacidade'),
     '#/termos': () => telaDocumento('termos'),
@@ -180,7 +182,7 @@ async function decidirTela() {
     let tela;
     contaPronta = null;
     if (!session) {
-        tela = (ROTAS_SEM_CONTA[location.hash] ?? telaEntrar)();
+        tela = (ROTAS_SEM_CONTA[location.hash] ?? telaBoasVindas)();
     } else {
         // Logado: o #/pedir-acesso não faz mais sentido (e voltaria ao sair)
         // (o link de um culto ou do mural fica: a Escala e o Início usam)

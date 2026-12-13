@@ -35,17 +35,47 @@
     <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96">
     <link rel="apple-touch-icon" href="/icone-fogo-192.png">
 
+    <link rel="preload" href="/fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin>
     <style>
-        /* Abertura (D51). Aqui dentro e não no CSS do app: precisa aparecer
-           antes de qualquer arquivo carregar. Só transform/opacity: liso até
-           em celular simples. O estado final de toda peça é "sem transform",
-           ou seja, a logo original exata. */
+        /* Abertura (D51, redesenhada em D179). Aqui dentro e não no CSS do app:
+           precisa aparecer antes de qualquer arquivo carregar. A .marca-iejb é
+           a logo oficial ("Uma igreja família") e a tela de boas-vindas usa as
+           mesmas classes (util/marca.js). O estado final de toda peça é "sem
+           transform": a logo exata. Só a abertura anima. */
+        @font-face { font-family: 'Oswald'; font-weight: 700; font-display: swap; src: url('/fonts/oswald-700.woff2') format('woff2'); }
+
+        .marca-iejb { position: relative; width: min(310px, 82vw, 46vh); aspect-ratio: 742 / 620; flex: none; }
+        .mi-simbolo { position: absolute; left: 0; top: 0; width: 31%; height: 96.77%; }
+        .mi-peca { position: absolute; height: auto; display: block; max-width: none; }
+        /* Posição exata de cada peça (em % do símbolo). Aqui e não em style=""
+           no HTML: a CSP do app não aceita estilo inline em atributo. */
+        .mi-c1 { left: .208%; top: 48.989%; width: 45.114%; }
+        .mi-c2 { left: 51.455%; top: 48.949%; width: 48.233%; }
+        .mi-c3 { left: .208%; top: 71.059%; width: 46.466%; }
+        .mi-c4 { left: 52.495%; top: 70.736%; width: 47.193%; }
+        .mi-li { left: 20.79%; top: 51.213%; width: 16.008%; }
+        .mi-le { left: 56.965%; top: 51.091%; width: 28.17%; }
+        .mi-lj { left: 15.385%; top: 75.061%; width: 21.414%; }
+        .mi-lb { left: 60.395%; top: 75.061%; width: 30.146%; }
+        .mi-f2 { left: 20.686%; top: 12.652%; width: 33.472%; }
+        .mi-f3 { left: 45.738%; top: 25.222%; width: 35.239%; }
+        .mi-f1 { left: 40.437%; top: -.081%; width: 33.576%; }
+        .mi-f1, .mi-f2, .mi-f3 { transform-origin: 50% 100%; }
+        .mi-faisca, .mi-brilho { position: absolute; opacity: 0; pointer-events: none; }
+        .mi-faisca { left: 49.3%; top: 70.8%; width: 14px; height: 14px; margin: -7px; border-radius: 50%;
+            background: #fff; box-shadow: 0 0 18px 8px #FFD9A0cc, 0 0 60px 26px #FF8A4C66; }
+        .mi-brilho { left: -90%; right: -90%; top: -22%; height: 76%;
+            background: radial-gradient(closest-side, #FF9A5C88, #FF6A3C22 55%, transparent); }
+        .mi-frase { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+        .mi-frase text { font-family: 'Oswald', Impact, sans-serif; font-weight: 700; fill: #fff; }
+        .mi-frase .mi-atos { font: 400 25px/1 -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 6px; fill: #ffffffcc; }
+
         #abertura {
             position: fixed; inset: 0; z-index: 1000;
-            display: grid; place-items: center;
+            display: grid; place-items: center; overflow: hidden;
             background: #8F0D0B;
-            transition: opacity .55s cubic-bezier(.32,.72,0,1);
         }
+        html[data-tema="escuro"] #abertura { background: #0E0D0C; }
         /* Saída (D78): um círculo se abre a partir da logo e revela o app,
            como uma lente. --furo é o raio do buraco na máscara. Sem
            @property (navegador velho) o buraco não anima e fica o esmaecer. */
@@ -55,74 +85,87 @@
             mask: radial-gradient(circle at 50% 50%, transparent var(--furo), #000 calc(var(--furo) + 1px));
             transition: --furo .8s cubic-bezier(.7,0,.25,1), opacity .3s .55s ease;
         }
-        #abertura.saindo { --furo: 120vmax; }
-        html[data-tema="escuro"] #abertura { background: #0E0D0C; }
-        #abertura.saindo { opacity: 0; pointer-events: none; }
-        .ab-logo {
-            position: relative;
-            width: 118px; aspect-ratio: 962 / 2474;
-            transition: transform .6s cubic-bezier(.32,.72,0,1);
-        }
-        #abertura.saindo .ab-logo { transform: scale(1.14); }
-        .ab-peca { position: absolute; height: auto; display: block; }
-        /* Posição exata de cada peça (em % da logo). Aqui e não em style=""
-           no HTML: a CSP do app não aceita estilo inline em atributo. */
-        .ab-canto-1 { left:0.208%; top:48.989%; width:45.114%; }
-        .ab-canto-2 { left:51.455%; top:48.949%; width:48.233%; }
-        .ab-canto-3 { left:0.208%; top:71.059%; width:46.466%; }
-        .ab-canto-4 { left:52.495%; top:70.736%; width:47.193%; }
-        .ab-letra-i { left:20.79%; top:51.213%; width:16.008%; }
-        .ab-letra-e { left:56.965%; top:51.091%; width:28.17%; }
-        .ab-letra-j { left:15.385%; top:75.061%; width:21.414%; }
-        .ab-letra-b { left:60.395%; top:75.061%; width:30.146%; }
-        .ab-chama-2 { left:20.686%; top:12.652%; width:33.472%; }
-        .ab-chama-3 { left:45.738%; top:25.222%; width:35.239%; }
-        .ab-chama-1 { left:40.437%; top:-0.081%; width:33.576%; }
+        #abertura.saindo { --furo: 120vmax; opacity: 0; pointer-events: none; }
+        /* Saída para as boas-vindas: a logo viaja até o lugar dela (abertura.js)
+           enquanto o fundo se desfaz sobre a tela, que é do mesmo vermelho */
+        html #abertura.levando { background: transparent; pointer-events: none; transition: background-color .5s ease; }
 
-        /* 1. A cruz já está lá, parada: é a base de tudo.
-           2. As letras saem de dentro da cruz: cada uma desliza do centro
-              para o seu canto e fica nítida. Uma depois da outra. */
-        .ab-letra { animation: ab-sair 1s cubic-bezier(.22,1,.36,1) backwards; }
-        .ab-letra-i { --x: 24px;  --y: 22px;  animation-delay: .25s; }
-        .ab-letra-e { --x: -24px; --y: 22px;  animation-delay: .4s; }
-        .ab-letra-j { --x: 24px;  --y: -24px; animation-delay: .55s; }
-        .ab-letra-b { --x: -24px; --y: -22px; animation-delay: .7s; }
-        @keyframes ab-sair {
-            from { opacity: 0; transform: translate(var(--x), var(--y)) scale(.55); filter: blur(5px); }
-            45% { opacity: 1; }
-        }
+        /* 1. Faísca no coração da cruz  2. A cruz se desenha do centro para fora */
+        #abertura .mi-faisca { animation: ab-faisca 1.15s ease-out .08s both; }
+        #abertura .mi-c1, #abertura .mi-c2, #abertura .mi-c3, #abertura .mi-c4 { animation: ab-tracar .8s cubic-bezier(.77,0,.175,1) .38s both; }
+        #abertura .mi-c1 { --de: inset(100% 0 0 100%); }
+        #abertura .mi-c2 { --de: inset(100% 100% 0 0); }
+        #abertura .mi-c3 { --de: inset(0 0 100% 100%); }
+        #abertura .mi-c4 { --de: inset(0 100% 100% 0); }
+        /* 3. As quatro letras chegam de quatro cantos e se reúnem */
+        #abertura .mi-li, #abertura .mi-le, #abertura .mi-lj, #abertura .mi-lb { animation: ab-reunir .9s cubic-bezier(.23,1,.32,1) backwards; }
+        #abertura .mi-li { --x: -170px; --y: -300px; --r: -18deg; animation-delay: .76s; }
+        #abertura .mi-le { --x: 190px;  --y: -250px; --r: 16deg;  animation-delay: .87s; }
+        #abertura .mi-lj { --x: -170px; --y: 260px;  --r: 14deg;  animation-delay: .98s; }
+        #abertura .mi-lb { --x: 190px;  --y: 310px;  --r: -16deg; animation-delay: 1.09s; }
+        /* 4. A chama acende */
+        #abertura .mi-f1, #abertura .mi-f2, #abertura .mi-f3 { animation: ab-acender .76s cubic-bezier(.34,1.5,.64,1) backwards; }
+        #abertura .mi-f2 { --r: -22deg; animation-delay: 1.6s; }
+        #abertura .mi-f3 { --r: 22deg;  animation-delay: 1.71s; }
+        #abertura .mi-f1 { --r: -8deg;  animation-delay: 1.82s; }
+        #abertura .mi-brilho { animation: ab-brilho 1.5s ease-out 1.62s both; }
+        /* 5. O símbolo abre espaço e a frase sobe linha a linha */
+        #abertura .mi-simbolo { animation: ab-abrir .65s cubic-bezier(.77,0,.175,1) 2.42s both; }
+        #abertura .mi-linha { animation: ab-linha .62s cubic-bezier(.23,1,.32,1) 2.73s backwards; }
+        #abertura .mi-linha-2 { animation-delay: 2.85s; }
+        #abertura .mi-linha-3 { animation-delay: 2.97s; }
+        #abertura .mi-atos { animation: ab-surgir .45s ease 3.3s backwards; }
 
-        /* 3. A chama acende: cada língua sobe de dentro da cruz */
-        .ab-chama { transform-origin: 50% 100%; animation: ab-acender .85s cubic-bezier(.34,1.5,.64,1) backwards; }
-        .ab-chama-2 { --r: -25deg; animation-delay: 1.05s; }
-        .ab-chama-3 { --r: 25deg;  animation-delay: 1.15s; }
-        .ab-chama-1 { --r: -8deg;  animation-delay: 1.25s; }
-        @keyframes ab-acender { from { opacity: 0; transform: translateY(30%) rotate(var(--r)) scale(.2); } 35% { opacity: 1; } }
+        @keyframes ab-faisca {
+            from { opacity: 0; transform: scale(.4); }
+            30% { opacity: 1; transform: scale(1.2); }
+            65% { opacity: 1; transform: scale(.8); }
+            to { opacity: 0; transform: scale(2.6); }
+        }
+        @keyframes ab-tracar { from { clip-path: var(--de); } to { clip-path: inset(0 0 0 0); } }
+        @keyframes ab-reunir { from { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.5); } 45% { opacity: 1; } }
+        @keyframes ab-acender { from { opacity: 0; transform: translateY(34%) rotate(var(--r)) scale(.55); } 35% { opacity: 1; } }
+        @keyframes ab-brilho { from { opacity: 0; transform: scale(.6); } 40% { opacity: 1; transform: scale(1.1); } to { opacity: .35; transform: scale(1); } }
+        @keyframes ab-abrir { from { transform: translateX(111.3%); } to { transform: none; } }
+        @keyframes ab-linha { from { transform: translateY(215px); } }
+        @keyframes ab-surgir { from { opacity: 0; } }
 
         @media (prefers-reduced-motion: reduce) {
-            .ab-peca { animation: none !important; }
-            #abertura.saindo .ab-logo { transform: none; }
+            #abertura * { animation: none !important; }
         }
     </style>
 </head>
 <body>
-    <!-- Abertura (D51): a logo se monta peça por peça enquanto o app carrega.
-         Fica fora do #app para não sumir quando a primeira tela entra. -->
+    <!-- Abertura (D179): a logo oficial se monta enquanto o app carrega. Um
+         toque pula. Fica fora do #app para não sumir quando a tela entra. -->
     <div id="abertura" aria-hidden="true">
-        <!-- As 11 peças recortadas da própria logo, cada uma na posição exata:
-             no fim da animação elas formam a logo original, pixel por pixel -->
-        <div class="ab-logo">
-            <img class="ab-peca ab-canto ab-canto-1" src="/abertura/canto-1.png" alt="">
-            <img class="ab-peca ab-canto ab-canto-2" src="/abertura/canto-2.png" alt="">
-            <img class="ab-peca ab-canto ab-canto-3" src="/abertura/canto-3.png" alt="">
-            <img class="ab-peca ab-canto ab-canto-4" src="/abertura/canto-4.png" alt="">
-            <img class="ab-peca ab-letra ab-letra-i" src="/abertura/letra-i.png" alt="">
-            <img class="ab-peca ab-letra ab-letra-e" src="/abertura/letra-e.png" alt="">
-            <img class="ab-peca ab-letra ab-letra-j" src="/abertura/letra-j.png" alt="">
-            <img class="ab-peca ab-letra ab-letra-b" src="/abertura/letra-b.png" alt="">
-            <img class="ab-peca ab-chama ab-chama-2" src="/abertura/chama-2.png" alt="">
-            <img class="ab-peca ab-chama ab-chama-3" src="/abertura/chama-3.png" alt="">
-            <img class="ab-peca ab-chama ab-chama-1" src="/abertura/chama-1.png" alt="">
+        <div class="marca-iejb">
+            <div class="mi-simbolo">
+                <div class="mi-brilho"></div>
+                <img class="mi-peca mi-c1" src="/abertura/canto-1.png" alt="">
+                <img class="mi-peca mi-c2" src="/abertura/canto-2.png" alt="">
+                <img class="mi-peca mi-c3" src="/abertura/canto-3.png" alt="">
+                <img class="mi-peca mi-c4" src="/abertura/canto-4.png" alt="">
+                <img class="mi-peca mi-li" src="/abertura/letra-i.png" alt="">
+                <img class="mi-peca mi-le" src="/abertura/letra-e.png" alt="">
+                <img class="mi-peca mi-lj" src="/abertura/letra-j.png" alt="">
+                <img class="mi-peca mi-lb" src="/abertura/letra-b.png" alt="">
+                <img class="mi-peca mi-f2" src="/abertura/chama-2.png" alt="">
+                <img class="mi-peca mi-f3" src="/abertura/chama-3.png" alt="">
+                <img class="mi-peca mi-f1" src="/abertura/chama-1.png" alt="">
+                <div class="mi-faisca"></div>
+            </div>
+            <svg class="mi-frase" viewBox="80 80 742 620">
+                <defs>
+                    <clipPath id="ab-l1"><rect x="325" y="205" width="520" height="166"/></clipPath>
+                    <clipPath id="ab-l2"><rect x="325" y="371" width="520" height="152"/></clipPath>
+                    <clipPath id="ab-l3"><rect x="325" y="523" width="520" height="155"/></clipPath>
+                </defs>
+                <g clip-path="url(#ab-l1)"><text class="mi-linha mi-linha-1" x="335" y="362" font-size="158" textLength="272" lengthAdjust="spacingAndGlyphs">UMA</text></g>
+                <g clip-path="url(#ab-l2)"><text class="mi-linha mi-linha-2" x="335" y="513" font-size="158" textLength="416" lengthAdjust="spacingAndGlyphs">IGREJA</text></g>
+                <g clip-path="url(#ab-l3)"><text class="mi-linha mi-linha-3" x="335" y="665" font-size="158" textLength="488" lengthAdjust="spacingAndGlyphs">FAMÍLIA</text></g>
+                <text class="mi-atos" x="590" y="702">ATOS 2:42</text>
+            </svg>
         </div>
     </div>
     <script>

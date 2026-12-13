@@ -4,14 +4,11 @@ import { supabase } from '../supabase.js';
 import { molduraEntrada, campo, caixaDeAviso, sair } from './moldura.js';
 import { blocoFoto } from './equipe/pecas.js';
 import { avisar } from '../util/folha.js';
-import { chama } from '../util/chama.js';
+import { molduraPasso, tituloDoPasso, PASSOS_DO_CADASTRO } from './passo.js';
+import { NOME_JA_DITO } from './pedir-acesso.js';
 import { seletorDeTitulo } from '../util/titulos.js';
 
 const TEXTOS = {
-    pendente: {
-        titulo: 'Pedido enviado',
-        corpo: 'Recebemos você. Assim que a liderança liberar, é só abrir o Hub de novo.',
-    },
     recusada: {
         titulo: 'Acesso não liberado',
         corpo: 'Seu pedido não foi aprovado. Se achar que foi engano, fale com a liderança do ministério.',
@@ -24,19 +21,36 @@ const TEXTOS = {
 
 export function telaAguardando(conta, conferirDeNovo) {
     if (conta.estado === 'pendente' && !conta.apresentou_em) return telaApresentar(conta, conferirDeNovo);
-    const texto = TEXTOS[conta.estado] ?? TEXTOS.pendente;
     const botaoConferir = h('button', { type: 'button', class: 'botao-principal botao-largo' }, 'Conferir de novo');
     botaoConferir.addEventListener('click', () => comCarregando(botaoConferir, conferirDeNovo));
+    if (conta.estado === 'pendente') return telaEspera(conta, botaoConferir);
 
+    const texto = TEXTOS[conta.estado] ?? TEXTOS.desativada;
     return molduraEntrada({
         titulo: texto.titulo,
         subtitulo: texto.corpo,
         conteudo: h('div', { class: 'form' },
             h('p', { class: 'login-atual' }, 'Conta: ', h('strong', null, conta.login)),
-            conta.estado === 'pendente' && botaoConferir,
             h('button', { type: 'button', class: 'botao-secundario botao-largo', onclick: sair }, 'Sair'),
         ),
     });
+}
+
+// Espera (D179): a pessoa vê em que ponto o pedido está
+function telaEspera(conta, botaoConferir) {
+    const primeiroNome = conta.nome_informado?.trim().split(/\s+/)[0];
+    const etapa = (texto, classe, atual = false) => h('li', { class: classe, 'aria-current': atual ? 'step' : null }, texto);
+    return molduraPasso([
+        tituloDoPasso(primeiroNome ? `Quase lá, ${primeiroNome}` : 'Quase lá'),
+        h('ol', { class: 'etapas' },
+            etapa('Pedido enviado', 'feito'),
+            etapa('Liderança conferindo', 'agora', true),
+            etapa('Acesso liberado')),
+        h('p', { class: 'login-atual' }, 'Conta: ', h('strong', null, conta.login)),
+        h('div', { class: 'passo-fim' },
+            botaoConferir,
+            h('button', { type: 'button', class: 'link-discreto', onclick: sair }, 'Sair')),
+    ]);
 }
 
 // Primeiro acesso (D62): como quer ser chamado e, se quiser, uma foto.
@@ -46,7 +60,11 @@ function telaApresentar(conta, depois) {
     const aviso = caixaDeAviso();
     const nome = campo({ rotulo: 'Como quer ser chamado?', nome: 'nome', autocomplete: 'name', maxlength: 60, value: conta.nome_informado ?? '' });
     const destino = { pasta: `contas/${conta.id}`, definir: async (caminho) => { foto = caminho; return { error: null }; } };
-    const continuar = h('button', { type: 'submit', class: 'botao-principal botao-largo' }, 'Enviar e entrar na fila');
+    const continuar = h('button', { type: 'submit', class: 'botao-principal botao-largo' }, 'Pedir acesso');
+    const pular = h('button', { type: 'button', class: 'link-discreto' }, 'Pular por agora');
+    // Quem acabou de dizer o nome no cadastro não responde de novo (D179)
+    const jaDisseONome = sessionStorage.getItem(NOME_JA_DITO) && conta.nome_informado?.trim().length >= 2;
+    nome.hidden = Boolean(jaDisseONome);
 
     // O que faz na igreja (opcional). É só um pedido: o admin aprova.
     // D68: o Hub é da igreja toda. Não servir em nenhuma área é resposta válida.
@@ -72,19 +90,20 @@ function telaApresentar(conta, depois) {
         blocoFoto({ id: conta.id, nome: conta.nome_informado || conta.login, foto }, null, destino),
         h('p', { class: 'campo-dica apresentar-dica' }, 'A foto é opcional.'),
         nome,
+        lugarFuncoes, instrumentos.elemento,
         h('div', { class: 'campo' }, h('label', { for: 'apresentar-titulo' }, 'Tem algum cargo na igreja?'), titulo),
-        lugarFuncoes, instrumentos.elemento, aviso.elemento, continuar);
-    form.addEventListener('submit', (evento) => {
-        evento.preventDefault();
+        aviso.elemento, h('div', { class: 'passo-fim' }, continuar, pular));
+    // Pular manda só o nome: áreas e cargo o admin acerta depois
+    const enviar = (botao, pulando) => {
         aviso.limpar();
         const n = form.querySelector('[name=nome]').value.trim();
         if (n.length < 2) return aviso.mostrar('Escreva seu nome.');
-        comCarregando(continuar, async () => {
-            const escolhidas = funcoes?.valores() ?? [];
+        comCarregando(botao, async () => {
+            const escolhidas = pulando ? [] : (funcoes?.valores() ?? []);
             const ministerios = escolhidas.filter((f) => f.startsWith('m:')).map((f) => f.slice(2));
             const { error } = await supabase.rpc('apresentar_me', {
                 p_nome: n, p_foto: foto,
-                p_titulo: titulo.value,
+                p_titulo: pulando ? 'membro' : titulo.value,
                 p_ministerios: ministerios,
                 p_cargos: escolhidas.filter((f) => !f.startsWith('m:')),
                 p_instrumentos: ministerios.includes(louvorId) ? instrumentos.valores() : [],
@@ -92,15 +111,11 @@ function telaApresentar(conta, depois) {
             if (error) return avisar('Não foi possível salvar. Tente de novo.');
             await depois();
         });
-    });
+    };
+    form.addEventListener('submit', (evento) => { evento.preventDefault(); enviar(continuar, false); });
+    pular.addEventListener('click', () => enviar(pular, true));
 
-    // Acolhimento (redesign v2): a pessoa é recebida como quem chega na
-    // igreja, não como quem preenche cadastro. A chama acende no título.
-    return molduraEntrada({
-        titulo: [chama('chama-boas-vindas'), 'Que bom que você chegou'],
-        subtitulo: 'Conte quem você é. A liderança confere e libera o seu acesso.',
-        conteudo: form,
-    });
+    return molduraPasso([tituloDoPasso('Onde você serve?'), form], { progresso: PASSOS_DO_CADASTRO });
 }
 
 // Além dos ministérios: as duas áreas que dão permissão no app (D71)

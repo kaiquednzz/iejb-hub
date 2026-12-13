@@ -21,7 +21,7 @@ const CACHE_ASSETS = 'iejb-hub-assets';
 const ESTATICOS = [
     '/manifest.webmanifest', '/logo-iejb-pequeno.png', '/simbolo-fogo-iejb.png',
     '/icone-192.png', '/icone-fogo-192.png', '/icone-fogo-512.png',
-    '/favicon.ico', '/favicon-96x96.png',
+    '/favicon.ico', '/favicon-96x96.png', '/fonts/oswald-700.woff2',
 ];
 
 self.addEventListener('install', (evento) => {

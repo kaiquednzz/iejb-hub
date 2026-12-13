@@ -318,7 +318,7 @@ test('primeiro acesso oferece os ministérios que existem e o título', async ({
     await page.getByLabel('Tem algum cargo na igreja?').selectOption('diaconisa');
     await page.getByRole('button', { name: 'Kids', exact: true }).click();
     await expect(page.getByRole('group', { name: 'Toca ou canta o quê?' })).toBeHidden();
-    await page.getByRole('button', { name: 'Enviar e entrar na fila' }).click();
+    await page.getByRole('button', { name: 'Pedir acesso' }).click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'apresentar_me')?.args)
         .toMatchObject({ p_nome: 'Maria', p_titulo: 'diaconisa', p_ministerios: [KIDS], p_cargos: [], p_instrumentos: [] });
 });
@@ -1249,7 +1249,7 @@ test('Sair sem internet sai mesmo, e só deste aparelho', async ({ page, simular
         return rota.abort('internetdisconnected');
     });
     await page.getByRole('button', { name: 'Sair' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entrar');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Que bom ter você aqui');
     expect(pedidos).toEqual(['?scope=local']);
 });
 
@@ -1260,7 +1260,7 @@ test('Sair da tela de espera também desliga os avisos deste aparelho (D165)', a
     });
     await simular.abrir('#/inicio', umaConta({ estado: 'pendente' }));
     await page.getByRole('button', { name: 'Sair' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entrar');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Que bom ter você aqui');
     expect(simular.chamadas.find((c) => c.tabela === 'dispositivo_push')).toMatchObject({ metodo: 'DELETE' });
 });
 
@@ -1423,4 +1423,81 @@ test('Início: o compromisso da Mídia mostra a função e leva para a escala da
     const compromisso = page.locator('.inicio-compromisso.meu, .inicio-compromisso.compacto').first();
     await expect(compromisso).toContainText('Foto e vídeo');
     await expect(compromisso).toHaveAttribute('href', '#/midia/escala');
+});
+
+// --- Acesso de quem chega (D179) --------------------------------------------
+// Sem sessão: abre o app "deslogado" e devolve o que foi enviado ao cadastro
+async function abrirDeslogado(page, hash = '') {
+    const cadastros = [];
+    await page.route('https://api.pwnedpasswords.com/**', (rota) => rota.fulfill({ body: '' }));
+    await page.route('https://hqalztygktkabwybmdyl.supabase.co/**', (rota) => {
+        const caminho = new URL(rota.request().url()).pathname;
+        if (caminho.endsWith('/signup')) cadastros.push(rota.request().postDataJSON());
+        const corpo = caminho.endsWith('/settings') ? { external: { google: true } } : {};
+        return rota.fulfill({ contentType: 'application/json', body: JSON.stringify(corpo) });
+    });
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'standalone', { get: () => true });
+        const mm = window.matchMedia.bind(window);
+        window.matchMedia = (q) => (q.includes('standalone')
+            ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }
+            : mm(q));
+    });
+    await page.goto(`/${hash}`);
+    return cadastros;
+}
+
+test('a abertura monta a logo, pula com um toque e entrega as boas-vindas', async ({ page }) => {
+    await abrirDeslogado(page);
+    await expect(page.locator('#abertura .mi-frase')).toContainText('FAMÍLIA');
+    await page.locator('#abertura').click();
+    await expect(page.locator('#abertura')).toHaveCount(0, { timeout: 2000 });
+    await expect(page.getByRole('heading', { name: 'Que bom ter você aqui' })).toBeVisible();
+    await expect(page.getByRole('img', { name: /uma igreja família/i })).toBeVisible();
+});
+
+test('quem é novo responde uma pergunta por tela e o cadastro leva o nome', async ({ page }) => {
+    const cadastros = await abrirDeslogado(page);
+    await page.getByRole('link', { name: 'Sou novo aqui' }).click();
+    await page.getByRole('button', { name: 'Usar meu e-mail' }).click();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Escreva seu nome.');
+    await page.getByLabel('Seu nome').fill('Marina');
+    await page.getByLabel('Seu nome').press('Enter');
+    await page.getByLabel('E-mail').fill('marina@teste.com');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await expect(page.getByLabel('E-mail')).toHaveValue('marina@teste.com');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await page.getByLabel('Senha').fill('uma-senha-de-teste');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect.poll(() => cadastros[0]).toMatchObject({ email: 'marina@teste.com', data: { nome: 'Marina' } });
+});
+
+test('já tenho conta leva ao login, e o voltar retorna às boas-vindas', async ({ page }) => {
+    await abrirDeslogado(page);
+    await page.getByRole('link', { name: 'Já tenho conta' }).click();
+    await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+    await page.getByRole('button', { name: 'Esqueci minha senha' }).click();
+    await expect(page.getByText('Peça uma senha nova ao administrador.')).toBeVisible();
+    await page.getByRole('link', { name: 'Voltar' }).click();
+    await expect(page.getByRole('link', { name: 'Sou novo aqui' })).toBeVisible();
+});
+
+test('quem já disse o nome não responde de novo e pode pular as áreas', async ({ page, simular }) => {
+    await page.addInitScript(() => sessionStorage.setItem('iejb-nome-informado', '1'));
+    await simular.abrir('#/inicio', umaConta({ estado: 'pendente', apresentou: false }), {
+        rpc: { ministerios_para_escolher: MINISTERIOS.map(({ id, nome }) => ({ id, nome })), apresentar_me: null },
+    });
+    await expect(page.getByRole('heading', { name: 'Onde você serve?' })).toBeVisible();
+    await expect(page.getByLabel('Como quer ser chamado?')).toBeHidden();
+    await page.getByRole('button', { name: 'Pular por agora' }).click();
+    await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'apresentar_me')?.args)
+        .toMatchObject({ p_nome: 'Ana Souza', p_titulo: 'membro', p_ministerios: [] });
+});
+
+test('a espera mostra em que etapa o pedido está', async ({ page, simular }) => {
+    await simular.abrir('#/inicio', umaConta({ estado: 'pendente' }));
+    await expect(page.getByRole('heading', { name: 'Quase lá, Ana' })).toBeVisible();
+    await expect(page.locator('.etapas [aria-current="step"]')).toHaveText('Liderança conferindo');
 });

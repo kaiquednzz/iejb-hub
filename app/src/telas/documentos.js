@@ -96,7 +96,7 @@ export function telaDocumento(qual, conta) {
         ? cabecalhoApp(conta, { modulo: ePrivacidade ? 'Privacidade' : 'Termos' })
         : h('header', { class: 'cabecalho' },
             h('div', { class: 'cabecalho-marca cabecalho-modulo' },
-                h('a', { class: 'botao-voltar', href: '#/' }, icone('seta', 'icone icone-p seta-esquerda'), h('span', null, 'Entrar'))));
+                h('a', { class: 'botao-voltar', href: '#/' }, icone('seta', 'icone icone-p seta-esquerda'), h('span', null, 'Voltar'))));
 
     return h('div', { class: `tela tela-app tela-documento${conta ? '' : ' sem-conta'}` },
         topo,

@@ -1,0 +1,68 @@
+/* Acesso (D179): boas-vindas e as telas de uma pergunta. A logo (.marca-iejb)
+   é estilizada no index.html, junto da abertura. */
+
+/* --- Boas-vindas ------------------------------------------------------- */
+.tela-ola { --foco: #fff; min-height: 100dvh; background: #8F0D0B; display: grid; }
+html[data-tema="escuro"] .tela-ola { background: #0E0D0C; }
+.ola-palco { display: flex; flex-direction: column; min-width: 0; min-height: 100dvh; }
+.ola-marca { flex: 1; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px 24px; }
+.ola-folha {
+    --foco: var(--principal-brighter);
+    width: min(100%, 480px); margin: 0 auto;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 26px 24px max(16px, env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    background: var(--cor-fundo); color: var(--cor-texto);
+    transition: transform .55s cubic-bezier(.32,.72,0,1);
+}
+/* Enquanto a abertura está na frente a folha espera embaixo; sobe quando a
+   logo começa a viajar para o lugar dela */
+body:has(#abertura:not(.levando, .saindo)) .ola-folha { transform: translateY(100%); }
+.ola-folha .passo-titulo { margin-bottom: 12px; }
+.ola-folha a.botao-largo { display: flex; align-items: center; justify-content: center; min-height: 54px; text-decoration: none; }
+.ola-docs { display: flex; justify-content: center; gap: 20px; font-size: 13px; }
+.ola-docs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--cor-texto-2); }
+
+/* --- Uma pergunta por tela --------------------------------------------- */
+.tela-passo { min-height: 100dvh; background: var(--cor-fundo); color: var(--cor-texto); display: grid; }
+.passo-palco {
+    width: min(100%, 440px); min-width: 0; margin: 0 auto;
+    display: flex; flex-direction: column;
+    padding: max(16px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+}
+.passo-topo { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 24px; }
+.passo-voltar {
+    display: inline-grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; flex: none;
+    border: 0; background: none; color: var(--texto-vinho); cursor: pointer;
+}
+.passo-barra { flex: 1; height: 4px; border-radius: 9px; overflow: hidden; background: var(--cor-superficie-rebaixada); }
+.passo-barra i { display: block; height: 100%; background: var(--cor-marca-fundo); transform-origin: left; transform: scaleX(var(--p)); }
+.passo-titulo { font-family: var(--fonte-titulo); font-size: 28px; line-height: 1.2; color: var(--texto-vinho); }
+.passo-palco > .passo-titulo { margin-bottom: 24px; }
+.passo-palco > form, .passo-palco > .form { flex: 1; }
+.passo-form { display: flex; flex-direction: column; }
+.passo-fim { margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.tela-passo .botao-largo { min-height: 52px; }
+/* o deslize de um passo para o outro não pode alargar a página no celular */
+.tela-pedir { overflow-x: clip; }
+.tela-pedir .divisoria { display: none; }
+.passos .entra { animation: passo-entra .28s cubic-bezier(.23,1,.32,1) both; }
+.passos .entra-volta { animation: passo-volta .28s cubic-bezier(.23,1,.32,1) both; }
+@keyframes passo-entra { from { opacity: 0; transform: translateX(28px); } }
+@keyframes passo-volta { from { opacity: 0; transform: translateX(-28px); } }
+
+/* --- Espera ------------------------------------------------------------ */
+.etapas { list-style: none; padding: 0; margin: 0 0 8px; }
+.etapas li { position: relative; display: flex; gap: 14px; padding-bottom: 28px; color: var(--cor-texto-2); }
+.etapas li::before { content: ''; width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--cor-borda-forte); }
+.etapas li:not(:last-child)::after { content: ''; position: absolute; left: 10px; top: 24px; bottom: 2px; width: 2px; background: var(--cor-borda-forte); }
+.etapas .feito { color: var(--cor-texto); }
+.etapas .feito::before { border-color: var(--cor-marca-fundo); background: var(--cor-marca-fundo); box-shadow: inset 0 0 0 4px var(--cor-fundo); }
+.etapas .agora { color: var(--texto-vinho); font-weight: 600; }
+.etapas .agora::before { border-color: var(--cor-marca-fundo); animation: etapa-espera 1.8s ease-in-out infinite; }
+@keyframes etapa-espera { 50% { box-shadow: 0 0 0 7px rgb(var(--marca-rgb) / .14); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .ola-folha { transition: none; }
+    .passos .entra, .passos .entra-volta, .etapas .agora::before { animation: none; }
+}
