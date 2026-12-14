@@ -1,6 +1,6 @@
 // Imagem da escala do mês para o WhatsApp (redesign v2, fase 2).
 // Desenhada num <canvas> no próprio celular, no layout de boletim: faixa da
-// IEJB, "Escala de Novembro" em Playfair itálica, uma linha por culto (data,
+// IEJB, "Escala de Novembro" em Plus Jakarta Sans (D179), uma linha por culto (data,
 // nome, grupos, mesa) com filetes finos. 1080 × 1350 (4:5): o tamanho que o
 // WhatsApp e o status mostram inteiro. Nenhum dado sai do celular para gerar.
 const L = 1080;
@@ -11,14 +11,14 @@ const TINTA = '#1F1513';
 const TINTA_2 = '#5C5150';
 const FILETE = '#E6DACB';
 const DIA = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
-const TEXTO = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif';
+const TEXTO = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif';
 
 // linhas: [{ data: 'AAAA-MM-DD', titulo, detalhe, cancelado }]
 export async function desenharEscalaDoMes({ mes, linhas }) {
     // A fonte precisa estar carregada antes de desenhar no canvas
     await Promise.all([
-        document.fonts.load('700 96px "Playfair Display"'),
-        document.fonts.load('italic 700 96px "Playfair Display"'),
+        document.fonts.load('800 96px "Plus Jakarta Sans"'),
+        document.fonts.load('600 30px "Plus Jakarta Sans"'),
     ]).catch(() => {});
 
     const c = document.createElement('canvas');
@@ -35,8 +35,10 @@ export async function desenharEscalaDoMes({ mes, linhas }) {
     g.font = `600 30px ${TEXTO}`;
     espacado(g, 'IEJB · MINISTÉRIO DE LOUVOR', 80, 108, 4);
     g.fillStyle = '#fff';
-    g.font = 'italic 700 104px "Playfair Display", Georgia, serif';
+    g.font = `800 100px ${TEXTO}`;
+    g.letterSpacing = '-3px';
     g.fillText(`Escala de ${mes}`, 76, 232, L - 152);
+    g.letterSpacing = '0px';
 
     // Linhas do mês: altura dividida pelo espaço disponível
     const topo = 360;
@@ -51,7 +53,7 @@ export async function desenharEscalaDoMes({ mes, linhas }) {
         const meio = y + altura / 2;
         // Data: dia grande + dia da semana
         g.fillStyle = linha.cancelado ? TINTA_2 : VERMELHO;
-        g.font = `700 ${Math.round(64 * escala)}px "Playfair Display", Georgia, serif`;
+        g.font = `800 ${Math.round(60 * escala)}px ${TEXTO}`;
         g.textAlign = 'center';
         g.fillText(String(d.getUTCDate()).padStart(2, '0'), 140, meio + 6 * escala);
         g.font = `600 ${Math.round(22 * escala)}px ${TEXTO}`;

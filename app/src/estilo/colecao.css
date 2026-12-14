@@ -41,7 +41,7 @@
     overflow: visible;
 }
 .insignia-desenho * { vector-effect: non-scaling-stroke; }
-.insignia-desenho text { fill: currentColor; stroke: none; font: italic 700 15px/1 var(--fonte-titulo); }
+.insignia-desenho text { fill: currentColor; stroke: none; font: 700 15px/1 var(--fonte-titulo); }
 .insignia-desenho .insignia-calor { fill: currentColor; fill-opacity: 0.18; }
 
 /* Ainda não tem: só o traço, tracejado */
@@ -99,7 +99,7 @@
     outline: 1.5px dashed rgb(232 194 90 / 0.45);
     outline-offset: calc(var(--t) * -0.07);
 }
-.insignia-interrogacao { font: italic 700 calc(var(--t) * 0.28)/1 var(--fonte-titulo); color: rgb(243 210 122 / 0.75); }
+.insignia-interrogacao { font: 700 calc(var(--t) * 0.28)/1 var(--fonte-titulo); color: rgb(243 210 122 / 0.75); }
 /* Selo do ano: creme com o ano em vermelho */
 .insignia[data-tipo="ano"]:not([data-fase="0"]) .insignia-medalha {
     background: var(--creme); color: #8F0D0B;
@@ -187,7 +187,7 @@ html[data-tema="escuro"] .colecao-fase[data-fase="4"] { color: var(--ouro); }
 /* Folha de um selo */
 .selo-folha { display: grid; justify-items: center; gap: var(--esp-2); text-align: center; }
 .selo-folha > .insignia { margin: var(--esp-2) 0 var(--esp-2); }
-.selo-folha-nome { margin: 0; font: italic 700 28px/1.15 var(--fonte-titulo); color: var(--cor-titulo); }
+.selo-folha-nome { margin: 0; font: 700 28px/1.15 var(--fonte-titulo); color: var(--cor-titulo); letter-spacing: -0.02em; }
 .raridade { display: inline-block; padding: 4px 10px; border-radius: 999px; font: 700 12px/1.2 var(--fonte-texto); background: var(--cor-superficie-rebaixada); color: var(--cor-texto-2); }
 .raridade[data-fase="2"] { background: #FBE6D6; color: #8A3E12; }
 .raridade[data-fase="3"] { background: var(--cor-marca-sutil); color: var(--cor-marca); }
@@ -197,7 +197,7 @@ html[data-tema="escuro"] :is(.raridade[data-fase="4"], .raridade[data-tipo="limi
 .selo-folha-quantos { display: flex; align-items: center; justify-content: center; gap: var(--esp-2); margin: var(--esp-1) 0 0; font: 600 15px/1.3 var(--fonte-texto); color: var(--cor-texto); }
 .selo-folha-rostos { display: flex; padding-left: 8px; }
 .selo-folha-rostos .pessoa-avatar { width: 28px; height: 28px; margin-left: -8px; font-size: 11px; box-shadow: 0 0 0 2px var(--cor-fundo-folha, var(--cor-superficie)); }
-.selo-folha-passagem { margin: 0; font: italic 500 15px/1.45 var(--fonte-titulo); color: var(--cor-texto-2); max-width: 32ch; }
+.selo-folha-passagem { margin: 0; font: 500 15px/1.45 var(--fonte-titulo); color: var(--cor-texto-2); max-width: 32ch; }
 .selo-escada { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); width: 100%; margin: var(--esp-3) 0 0; padding: 0; list-style: none; }
 .selo-escada li { display: grid; justify-items: center; gap: 4px; font: 600 12px/1.2 var(--fonte-texto); color: var(--cor-texto-2); }
 .selo-escada li.atual { color: var(--cor-texto); }
@@ -246,7 +246,7 @@ html[data-tema="escuro"] :is(.raridade[data-fase="4"], .raridade[data-tipo="limi
     mask: radial-gradient(circle, transparent 64%, #000 65%, #000 68%, transparent 69%);
     opacity: 0;
 }
-.revelacao-nome { margin: 36px 0 8px; font: italic 700 36px/1.1 var(--fonte-titulo); color: var(--creme); }
+.revelacao-nome { margin: 36px 0 8px; font: 700 36px/1.1 var(--fonte-titulo); color: var(--creme); letter-spacing: -0.02em; }
 .revelacao-raridade { margin: 0 0 10px; font: 700 13px/1 var(--fonte-texto); color: #D9C6B8; }
 .revelacao-raridade[data-fase="3"] { color: #F39A8A; }
 .revelacao-raridade[data-fase="4"] { color: var(--ouro-claro); }

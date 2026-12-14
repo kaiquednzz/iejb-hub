@@ -265,7 +265,7 @@
 .cabecalho-marca { display: flex; align-items: center; gap: 10px; }
 .cabecalho-marca img { width: auto; height: 34px; filter: var(--logo-vermelho); }
 .cabecalho-nome {
-    font-family: var(--fonte-titulo);
+    font-family: var(--fonte-marca);
     font-size: 20px;
     font-weight: 700;
     color: var(--principal);

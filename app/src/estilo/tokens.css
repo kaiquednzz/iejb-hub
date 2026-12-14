@@ -75,8 +75,12 @@
     --cor-info-sutil: var(--azul-100);
 
     /* Tipografia: 8 passos (tamanho / altura da linha) */
-    --fonte-texto: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --fonte-titulo: 'Playfair Display', Georgia, serif;
+    --fonte-texto: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* D179: uma fonte só no app, a Plus Jakarta Sans (sem serifa, pela leitura
+       e pela acessibilidade). --fonte-titulo continua existindo para os títulos,
+       mas é a mesma família; a Playfair fica só na marca (logo) e no Caderno. */
+    --fonte-titulo: var(--fonte-texto);
+    --fonte-marca: 'Playfair Display', Georgia, serif;
     /* D113: títulos do dia a dia na fonte do sistema, como num app; a Playfair
        (--fonte-titulo) fica para os momentos de marca: capas, Caderno,
        carteirinha, convite, boas-vindas e a Palavra. */
