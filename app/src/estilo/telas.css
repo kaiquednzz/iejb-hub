@@ -31,7 +31,7 @@
     animation: subir 0.35s var(--ease-out) both;
 }
 .entrada-marca-nome {
-    font-family: var(--fonte-titulo);
+    font-family: var(--fonte-marca);
     font-size: 30px;
     font-weight: 700;
     letter-spacing: -0.01em;

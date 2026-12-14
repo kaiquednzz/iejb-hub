@@ -78,8 +78,9 @@ html[data-tema="escuro"] .tela-caderno { --mesa: #0E0D0C; --caneta-na-mesa: #A9C
     text-align: center;
     box-shadow: 0 1px 0 rgb(0 0 0 / 0.18), 0 8px 16px -10px rgb(0 0 0 / 0.55);
 }
-.capa-nome { font: italic 700 30px/1.08 var(--fonte-titulo); }
-.capa-ano { font: 600 30px/1 'Caveat', var(--fonte-titulo); color: var(--tinta-caneta); }
+/* Só a capa do caderno: a capa dos ministérios usa .capa-nome também (D179) */
+.capa-etiqueta .capa-nome { font: italic 700 30px/1.08 var(--fonte-marca); }
+.capa-etiqueta .capa-ano { font: 600 30px/1 'Caveat', var(--fonte-marca); color: var(--tinta-caneta); }
 /* Costura em volta da capa e a chama da IEJB em baixo-relevo */
 .capa-costura {
     position: absolute;
@@ -232,7 +233,7 @@ button.caderno-fita::after { content: ''; position: absolute; inset: -6px -16px 
     position: absolute;
     top: 16%;
     left: 18%;
-    font: 600 22px/1 'Caveat', var(--fonte-titulo);
+    font: 600 22px/1 'Caveat', var(--fonte-marca);
     color: var(--tinta-caneta);
 }
 .livro-verso {
@@ -246,8 +247,8 @@ button.caderno-fita::after { content: ''; position: absolute; inset: -6px -16px 
     overflow: hidden;
 }
 .livro-verso .capa-costura { inset: 10px 24px 10px 12px; }
-.verso-texto { position: relative; font: italic 600 16px/1.35 var(--fonte-titulo); text-align: center; opacity: 0.9; }
-.verso-ano { display: block; margin-bottom: 6px; font: 600 34px/1 'Caveat', var(--fonte-titulo); font-style: normal; }
+.verso-texto { position: relative; font: italic 600 16px/1.35 var(--fonte-marca); text-align: center; opacity: 0.9; }
+.verso-ano { display: block; margin-bottom: 6px; font: 600 34px/1 'Caveat', var(--fonte-marca); font-style: normal; }
 .livro-lombada {
     top: 0;
     left: calc(50% - var(--esp) / 2);
@@ -260,7 +261,7 @@ button.caderno-fita::after { content: ''; position: absolute; inset: -6px -16px 
     color: var(--capa-letra);
     transform: rotateY(-90deg) translateZ(calc(var(--w) / 2));
 }
-.livro-lombada span { writing-mode: vertical-rl; rotate: 180deg; font: italic 700 12px/1 var(--fonte-titulo); letter-spacing: 0.04em; white-space: nowrap; opacity: 0.85; }
+.livro-lombada span { writing-mode: vertical-rl; rotate: 180deg; font: italic 700 12px/1 var(--fonte-marca); letter-spacing: 0.04em; white-space: nowrap; opacity: 0.85; }
 /* A grossura das folhas (o papel visto de lado: linhas finas) */
 .livro-folhas { background: var(--folhas-lado), var(--papel); }
 .livro-folhas-dir {
@@ -347,12 +348,12 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 }
 .caderno-titulo {
     margin: 0;
-    font: 700 17px/1.2 var(--fonte-titulo);
+    font: 700 17px/1.2 var(--fonte-marca);
     color: var(--cor-titulo);
     text-align: center;
     outline: none;
 }
-.caderno-titulo-ano { font-family: 'Caveat', var(--fonte-titulo); font-size: 22px; color: var(--caneta-na-mesa, var(--tinta-caneta)); }
+.caderno-titulo-ano { font-family: 'Caveat', var(--fonte-marca); font-size: 22px; color: var(--caneta-na-mesa, var(--tinta-caneta)); }
 .caderno-botao {
     display: grid;
     place-items: center;
@@ -565,7 +566,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     left: 12px;                           /* na margem: não bate em nada */
     bottom: 8px;
     z-index: 1;
-    font: 600 18px/1 'Caveat', var(--fonte-titulo);
+    font: 600 18px/1 'Caveat', var(--fonte-marca);
     color: var(--papel-tinta-2);
 }
 
@@ -741,11 +742,11 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 /* --- O que vai escrito no papel ------------------------------------------- */
 
 .papel-manuscrito {
-    font-family: 'Caveat', var(--fonte-titulo);
+    font-family: 'Caveat', var(--fonte-marca);
     font-weight: 600;
     color: var(--tinta-caneta);
 }
-.papel-titulo { margin: 0; font: 700 30px/52px var(--fonte-titulo); color: var(--papel-tinta); }
+.papel-titulo { margin: 0; font: 700 30px/52px var(--fonte-marca); color: var(--papel-tinta); }
 .papel-texto { margin: 0; font: 400 15px/var(--linha) var(--fonte-texto); color: var(--papel-tinta-2); }
 .papel-rotulo {
     margin: var(--linha) 0 0;
@@ -782,7 +783,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     border-radius: 999px;
     background: none;
     color: var(--tinta-caneta);
-    font: 600 20px/1 'Caveat', var(--fonte-titulo);
+    font: 600 20px/1 'Caveat', var(--fonte-marca);
 }
 .papel-ano[aria-pressed="true"] { background: var(--tinta-caneta); color: var(--papel); }
 .sumario-lista { margin: var(--linha) 0 0; padding: 0; list-style: none; }
@@ -800,13 +801,13 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     text-align: left;
 }
 .sumario-pontos { flex: 1; translate: 0 -7px; border-bottom: 2px dotted rgb(var(--tinta-rgb) / 0.25); }
-.sumario-qtd { font: 600 22px/1 'Caveat', var(--fonte-titulo); color: var(--tinta-caneta); }
+.sumario-qtd { font: 600 22px/1 'Caveat', var(--fonte-marca); color: var(--tinta-caneta); }
 
 /* Divisória do mês: papel mais encorpado, aba na borda */
 
 .pag-mes .papel-conteudo { padding-top: calc(var(--linha) * 2); }
 .pag-mes .papel-rotulo { margin: 0; }
-.mes-nome { margin: 0 0 6px; font: italic 700 46px/52px var(--fonte-titulo); color: var(--cor-marca); }
+.mes-nome { margin: 0 0 6px; font: italic 700 46px/52px var(--fonte-marca); color: var(--cor-marca); }
 .mes-indice { margin: var(--linha) 0 0; padding: 0; list-style: none; border-top: 1px solid rgb(var(--tinta-rgb) / 0.12); }
 .indice-culto {
     display: grid;
@@ -823,7 +824,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     font: 500 16px/52px var(--fonte-texto);
     text-align: left;
 }
-.indice-dia { font: 600 22px/1 'Caveat', var(--fonte-titulo); color: var(--tinta-caneta); }
+.indice-dia { font: 600 22px/1 'Caveat', var(--fonte-marca); color: var(--tinta-caneta); }
 .indice-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .indice-pagina { font: 400 13px/1 var(--fonte-texto); color: var(--papel-tinta-2); white-space: nowrap; }
 
@@ -910,7 +911,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     left: -36px;
     width: 24px;
     text-align: right;
-    font: 600 22px/var(--linha) 'Caveat', var(--fonte-titulo);
+    font: 600 22px/var(--linha) 'Caveat', var(--fonte-marca);
     color: var(--tinta-caneta);
 }
 .musica-textos { display: flex; flex-direction: column; min-width: 0; }
@@ -929,7 +930,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     border: 1.8px solid var(--tinta-caneta);
     border-radius: 50% 46% 52% 48%;
     color: var(--tinta-caneta);
-    font: 600 20px/1 'Caveat', var(--fonte-titulo);
+    font: 600 20px/1 'Caveat', var(--fonte-marca);
     rotate: -5deg;
 }
 
@@ -1009,7 +1010,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 .caderno-contador {
     min-width: 120px;
     margin: 0;
-    font: 600 22px/1 'Caveat', var(--fonte-titulo);
+    font: 600 22px/1 'Caveat', var(--fonte-marca);
     color: var(--cor-texto-2);
     text-align: center;
     font-variant-numeric: tabular-nums;
@@ -1062,7 +1063,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     padding-bottom: 10px;
     border-bottom: 1.5px solid rgb(191 38 43 / 0.45);
 }
-.ficha-titulo { font: italic 700 22px/1.2 var(--fonte-titulo); }
+.ficha-titulo { font: italic 700 22px/1.2 var(--fonte-marca); }
 .ficha-artista { font: 400 14px/1.3 var(--fonte-texto); color: var(--papel-tinta-2); }
 .ficha-vezes { margin: 0; font-size: 27px; line-height: 1.15; rotate: -1deg; transform-origin: left; }
 .ficha-ultima { font-size: 19px; color: var(--papel-tinta-2); }
@@ -1148,7 +1149,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     top: 15px;
     left: 0;
     translate: -50% 0;
-    font: 600 16px/1 'Caveat', var(--fonte-titulo);
+    font: 600 16px/1 'Caveat', var(--fonte-marca);
     color: var(--papel-tinta-2);
 }
 
@@ -1171,7 +1172,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     transition: background-color 0.2s;
 }
 .cantada:active { background-color: rgb(var(--tinta-rgb) / 0.06); }
-.cantada-posicao { font: 600 21px/1 'Caveat', var(--fonte-titulo); color: var(--tinta-caneta); }
+.cantada-posicao { font: 600 21px/1 'Caveat', var(--fonte-marca); color: var(--tinta-caneta); }
 .cantada-titulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cantada-vezes { font-size: 21px; line-height: 1; }
 .mes-cantadas { border-top: 1px solid rgb(var(--tinta-rgb) / 0.12); }
@@ -1309,7 +1310,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 .guarda-centro { display: grid; justify-items: center; gap: 4px; }
 .guarda-marca { width: 40px; height: auto; opacity: 0.22; }
 .guarda-ano { margin: 12px 0 0; font-size: 34px; line-height: 1; }
-.guarda-nome { margin: 0; font: italic 700 15px/1.3 var(--fonte-titulo); letter-spacing: 0.04em; color: var(--papel-tinta-2); }
+.guarda-nome { margin: 0; font: italic 700 15px/1.3 var(--fonte-marca); letter-spacing: 0.04em; color: var(--papel-tinta-2); }
 
 /* A folha que vira não reanima o que está escrito (é a mesma página) */
 .folha-virando .risco,

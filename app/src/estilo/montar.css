@@ -63,7 +63,7 @@
 .tela-montar .montar-mes-nome {
     margin: 0;
     text-align: center;
-    font: italic 700 24px/1.2 var(--fonte-titulo);
+    font: 700 24px/1.2 var(--fonte-titulo);
     color: var(--texto-vinho);
     font-variant-numeric: lining-nums;
 }
@@ -676,7 +676,7 @@ button.cal-dia:active { transform: scale(0.88); transition-duration: 0.1s; }
 .folha-curta { display: grid; gap: 18px; padding-bottom: 6px; }
 .folha-curta-culto { display: grid; gap: 12px; }
 .folha-curta-culto + .folha-curta-culto { border-top: 1px solid var(--cor-borda); padding-top: 18px; }
-.folha-curta-nome { font: 600 20px/1.25 var(--fonte-titulo); color: var(--cor-titulo); }
+.folha-curta-nome { font: 600 20px/1.25 var(--fonte-titulo); color: var(--cor-titulo); letter-spacing: -0.02em; }
 .folha-curta-nome span { font: 500 16px var(--fonte-texto); color: var(--cor-texto-2); }
 .folha-curta-dica { font-size: 15px; color: var(--cor-texto-2); }
 .folha-curta-quem { font-size: 15px; line-height: 1.45; color: var(--cor-texto); }
