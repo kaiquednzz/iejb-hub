@@ -134,7 +134,7 @@
     box-shadow: 0 14px 34px rgba(143, 13, 11, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     overflow: hidden;
     animation: surgir 0.7s 0.1s var(--mola) both;
-    transition: transform 0.5s var(--mola);
+    transition: transform 0.3s var(--mola);
 }
 .destaque:active { transform: scale(0.98); transition-duration: 0.12s; }
 .destaque:focus-visible { --foco: var(--principal); }
@@ -508,7 +508,7 @@
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: transform 0.5s var(--mola);
+    transition: transform 0.3s var(--mola);
 }
 .faixa-offline-botao:active { transform: scale(0.95); transition-duration: 0.12s; }
 .faixa-offline-botao.carregando::after { border-color: rgba(154, 91, 0, 0.25); border-top-color: var(--ambar); }
@@ -530,7 +530,7 @@
     font-weight: 600;
     cursor: pointer;
     box-shadow: var(--sombra-1);
-    transition: transform 0.5s var(--mola), box-shadow 0.2s ease;
+    transition: transform 0.3s var(--mola), box-shadow 0.2s ease;
 }
 .botao-google:active:not(:disabled) { transform: scale(0.96); transition-duration: 0.12s; }
 .botao-google.carregando::after { border-color: rgba(0, 0, 0, 0.12); border-top-color: #4285f4; }
@@ -689,7 +689,7 @@
     opacity: 0;
     visibility: hidden;
     transform: translateY(10px) scale(0.98);
-    transition: opacity 0.22s, transform 0.5s var(--mola), visibility 0s 0.5s;
+    transition: opacity 0.22s, transform 0.3s var(--mola), visibility 0s 0.5s;
 }
 .semana-escala .cartao-culto.no-fluxo { position: relative; inset: auto; }
 .semana-escala .cartao-culto.vis {

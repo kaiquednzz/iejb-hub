@@ -117,7 +117,7 @@
     /* G1, G2, G3: algarismos alinhados (os da Playfair descem e parecem índice) */
     font-variant-numeric: lining-nums;
     cursor: pointer;
-    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.5s var(--mola);
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.3s var(--mola);
 }
 .chip-grupo:active { transform: scale(0.9); transition-duration: 0.12s; }
 .chip-grupo[aria-pressed="true"] {
@@ -152,7 +152,7 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.2s ease, transform 0.5s var(--mola);
+    transition: background-color 0.2s ease, transform 0.3s var(--mola);
 }
 .culto-montar-abrir:active { background: rgb(var(--marca-rgb) / 0.06); transform: scale(0.98); transition-duration: 0.12s; }
 .mini-data {
@@ -202,7 +202,7 @@
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: transform 0.5s var(--mola), background-color 0.2s ease;
+    transition: transform 0.3s var(--mola), background-color 0.2s ease;
 }
 .chip-mesa:active { transform: scale(0.94); transition-duration: 0.12s; }
 .chip-mesa.definida { border-style: solid; border-color: transparent; background: rgb(var(--tinta-rgb) / 0.06); color: var(--texto-vinho); }
@@ -275,7 +275,7 @@
     font-weight: 600;
     color: var(--texto);
     cursor: pointer;
-    transition: transform 0.5s var(--mola), border-color 0.2s ease, background-color 0.2s ease;
+    transition: transform 0.3s var(--mola), border-color 0.2s ease, background-color 0.2s ease;
 }
 .opcao-mesa .pessoa-avatar { width: 48px; height: 48px; font-size: 16px; }
 .opcao-mesa:active { transform: scale(0.93); transition-duration: 0.12s; }
@@ -298,7 +298,7 @@
     background: rgb(var(--marca-rgb) / 0.07);
     color: var(--principal);
     cursor: pointer;
-    transition: transform 0.5s var(--mola), background-color 0.2s ease;
+    transition: transform 0.3s var(--mola), background-color 0.2s ease;
 }
 .musica-ouvir:active { transform: scale(0.88); transition-duration: 0.12s; }
 
@@ -316,7 +316,7 @@
     font-weight: 700;
     text-decoration: none;
     box-shadow: 0 6px 16px rgba(196, 48, 43, 0.28);
-    transition: transform 0.5s var(--mola);
+    transition: transform 0.3s var(--mola);
 }
 .botao-youtube .icone { fill: currentColor; stroke: none; }
 .botao-youtube:active { transform: scale(0.96); transition-duration: 0.12s; }
@@ -338,7 +338,7 @@
     font-weight: 600;
     font-size: 15px;
     text-decoration: none;
-    transition: transform 0.5s var(--mola);
+    transition: transform 0.3s var(--mola);
 }
 .botao-streaming:active { transform: scale(0.95); transition-duration: 0.12s; }
 .streaming-marca { width: 12px; height: 12px; border-radius: 50%; flex: none; display: grid; place-items: center; transition: width 0.4s var(--mola), height 0.4s var(--mola); }
@@ -427,7 +427,7 @@
     text-align: left;
     cursor: pointer;
     animation: subir 0.3s var(--ease-out);
-    transition: transform 0.5s var(--mola);
+    transition: transform 0.3s var(--mola);
 }
 .resultado-musica:active, .resultado-novo:active { transform: scale(0.97); transition-duration: 0.12s; }
 .resultado-musica .icone { color: var(--principal); }

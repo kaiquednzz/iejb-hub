@@ -28,7 +28,7 @@
     color: inherit;
     text-align: left;
     cursor: pointer;
-    transition: transform 0.5s var(--mola);
+    transition: transform 0.3s var(--mola);
 }
 .evento-linha:active { transform: scale(0.97); transition-duration: 0.12s; }
 .evento-linha.esqueleto { min-height: 76px; cursor: default; animation: respirar 0.9s ease-in-out infinite alternate; }

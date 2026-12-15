@@ -17,7 +17,7 @@
     text-decoration: none;
     cursor: pointer;
     user-select: none;
-    transition: transform 0.5s var(--mola), background-color var(--dur-media) ease, opacity var(--dur-media) ease;
+    transition: transform 0.3s var(--mola), background-color var(--dur-media) ease, opacity var(--dur-media) ease;
 }
 
 /* "Afunda" ao tocar e volta com mola ao soltar, como no iOS */
@@ -55,7 +55,7 @@
     font-size: 16px;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.2s ease, transform 0.5s var(--mola);
+    transition: background-color 0.2s ease, transform 0.3s var(--mola);
 }
 .botao-texto-perigo:active:not(:disabled) { transform: scale(0.95); transition-duration: 0.12s; background: rgba(191, 38, 43, 0.08); }
 .botao-texto-perigo.carregando::after { border-color: rgba(191, 38, 43, 0.2); border-top-color: var(--principal-brighter); }

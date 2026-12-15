@@ -114,10 +114,10 @@ html[data-troca="aba"]::view-transition-old(quadradinho) { display: none; }
 html[data-troca="aba"]::view-transition-new(compromisso),
 html[data-troca="aba"]::view-transition-new(quadradinho) { animation: none; }
 
-html[data-troca="avanca"]::view-transition-old(root) { animation: 0.32s var(--ease-ios) both empurrar-sai; }
-html[data-troca="avanca"]::view-transition-new(root) { animation: 0.38s var(--ease-ios) both empurrar-entra; }
-html[data-troca="volta"]::view-transition-old(root) { animation: 0.32s var(--ease-ios) both voltar-sai; }
-html[data-troca="volta"]::view-transition-new(root) { animation: 0.38s var(--ease-ios) both voltar-entra; }
+html[data-troca="avanca"]::view-transition-old(root) { animation: 0.2s var(--ease-ios) both empurrar-sai; }
+html[data-troca="avanca"]::view-transition-new(root) { animation: 0.24s var(--ease-ios) both empurrar-entra; }
+html[data-troca="volta"]::view-transition-old(root) { animation: 0.2s var(--ease-ios) both voltar-sai; }
+html[data-troca="volta"]::view-transition-new(root) { animation: 0.24s var(--ease-ios) both voltar-entra; }
 @keyframes empurrar-sai  { to   { opacity: 0.4; translate: -22% 0; } }
 @keyframes empurrar-entra { from { translate: 100% 0; } }
 @keyframes voltar-sai    { to   { translate: 100% 0; } }

@@ -44,7 +44,7 @@
     font-size: 12px;
     font-weight: 600;
     text-decoration: none;
-    transition: color 0.25s ease, background-color 0.35s var(--ease-out), transform 0.5s var(--mola);
+    transition: color 0.25s ease, background-color 0.35s var(--ease-out), transform 0.3s var(--mola);
 }
 .aba:active { transform: scale(0.92); transition-duration: 0.12s; }
 .aba[aria-current="page"] { color: var(--principal); background: rgb(var(--marca-rgb) / 0.09); }
@@ -171,7 +171,7 @@
     text-align: left;
 }
 .linha-caixa .pessoa-avatar { width: 38px; height: 38px; font-size: 14px; }
-.linha-tocavel { cursor: pointer; transition: background-color 0.2s ease, transform 0.5s var(--mola); }
+.linha-tocavel { cursor: pointer; transition: background-color 0.2s ease, transform 0.3s var(--mola); }
 @media (hover: hover) { .linha-tocavel:hover { background: rgb(var(--marca-rgb) / 0.04); } }
 .linha-tocavel:active { background: rgb(var(--marca-rgb) / 0.07); transform: scale(0.98); transition-duration: 0.12s; }
 
@@ -359,7 +359,7 @@ html.com-folha { overflow: hidden; }
     background: rgb(var(--tinta-rgb) / 0.07);
     color: var(--texto-2);
     cursor: pointer;
-    transition: transform 0.5s var(--mola), background-color 0.2s ease;
+    transition: transform 0.3s var(--mola), background-color 0.2s ease;
 }
 .folha-fechar .icone { width: 18px; height: 18px; }
 .folha-fechar:active { transform: scale(0.88); transition-duration: 0.12s; }
@@ -472,7 +472,7 @@ fieldset.campo { border: none; padding: 0; margin: 0; min-width: 0; }
     font-size: 15px;
     font-weight: 500;
     cursor: pointer;
-    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.5s var(--mola);
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.3s var(--mola);
 }
 .ficha:active { transform: scale(0.93); transition-duration: 0.12s; }
 .ficha[aria-pressed="true"],
@@ -508,7 +508,7 @@ fieldset.campo { border: none; padding: 0; margin: 0; min-width: 0; }
     background: rgb(var(--marca-rgb) / 0.08);
     color: var(--principal);
     cursor: pointer;
-    transition: transform 0.5s var(--mola);
+    transition: transform 0.3s var(--mola);
 }
 .fichas-outro-botao:active { transform: scale(0.9); transition-duration: 0.12s; }
 
@@ -554,7 +554,7 @@ fieldset.campo { border: none; padding: 0; margin: 0; min-width: 0; }
     font-weight: 600;
     color: var(--texto);
     cursor: pointer;
-    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.5s var(--mola);
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.3s var(--mola);
 }
 .escolha-pessoa:active { transform: scale(0.94); transition-duration: 0.12s; }
 .escolha-pessoa[aria-checked="true"] { background: var(--texto-vinho); border-color: var(--texto-vinho); color: #fff; }

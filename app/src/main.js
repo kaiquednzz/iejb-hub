@@ -27,7 +27,7 @@ import './estilo/esqueletos.css';
 import './estilo/caderno.css';
 import './estilo/entrada.css';
 
-import { supabase, esperarRede } from './supabase.js';
+import { supabase } from './supabase.js';
 import { carregarConta } from './sessao.js';
 import { fecharAbertura } from './util/abertura.js';
 import { telaBoasVindas, telaEntrar } from './telas/entrar.js';
@@ -287,19 +287,12 @@ function mostrar(tela) {
         }
         fecharAbertura(); // a primeira tela entrou: a logo pode sair (D51)
     };
-    // A tela nova já começou a buscar os dados dela. Espera um instante (no
-    // máximo LIMITE_ESPERA) para ela entrar pronta, em vez de vazia; o toque
-    // já respondeu na hora (o "apertar" dos botões e linhas). Tela que já
-    // estava na memória não tem o que esperar e entra na hora.
-    // Trocar de aba é instantâneo, como no iOS (D176): a tela entra na hora,
-    // com o esqueleto, e os dados chegam por cima. A espera fica só para
-    // entrar numa tela (abrir um culto, um perfil), onde o vazio incomoda.
-    const vez = ++trocaAtual;
-    if (!jaTinhaTela || troca === 'aba') { animar(); return; }
-    setTimeout(() => esperarRede(LIMITE_ESPERA - 30).then(() => { if (vez === trocaAtual) animar(); }), 30);
+    // O toque responde na hora (D180): a tela nova entra já, com o esqueleto, e
+    // os dados chegam por cima. Antes a troca esperava a rede até 350 ms e o
+    // toque parecia ignorado.
+    animar();
 }
-const LIMITE_ESPERA = 350; // ms: o bastante para a maioria das respostas, pouco para parecer travado
-let trocaAtual = 0;
+
 
 // Reage a login, logout e troca de senha.
 // Atenção: não chamar o Supabase DENTRO deste callback (com await) — o

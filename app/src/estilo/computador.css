@@ -101,7 +101,7 @@
         font-size: 15px;
         font-weight: 600;
         text-decoration: none;
-        transition: color 0.25s ease, background-color 0.3s var(--ease-out), transform 0.5s var(--mola);
+        transition: color 0.25s ease, background-color 0.3s var(--ease-out), transform 0.3s var(--mola);
     }
     .lateral-item:hover { color: var(--texto-vinho); background: rgb(var(--marca-rgb) / 0.05); }
     .lateral-item:active { transform: scale(0.97); transition-duration: 0.12s; }
