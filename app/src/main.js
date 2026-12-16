@@ -26,6 +26,7 @@ import './estilo/sistema.css';
 import './estilo/esqueletos.css';
 import './estilo/caderno.css';
 import './estilo/entrada.css';
+import './estilo/altar.css';
 
 import { supabase } from './supabase.js';
 import { carregarConta } from './sessao.js';
