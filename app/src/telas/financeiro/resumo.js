@@ -15,6 +15,7 @@ import { supabase } from '../../supabase.js';
 import { hojeEmBrasilia } from '../../util/datas.js';
 import { reais, MESES, nomeDoMes, primeiroDoMes, somarMeses } from './util.js';
 import { botaoRelatorio } from './relatorio.js';
+import { carregarFechamento, blocoFechamento } from './fechamento.js';
 
 const PCT = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 });
 const MESES_CURTOS = MESES.map((m) => m.slice(0, 3));
@@ -30,17 +31,23 @@ export function blocoResumo(dados, mes, irParaMes) {
 
     async function carregar() {
         const inicio = somarMeses(mes, -5);
-        const { data, error } = await supabase.from('lancamento')
-            .select('tipo, valor_centavos, data, categoria_id')
-            .gte('data', inicio).lt('data', somarMeses(mes, 1))
-            .is('cancelado_em', null).in('tipo', ['entrada', 'saida']);
+        const [{ data, error }, fechamento] = await Promise.all([
+            supabase.from('lancamento')
+                .select('tipo, valor_centavos, data, categoria_id')
+                .gte('data', inicio).lt('data', somarMeses(mes, 1))
+                .is('cancelado_em', null).in('tipo', ['entrada', 'saida']),
+            // O fechamento é um extra: se falhar, o resumo aparece sem ele
+            carregarFechamento(mes, dados).catch((e) => { console.error(e); return null; }),
+        ]);
         lugar.removeAttribute('aria-busy');
         if (error) {
             console.error(error);
             lugar.replaceChildren(h('p', { class: 'fin-vazio' }, 'Não foi possível montar o resumo agora. Tente de novo em instantes.'));
             return;
         }
-        lugar.replaceChildren(...montar(calcular(data, mes, dados), dados, irParaMes).filter(Boolean));
+        const r = calcular(data, mes, dados);
+        r.fechamento = fechamento;
+        lugar.replaceChildren(...montar(r, dados, irParaMes).filter(Boolean));
     }
 }
 
@@ -95,6 +102,12 @@ function pontos(r) {
     if (r.atual.saidas > r.atual.entradas && r.atual.saidas > 0) {
         lista.push({ tipo: 'alerta', texto: `Saiu ${reais(-resultado)} a mais do que entrou ${ate}.` });
     }
+    // O total de saídas bem acima do normal também é ponto de atenção (sem
+    // isso, a tela dizia "acima da média" no topo e "nada fora do normal" aqui)
+    const vSai = variacao(r.atual.saidas, r.mediaSaidas);
+    if (vSai !== null && vSai >= 0.3 && r.atual.saidas - r.mediaSaidas >= RELEVANTE) {
+        lista.push({ tipo: 'alerta', texto: `Saídas ${PCT.format(vSai)} acima do normal (${reais(r.mediaSaidas)})${r.emAndamento ? ', e o mês ainda não acabou' : ''}.` });
+    }
     // Categoria de saída bem acima do normal
     for (const c of r.saidas) {
         const v = regular(c, r.base) ? variacao(c.total, c.media) : null;
@@ -143,8 +156,9 @@ function montar(r, dados, irParaMes) {
     const frase = resultado >= 0 ? `sobrou ${reais(resultado)}` : `faltou ${reais(-resultado)}`;
 
     const vSai = variacao(saidas, r.mediaSaidas);
+    // Saídas bem acima do normal viram ponto de atenção: aqui não repete
     const comparacao = r.base.length
-        ? (vSai === null ? null : `Saídas ${Math.abs(vSai) < 0.05 ? 'no normal' : `${PCT.format(Math.abs(vSai))} ${vSai > 0 ? 'acima' : 'abaixo'} da média`} dos ${r.base.length === 1 ? 'último mês' : `últimos ${r.base.length} meses`}${r.emAndamento ? ', e o mês ainda não acabou' : ''}.`)
+        ? (vSai === null || vSai >= 0.3 ? null : `Saídas ${Math.abs(vSai) < 0.05 ? 'no normal' : `${PCT.format(Math.abs(vSai))} ${vSai > 0 ? 'acima' : 'abaixo'} da média`} dos ${r.base.length === 1 ? 'último mês' : `últimos ${r.base.length} meses`}${r.emAndamento ? ', e o mês ainda não acabou' : ''}.`)
         : 'Ainda não há meses anteriores para comparar: as comparações aparecem conforme os meses forem lançados.';
 
     const lista = pontos(r);
@@ -153,6 +167,7 @@ function montar(r, dados, irParaMes) {
             h('p', { class: 'fin-an-frase' }, `${quando}, `, h('strong', null, frase), '.'),
             h('p', { class: 'fin-an-detalhe' }, `Entrou ${reais(entradas)} e saiu ${reais(saidas)}.`),
             comparacao && h('p', { class: 'fin-an-detalhe' }, comparacao)),
+        r.fechamento && blocoFechamento(r.fechamento, dados),
         graficoMeses(r, irParaMes),
         lista.length ? h('section', { class: 'fin-an-bloco', 'aria-label': 'Pontos de atenção' },
             h('h3', { class: 'fin-sub' }, 'Pontos de atenção'),

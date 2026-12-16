@@ -34,3 +34,20 @@ export const dataCurta = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 export const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', transferencia: 'TED/transferência', boleto: 'Boleto', outro: 'Outro' };
 
 export const nomeDe = (pessoa) => pessoa?.apelido || pessoa?.nome?.split(' ')[0] || 'Alguém';
+
+// Onde o dinheiro está (D183). Para quem usa, o que importa é a natureza do
+// dinheiro, não o nome da conta: "Em espécie" (o que se conta na mão) e
+// "Digital" (o que está no banco: Pix, cartão, transferência). As contas
+// continuam no banco de dados como antes (conta_financeira.tipo), porque a
+// conferência é feita por conta: o extrato de cada banco, o dinheiro guardado.
+// O nome da conta só aparece quando há mais de uma da mesma natureza, ou onde
+// a conferência precisa dele (detalhe, fechamento, prestação de contas).
+export const NATUREZA = { dinheiro: 'Em espécie', banco: 'Digital' };
+export const naturezaDe = (conta) => NATUREZA[conta?.tipo] ?? conta?.nome ?? '';
+export function nomeConta(conta, contas = []) {
+    if (!conta) return '';
+    const mesmas = contas.filter((c) => c.ativa !== false && c.tipo === conta.tipo);
+    return mesmas.length > 1 ? `${naturezaDe(conta)} · ${conta.nome}` : naturezaDe(conta);
+}
+// Com o nome sempre junto: "Digital · PagBank"
+export const nomeContaCompleto = (conta) => (conta ? `${naturezaDe(conta)} · ${conta.nome}` : '');

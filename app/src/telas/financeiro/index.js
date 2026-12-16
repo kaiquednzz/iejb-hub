@@ -14,7 +14,7 @@ import { mensagemDoBanco } from '../../util/erros.js';
 import { hojeEmBrasilia } from '../../util/datas.js';
 import { temCargo } from '../../sessao.js';
 import { cabecalhoApp } from '../moldura.js';
-import { reais, nomeDoMes, primeiroDoMes, somarMeses, dataCurta, FORMAS, nomeDe } from './util.js';
+import { reais, nomeDoMes, primeiroDoMes, somarMeses, dataCurta, FORMAS, nomeDe, NATUREZA, nomeConta } from './util.js';
 import { blocoResumo } from './resumo.js';
 import { folhaLancar, folhaDetalhe, folhaAjustes, folhaCancelarContagem, folhaQR } from './lancar.js';
 
@@ -43,7 +43,10 @@ export function telaFinanceiro(conta) {
     exportar.addEventListener('click', () => dados && baixarCSV(dados, mes));
 
     // Lançamentos | Resumo (D55). Lembra a escolha enquanto o app está aberto.
-    let vista = sessionStorage.getItem('iejb-fin-vista') === 'resumo' ? 'resumo' : 'lancamentos';
+    // Quem só lê (pastor) começa pelo Resumo: é ele que responde "como foi o
+    // mês"; a tesouraria começa pela lista, onde trabalha (D182).
+    const guardada = sessionStorage.getItem('iejb-fin-vista');
+    let vista = guardada === 'resumo' || guardada === 'lancamentos' ? guardada : (edita ? 'lancamentos' : 'resumo');
     const VISTAS = [['lancamentos', 'Lançamentos'], ['resumo', 'Resumo']];
     const segmentos = h('div', { class: 'segmentos fin-vistas', role: 'tablist', 'aria-label': 'O que ver do mês', style: { '--n': 2 } });
     function desenharSegmentos() {
@@ -154,15 +157,24 @@ export function telaFinanceiro(conta) {
 }
 
 // --- Saldo ------------------------------------------------------------------
+// O total em cima e, embaixo, em espécie e digital (D183): somadas por
+// natureza, para a igreja ter duas caixinhas fáceis mesmo com mais contas
 function blocoSaldo(dados, contar) {
     const contas = dados.resumo.contas;
     const total = contas.reduce((s, c) => s + Number(c.saldo), 0);
+    const grupos = Object.keys(NATUREZA).map((tipo) => {
+        const doTipo = contas.filter((c) => c.tipo === tipo);
+        return doTipo.length ? { nome: NATUREZA[tipo], saldo: doTipo.reduce((s, c) => s + Number(c.saldo), 0), contas: doTipo } : null;
+    }).filter(Boolean);
+    // Conta de um tipo que o app não conhece fica com o próprio nome
+    const outras = contas.filter((c) => !NATUREZA[c.tipo]).map((c) => ({ nome: c.nome, saldo: Number(c.saldo), contas: [c] }));
     return h('section', { class: 'fin-saldo', 'aria-label': 'Saldo' },
-        h('p', { class: 'fin-saldo-rotulo' }, 'Saldo da igreja'),
+        h('p', { class: 'fin-saldo-rotulo' }, 'Saldo da igreja hoje'),
         contar ? valorContando(total) : h('p', { class: 'fin-saldo-valor' }, reais(total)),
-        h('ul', { class: 'fin-contas' }, contas.map((c) => h('li', { class: 'fin-conta' },
-            h('span', { class: 'fin-conta-nome' }, c.nome),
-            h('span', { class: `fin-conta-valor${c.saldo < 0 ? ' negativo' : ''}` }, reais(c.saldo))))),
+        h('ul', { class: 'fin-contas' }, [...grupos, ...outras].map((g) => h('li', { class: 'fin-conta' },
+            h('span', { class: 'fin-conta-nome' }, g.nome),
+            h('span', { class: `fin-conta-valor${g.saldo < 0 ? ' negativo' : ''}` }, reais(g.saldo)),
+            g.contas.length > 1 && h('span', { class: 'fin-conta-partes' }, g.contas.map((c) => `${c.nome} ${reais(c.saldo)}`).join(' · '))))),
     );
 }
 
@@ -218,28 +230,17 @@ function blocoContagens(dados, recarregar, conta) {
 }
 
 // --- Mês --------------------------------------------------------------------
+// Na lista do mês, só os três números (D182): para onde foi e de onde veio,
+// com a comparação com os meses anteriores, ficam no Resumo, sem repetir.
 function blocoMes(dados) {
     const { entradas, saidas, por_categoria: cats } = dados.resumo;
     const resultado = entradas - saidas;
-    const maior = Math.max(1, ...cats.map((c) => Number(c.total)));
-    const linhas = (tipo) => cats.filter((c) => c.tipo === tipo).map((c, i) => h('li', { class: `fin-cat ${tipo}`, style: { '--i': i } },
-        h('span', { class: 'fin-cat-nome' }, c.nome),
-        h('span', { class: 'fin-cat-valor' }, reais(c.total)),
-        h('span', { class: 'fin-cat-barra', 'aria-hidden': 'true' },
-            h('span', { style: { '--fatia': (Number(c.total) / maior).toFixed(3) } }))));
-    const vazio = !cats.length;
     return h('section', { class: 'fin-resumo', 'aria-label': 'Resumo do mês' },
         h('dl', { class: 'fin-numeros' },
-            h('div', { class: 'entrada' }, h('dt', null, 'Entradas'), h('dd', null, reais(entradas))),
-            h('div', { class: 'saida' }, h('dt', null, 'Saídas'), h('dd', null, reais(saidas))),
-            h('div', { class: resultado >= 0 ? 'positivo' : 'negativo' }, h('dt', null, 'Resultado'), h('dd', null, reais(resultado)))),
-        vazio
-            ? h('p', { class: 'fin-vazio' }, 'Nada lançado neste mês.')
-            : h('div', { class: 'fin-cats' },
-                cats.some((c) => c.tipo === 'entrada') && h('h3', { class: 'fin-sub' }, 'De onde veio'),
-                h('ul', { class: 'fin-cat-lista' }, linhas('entrada')),
-                cats.some((c) => c.tipo === 'saida') && h('h3', { class: 'fin-sub' }, 'Para onde foi'),
-                h('ul', { class: 'fin-cat-lista' }, linhas('saida'))),
+            h('div', { class: 'entrada' }, h('dt', null, 'Entrou'), h('dd', null, `+ ${reais(entradas)}`)),
+            h('div', { class: 'saida' }, h('dt', null, 'Saiu'), h('dd', null, `− ${reais(saidas)}`)),
+            h('div', { class: resultado >= 0 ? 'positivo' : 'negativo' }, h('dt', null, resultado >= 0 ? 'Sobrou' : 'Faltou'), h('dd', null, reais(Math.abs(resultado))))),
+        !cats.length && h('p', { class: 'fin-vazio' }, 'Nada lançado neste mês.'),
     );
 }
 
@@ -257,10 +258,12 @@ function blocoLancamentos(dados, abrir) {
         const cat = dados.categoriaPorId.get(l.categoria_id);
         const conta = dados.contaPorId.get(l.conta_id);
         const destino = dados.contaPorId.get(l.conta_destino_id);
-        const titulo = l.tipo === 'transferencia' ? `${conta?.nome} → ${destino?.nome}` : (l.descricao || cat?.nome || 'Lançamento');
+        const titulo = l.tipo === 'transferencia' ? `${nomeConta(conta, dados.contas)} → ${nomeConta(destino, dados.contas)}` : (l.descricao || cat?.nome || 'Lançamento');
+        // "Em espécie · Dinheiro" diria a mesma coisa duas vezes
+        const forma = l.forma === 'dinheiro' && conta?.tipo === 'dinheiro' ? null : FORMAS[l.forma];
         const detalhe = l.tipo === 'transferencia'
             ? (l.descricao || 'Transferência entre contas')
-            : [l.descricao ? cat?.nome : null, conta?.nome, FORMAS[l.forma]].filter(Boolean).join(' · ');
+            : [l.descricao ? cat?.nome : null, nomeConta(conta, dados.contas), forma].filter(Boolean).join(' · ');
         const sinal = l.tipo === 'entrada' ? '+' : l.tipo === 'saida' ? '−' : '';
         const b = h('button', { type: 'button', class: `fin-linha ${l.tipo}${l.cancelado_em ? ' cancelado' : ''}` },
             h('span', { class: 'fin-linha-icone', 'aria-hidden': 'true' }, l.tipo === 'entrada' ? '+' : l.tipo === 'saida' ? '−' : '⇄'),

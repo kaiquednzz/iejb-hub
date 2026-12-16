@@ -1501,3 +1501,81 @@ test('a espera mostra em que etapa o pedido está', async ({ page, simular }) =>
     await expect(page.getByRole('heading', { name: 'Quase lá, Ana' })).toBeVisible();
     await expect(page.locator('.etapas [aria-current="step"]')).toHaveText('Liderança conferindo');
 });
+
+// --- Financeiro: fechamento do mês (D182) e em espécie / digital (D183) ------------
+const CONTAS_FIN = [
+    { id: 'cx', nome: 'Caixa', tipo: 'dinheiro', ordem: 1, ativa: true, saldo_inicial_centavos: 0, saldo_inicial_em: '2026-10-01' },
+    { id: 'pb', nome: 'PagBank', tipo: 'banco', ordem: 2, ativa: true, saldo_inicial_centavos: 100000, saldo_inicial_em: '2026-10-01' },
+];
+const lanc = (id, tipo, data, valor, conta, extra = {}) => ({ id, tipo, data, valor_centavos: valor, conta_id: conta, conta_destino_id: null,
+    categoria_id: tipo === 'entrada' ? 'diz' : tipo === 'saida' ? 'agu' : null, descricao: null, forma: conta === 'cx' ? 'dinheiro' : 'pix',
+    contagem_id: null, culto_id: null, cancelado_em: null, motivo_cancelamento: null, criado_em: `${data}T20:00:00Z`,
+    criado: { nome: 'Marta', apelido: null }, contagem: null, ...extra });
+// Hoje é 23/11. Caixa: 500 em outubro, +300 em novembro (contagem conferida), −100 levados ao PagBank.
+// PagBank: 1.000 de saldo inicial, −200 da luz, +100 do depósito. Fim de novembro: 700 + 900.
+const DADOS_FIN = {
+    conta_financeira: CONTAS_FIN,
+    categoria_financeira: [{ id: 'diz', nome: 'Dízimos', tipo: 'entrada', papel: 'dizimos', ativa: true }, { id: 'agu', nome: 'Água e luz', tipo: 'saida', papel: null, ativa: true }],
+    lancamento: [
+        lanc('l1', 'entrada', '2026-10-10', 50000, 'cx'),
+        lanc('l2', 'entrada', '2026-11-08', 30000, 'cx', { contagem_id: 'k1', culto_id: 'cu-8', contagem: { modo: 'conferente', testemunha_nome: null, conferente: { nome: 'Rui', apelido: null } } }),
+        lanc('l3', 'saida', '2026-11-10', 20000, 'pb'),
+        lanc('l4', 'transferencia', '2026-11-12', 10000, 'cx', { conta_destino_id: 'pb', forma: null, categoria_id: null }),
+        lanc('l5', 'saida', '2026-11-13', 5000, 'pb', { cancelado_em: '2026-11-13T21:00:00Z', motivo_cancelamento: 'Duplicado' }),
+    ],
+    contagem: [{ id: 'k2', data: '2026-11-22', culto_id: 'cu-22', dizimos_centavos: 10000, ofertas_centavos: 2000, observacao: null, estado: 'aguardando', motivo: null,
+        decidido_em: null, criado_em: '2026-11-22T22:00:00Z', modo: 'conferente', tentativas: 0, testemunha_nome: null, conferente: { nome: 'Rui Alves', apelido: 'Rui' } }],
+    culto: [{ id: 'cu-8', nome: 'Culto da Família', data: '2026-11-08', horario: '18:00:00', estado: 'ativo' },
+        { id: 'cu-15', nome: 'Culto da Família', data: '2026-11-15', horario: '18:00:00', estado: 'ativo' },
+        { id: 'cu-22', nome: 'Culto da Família', data: '2026-11-22', horario: '18:00:00', estado: 'ativo' }],
+    rpc: { resumo_financeiro: { contas: [{ id: 'cx', nome: 'Caixa', tipo: 'dinheiro', saldo: 70000 }, { id: 'pb', nome: 'PagBank', tipo: 'banco', saldo: 90000 }],
+        entradas: 30000, saidas: 20000, por_categoria: [{ categoria_id: 'diz', nome: 'Dízimos', tipo: 'entrada', total: 30000 }, { categoria_id: 'agu', nome: 'Água e luz', tipo: 'saida', total: 20000 }] } },
+};
+
+test('Financeiro: o saldo mostra em espécie e digital, não o nome das contas (D183)', async ({ page, simular }) => {
+    await simular.abrir('#/financeiro', umaConta({ cargos: ['tesouraria'] }), DADOS_FIN);
+    await expect(page.locator('.fin-saldo-rotulo')).toHaveText('Saldo da igreja hoje');
+    await expect(page.locator('.fin-conta-nome')).toHaveText(['Em espécie', 'Digital']);
+    await expect(page.locator('.fin-saldo .fin-conta-valor')).toHaveText(['R$ 700,00', 'R$ 900,00']);
+    // A tesouraria começa pela lista; a transferência diz de onde para onde pela natureza
+    await expect(page.getByRole('tab', { name: 'Lançamentos' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.fin-linha.transferencia .fin-linha-titulo')).toHaveText('Em espécie → Digital');
+    await expect(page.locator('.fin-numeros dt')).toHaveText(['Entrou', 'Saiu', 'Sobrou']);
+});
+
+test('Financeiro: o fechamento mostra começo e fim do mês por conta e o que falta conferir (D182)', async ({ page, simular }) => {
+    await simular.abrir('#/financeiro', umaConta({ cargos: ['tesouraria'] }), DADOS_FIN);
+    await page.getByRole('tab', { name: 'Resumo' }).click();
+    const fech = page.locator('.fech');
+    await expect(fech.locator('.fech-linha-tempo strong')).toHaveText(['R$ 1.500,00', 'R$ 1.600,00']);
+    await expect(fech.locator('.fech-variacao')).toContainText('+ R$ 100,00');
+    await expect(fech.locator('.fech-conta').first()).toContainText('Em espécie');
+    await expect(fech.locator('.fech-conta').first().locator('.fech-para')).toHaveText('R$ 700,00');
+    await expect(fech.locator('.fech-conta').first().locator('.fech-de')).toHaveText('começou com R$ 500,00');
+    await expect(fech.locator('.fech-conta').nth(1)).toContainText('Confira com o extrato do PagBank');
+    await expect(fech.locator('.fech-checagem-titulo')).toHaveText('Antes de fechar');
+    await expect(fech.locator('.fech-item')).toHaveText([
+        'Pendente: Contagem de 22/11 esperando Rui conferir',
+        'Sem contagem lançada: Culto da Família (15/11)',          // o de 22/11 tem contagem esperando
+        '1 lançamento cancelado, com motivo no histórico',
+    ]);
+    await expect(fech.locator('.fech-checagem-apoio')).toHaveText('1 contagem conferida por duas pessoas');
+});
+
+test('Financeiro: o pastor abre direto no Resumo, sem as dicas da tesouraria (D182)', async ({ page, simular }) => {
+    await simular.abrir('#/financeiro', umaConta({ titulo: 'pastor', cargos: ['ve_financeiro'] }), DADOS_FIN);
+    await expect(page.getByRole('tab', { name: 'Resumo' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.fech-linha-tempo strong')).toHaveText(['R$ 1.500,00', 'R$ 1.600,00']);
+    await expect(page.locator('.fech')).not.toContainText('Confira com');
+    await expect(page.locator('.fech')).not.toContainText('Sem contagem lançada');
+    await expect(page.locator('.fech')).toContainText('A tesouraria resolve as pendências pelo app.');
+    await expect(page.getByRole('button', { name: 'Lançar' })).toHaveCount(0);
+});
+
+test('Financeiro: saídas muito acima do normal não dizem "nada fora do normal" (D182)', async ({ page, simular }) => {
+    const meses = ['2026-08-10', '2026-09-10', '2026-10-10'].map((d, i) => lanc(`h${i}`, 'saida', d, 20000, 'pb'));
+    await simular.abrir('#/financeiro', umaConta({ titulo: 'pastor', cargos: ['ve_financeiro'] }), {
+        ...DADOS_FIN, lancamento: [...meses, lanc('n1', 'saida', '2026-11-10', 60000, 'pb')] });
+    await expect(page.locator('.fin-pontos')).toContainText('Saídas 200% acima do normal (R$ 200,00)');
+    await expect(page.locator('.fin-pontos')).not.toContainText('Nada fora do normal');
+});

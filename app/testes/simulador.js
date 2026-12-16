@@ -93,10 +93,10 @@ export const test = base.extend({
                 return responder(rota, unica ? [dados.conta] : (dados.pedidos ?? []));
             }
             // Filtros simples do PostgREST (coluna=eq.valor / neq.valor) nos campos de texto/número.
-            // lt/gte (e o limit) só no mural, que pagina por data (D112): nas outras
-            // tabelas os testes contam com os filtros de data ignorados.
+            // lt/gte só no mural (que pagina por data, D112, e usa o limit) e no
+            // caixa; nas outras tabelas os testes contam com os filtros de data ignorados.
             let lista = dados[rest] ?? [];
-            const comparar = rest === 'mural_publicacao';
+            const comparar = ['mural_publicacao', 'lancamento', 'contagem'].includes(rest);
             for (const [col, v] of url.searchParams) {
                 const m = /^(eq|neq|lt|gte)\.(.*)$/.exec(v);
                 if (!m || ['select', 'order', 'limit', 'or'].includes(col) || col.includes('.')) continue;
@@ -109,7 +109,7 @@ export const test = base.extend({
                 const igual = (x) => String(x?.[col]) === m[2];
                 lista = lista.filter((x) => !(col in x) || (m[1] === 'eq' ? igual(x) : !igual(x)));
             }
-            if (comparar) {
+            if (rest === 'mural_publicacao') {
                 if (url.searchParams.get('order')?.startsWith('criado_em.desc')) lista = [...lista].sort((a, b) => b.criado_em.localeCompare(a.criado_em));
                 if (url.searchParams.has('limit')) lista = lista.slice(0, Number(url.searchParams.get('limit')));
             }

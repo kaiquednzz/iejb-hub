@@ -9,11 +9,14 @@ import { hojeEmBrasilia, rotuloDoDia, formatarHorario } from '../../util/datas.j
 import { caixaDeAviso } from '../moldura.js';
 import { avatar } from '../moldura.js';
 import { interruptor } from '../equipe/pecas.js';
-import { reais, lerReais, dataCurta, FORMAS, nomeDe } from './util.js';
+import { reais, lerReais, dataCurta, FORMAS, nomeDe, nomeConta, nomeContaCompleto } from './util.js';
 import { qrSvg } from '../../util/qr.js';
 import { comemorar } from '../../util/comemorar.js';
 
 let seq = 0;
+
+// Nas fichas, a conta aparece pela natureza (Em espécie, Digital), D183
+const comNatureza = (contas) => contas.map((c) => ({ ...c, nome: nomeConta(c, contas) }));
 
 // Fichas de escolha única (role=radio no grupo): categoria, conta, forma...
 function escolha({ rotulo, opcoes, valor, aoMudar }) {
@@ -56,7 +59,7 @@ export function folhaLancar(dados, conta, recarregar) {
         ['entrada', 'Entrada', 'Oferta por Pix, doação, inscrição de evento...', '+'],
         ['saida', 'Saída', 'Conta de luz, compra, ajuda a alguém...', '−'],
         ['contagem', 'Contagem do culto', 'Dinheiro contado; outra pessoa confere', '¢'],
-        ['transferencia', 'Depósito ou transferência', 'Do caixa para o PagBank, por exemplo', '⇄'],
+        ['transferencia', 'Depósito ou transferência', 'Levar ao banco o dinheiro em espécie, por exemplo', '⇄'],
     ];
     const folha = abrirFolha({
         titulo: 'Lançar',
@@ -85,7 +88,7 @@ export function folhaLancamento(dados, existente, recarregar, conta) {
     const categorias = dados.categorias.filter((c) => c.tipo === tipo && (c.ativa || c.id === existente.categoria_id));
     const valor = campoValor('Valor', existente.valor_centavos);
     const categoria = escolha({ rotulo: 'Categoria', opcoes: categorias, valor: existente.categoria_id });
-    const contaFin = escolha({ rotulo: tipo === 'entrada' ? 'Entrou em' : 'Saiu de', opcoes: contas,
+    const contaFin = escolha({ rotulo: tipo === 'entrada' ? 'Entrou em' : 'Saiu de', opcoes: comNatureza(contas),
         valor: existente.conta_id ?? contas.find((c) => c.tipo === 'banco')?.id ?? contas[0]?.id });
     const forma = escolha({ rotulo: 'Como', opcoes: Object.entries(FORMAS).map(([id, nome]) => ({ id, nome })), valor: existente.forma ?? 'pix' });
     const data = campoSimples({ rotulo: 'Data', tipo: 'date', value: existente.data ?? hojeEmBrasilia(), max: hojeEmBrasilia() });
@@ -129,8 +132,8 @@ export function folhaTransferencia(dados, existente, recarregar, conta) {
     const caixa = contas.find((c) => c.tipo === 'dinheiro');
     const banco = contas.find((c) => c.tipo === 'banco');
     const valor = campoValor('Valor', existente?.valor_centavos);
-    const de = escolha({ rotulo: 'Sai de', opcoes: contas, valor: existente?.conta_id ?? caixa?.id });
-    const para = escolha({ rotulo: 'Vai para', opcoes: contas, valor: existente?.conta_destino_id ?? banco?.id });
+    const de = escolha({ rotulo: 'Sai de', opcoes: comNatureza(contas), valor: existente?.conta_id ?? caixa?.id });
+    const para = escolha({ rotulo: 'Vai para', opcoes: comNatureza(contas), valor: existente?.conta_destino_id ?? banco?.id });
     const data = campoSimples({ rotulo: 'Data', tipo: 'date', value: existente?.data ?? hojeEmBrasilia(), max: hojeEmBrasilia() });
     const descricao = campoSimples({ rotulo: 'Descrição (opcional)', value: existente?.descricao ?? '', maxlength: 200, placeholder: 'Ex.: depósito das ofertas de domingo' });
     const salvar = h('button', { type: 'submit', class: 'botao-principal botao-largo' }, editando ? 'Salvar alteração' : 'Lançar transferência');
@@ -228,7 +231,7 @@ export async function folhaContagem(dados, conta, recarregar, inicial = {}) {
     data.entrada.addEventListener('change', buscarCultos);
 
     const form = h('form', { class: 'form fin-form contagem', novalidate: true },
-        h('p', { class: 'folha-texto folha-texto-pequeno' }, `Vai para ${caixa?.nome ?? 'o caixa'} depois da conferência.`),
+        h('p', { class: 'folha-texto folha-texto-pequeno' }, caixa ? `Entra ${nomeConta(caixa, dados.contas).toLowerCase()} depois da conferência.` : 'Entra no saldo depois da conferência.'),
         data.elemento, culto.elemento,
         h('div', { class: 'fin-dois' }, dizimos.elemento, ofertas.elemento),
         // Opcional: contar tocando nas figuras das notas em vez de digitar
@@ -433,8 +436,8 @@ export async function folhaDetalhe(l, dados, conta, recarregar) {
     cancelar?.addEventListener('click', () => { folha.fechar(); folhaCancelar(l, conta, recarregar); });
     const linhas = [
         ['Data', rotuloDoDia(l.data)],
-        l.tipo === 'transferencia' ? ['De → para', `${contaFin?.nome} → ${destino?.nome}`] : ['Categoria', cat?.nome],
-        l.tipo !== 'transferencia' && ['Conta', contaFin?.nome],
+        l.tipo === 'transferencia' ? ['De → para', `${nomeContaCompleto(contaFin)} → ${nomeContaCompleto(destino)}`] : ['Categoria', cat?.nome],
+        l.tipo !== 'transferencia' && ['Conta', nomeContaCompleto(contaFin)],
         l.forma && ['Como', FORMAS[l.forma]],
         l.descricao && ['Descrição', l.descricao],
         l.contagem_id && ['Origem', origemDaContagem(l.contagem)],
@@ -506,7 +509,7 @@ export function folhaAjustes(dados, recarregar) {
             avisar(`Saldo inicial de ${c.nome} salvo.`);
             recarregar();
         }));
-        return h('section', { class: 'bloco' }, h('h3', { class: 'bloco-titulo' }, c.nome), valor.elemento, data.elemento, aviso.elemento, salvar);
+        return h('section', { class: 'bloco' }, h('h3', { class: 'bloco-titulo' }, nomeContaCompleto(c)), valor.elemento, data.elemento, aviso.elemento, salvar);
     });
 
     const listaCategorias = (tipo) => dados.categorias.filter((c) => c.tipo === tipo).map((c) => interruptor({
