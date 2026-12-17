@@ -157,7 +157,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
     box-shadow: 0 1px 0 rgb(var(--tinta-rgb) / 0.06);
 }
 .barra-fundo {
-    background: rgb(var(--fundo-rgb) / 0.92);
+    background: rgb(var(--fundo-rgb) / 0.97); /* A4: 0,97 como na D120 (texto atravessando os ícones atrapalha); o desfoque segue */
     -webkit-backdrop-filter: blur(24px) saturate(180%);
     backdrop-filter: blur(24px) saturate(180%);
     border: 1px solid rgb(255 255 255 / 0.7);
