@@ -103,7 +103,7 @@
     place-items: center;
     border-radius: var(--raio-pilula);
     background: var(--cor-perigo);
-    color: #fff;
+    color: var(--branco);
     font: 700 12px/1 var(--fonte-texto);
     font-variant-numeric: tabular-nums;
 }
@@ -336,7 +336,7 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     opacity: 1;
     color: rgba(255, 255, 255, 0.82);
 }
-.compromisso-falta { font-weight: 600; color: #fff; }
+.compromisso-falta { font-weight: 600; color: var(--branco); }
 .compromisso-titulo { margin-top: var(--esp-3); font: var(--texto-titulo-1); font-size: 26px; }
 .compromisso-quando { margin-top: var(--esp-1); font: 400 16px/1.4 var(--fonte-texto); color: rgba(255, 255, 255, 0.9); }
 .compromisso-chips { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-top: var(--esp-3); }
@@ -346,7 +346,7 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     border-radius: var(--raio-1);
     background: rgba(255, 255, 255, 0.16);
     border: none;
-    color: #fff;
+    color: var(--branco);
     font: 600 14px/1.3 var(--fonte-texto);
 }
 .compromisso-acao {
@@ -358,7 +358,7 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     padding-top: var(--esp-3);
     border-top: 1px solid rgba(255, 255, 255, 0.2);
     font: 600 16px/1.3 var(--fonte-texto);
-    color: #fff;
+    color: var(--branco);
 }
 /* Semana normal: faixa compacta (D111), para o feed aparecer logo */
 .inicio-compromisso.compacto {
@@ -690,7 +690,7 @@ html[data-tema="escuro"] .aba-gota::after { background: rgb(255 255 255 / 0.16);
     padding: var(--esp-6) var(--esp-5) var(--esp-5);
     border-radius: var(--raio-3);
     background: var(--cor-marca-capa);
-    color: #fff;
+    color: var(--branco);
     text-decoration: none;
     overflow: hidden;
     isolation: isolate;
@@ -752,7 +752,7 @@ html[data-tema="escuro"] .aba-gota::after { background: rgb(255 255 255 / 0.16);
 }
 .agenda-mes-nome span { font-style: normal; color: var(--cor-texto-3); font-size: 20px; }
 a.agenda-culto .bloco-data { background: var(--cor-marca-fundo); } /* só onde a pessoa serve */
-a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
+a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: var(--branco); }
 .agenda-culto-informativo { cursor: default; }
 .agenda-culto.nao-vai .bloco-data { background: var(--cor-superficie-rebaixada); }
 .agenda-culto.nao-vai .bloco-data-dia { color: var(--cor-texto-3); }
@@ -826,7 +826,7 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
     border: 0;
     border-radius: 50%;
     background: #1FA855;
-    color: #fff;
+    color: var(--branco);
     cursor: pointer;
     text-decoration: none;
     transition: transform 0.35s var(--mola, var(--ease-ios));
@@ -872,10 +872,10 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
     height: 60px;
     border-radius: var(--raio-2);
     background: var(--cor-marca-fundo);
-    color: #fff;
+    color: var(--branco);
 }
 .historico-topo .mini-data span { font: 600 11px/1 var(--fonte-texto); letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.85); }
-.historico-topo .mini-data strong { font: 700 28px/1 var(--fonte-titulo); color: #fff; font-variant-numeric: lining-nums; letter-spacing: -0.02em; }
+.historico-topo .mini-data strong { font: 700 28px/1 var(--fonte-titulo); color: var(--branco); font-variant-numeric: lining-nums; letter-spacing: -0.02em; }
 .historico-titulos h3 { font: 700 20px/1.2 var(--fonte-titulo); color: var(--cor-titulo); letter-spacing: -0.02em; }
 .historico-mes-titulo { font: 700 26px/1.1 var(--fonte-titulo); color: var(--cor-titulo); padding-top: var(--esp-3); border-top: 1px solid var(--cor-borda); letter-spacing: -0.02em; }
 .mais-tocadas-lista { list-style: none; margin: 0; padding: 0; background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: var(--raio-3); overflow: hidden; }
@@ -980,7 +980,7 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
     padding: 10px 12px;
     border-radius: 10px;
     background: var(--cor);
-    color: #fff;
+    color: var(--branco);
     /* "Pilha": cada nota a mais mostra uma borda atrás (até 3) */
     box-shadow: 0 0 0 0 transparent;
 }
@@ -1020,7 +1020,7 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
     border-radius: 50%;
     border: 2px solid var(--cor-fundo);
     background: var(--cor-texto);
-    color: #fff;
+    color: var(--branco);
     font: 700 18px/1 var(--fonte-texto);
     cursor: pointer;
 }
@@ -1031,28 +1031,28 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
 .fin-relatorio-botao { margin-top: var(--esp-6); }
 @media print {
     html.imprimindo body > *:not(.impressao) { display: none !important; }
-    html.imprimindo .impressao { display: block; color: #1F1513; font: 11pt/1.45 var(--fonte-texto); }
+    html.imprimindo .impressao { display: block; color: var(--tinta-900); font: 11pt/1.45 var(--fonte-texto); }
     @page { size: A4; margin: 18mm 16mm; }
-    .rel-capa { padding-bottom: 10mm; border-bottom: 2px solid #8F0D0B; }
-    .rel-igreja { font: 600 9pt/1.3 var(--fonte-texto); letter-spacing: 0.12em; text-transform: uppercase; color: #8F0D0B; }
-    .rel-capa h1 { margin: 4mm 0 1mm; font: 700 30pt/1.05 var(--fonte-titulo); color: #3A0A09; }
-    .rel-mes { font: 400 13pt/1.3 var(--fonte-texto); color: #5C5150; }
+    .rel-capa { padding-bottom: 10mm; border-bottom: 2px solid var(--vermelho-700); }
+    .rel-igreja { font: 600 9pt/1.3 var(--fonte-texto); letter-spacing: 0.12em; text-transform: uppercase; color: var(--vermelho-700); }
+    .rel-capa h1 { margin: 4mm 0 1mm; font: 700 30pt/1.05 var(--fonte-titulo); color: var(--tinta-700); }
+    .rel-mes { font: 400 13pt/1.3 var(--fonte-texto); color: var(--tinta-600); }
     .rel-resultado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; margin: 8mm 0; }
     .rel-resultado div { display: grid; padding: 4mm; border: 1px solid #E6DACB; border-radius: 3mm; }
-    .rel-resultado span { font: 600 8.5pt/1.3 var(--fonte-texto); letter-spacing: 0.08em; text-transform: uppercase; color: #5C5150; }
+    .rel-resultado span { font: 600 8.5pt/1.3 var(--fonte-texto); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tinta-600); }
     .rel-resultado strong { font: 700 17pt/1.2 var(--fonte-titulo); font-variant-numeric: lining-nums; }
-    .rel-positivo strong { color: #1F7A4D; }
-    .rel-negativo strong { color: #8F0D0B; }
+    .rel-positivo strong { color: var(--verde-700); }
+    .rel-negativo strong { color: var(--vermelho-700); }
     .rel-bloco { margin-top: 7mm; break-inside: avoid; }
-    .rel-bloco h2 { margin-bottom: 2mm; font: 600 9pt/1.3 var(--fonte-texto); letter-spacing: 0.1em; text-transform: uppercase; color: #8F0D0B; }
+    .rel-bloco h2 { margin-bottom: 2mm; font: 600 9pt/1.3 var(--fonte-texto); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vermelho-700); }
     .rel-bloco table { width: 100%; border-collapse: collapse; }
     .rel-bloco td { padding: 2mm 0; border-bottom: 1px solid #EFE6DA; }
-    .rel-bloco tfoot td { font-weight: 700; border-bottom: none; border-top: 1.5px solid #1F1513; }
-    .rel-pct { width: 16mm; text-align: right; color: #5C5150; }
+    .rel-bloco tfoot td { font-weight: 700; border-bottom: none; border-top: 1.5px solid var(--tinta-900); }
+    .rel-pct { width: 16mm; text-align: right; color: var(--tinta-600); }
     .rel-valor { width: 40mm; text-align: right; font-variant-numeric: tabular-nums; }
-    .rel-rodape { margin-top: 12mm; font-size: 8.5pt; color: #5C5150; }
+    .rel-rodape { margin-top: 12mm; font-size: 8.5pt; color: var(--tinta-600); }
     .rel-assinaturas { display: grid; grid-template-columns: 1fr 1fr; gap: 16mm; margin-top: 18mm; }
-    .rel-assinaturas span { padding-top: 2mm; border-top: 1px solid #1F1513; text-align: center; color: #1F1513; }
+    .rel-assinaturas span { padding-top: 2mm; border-top: 1px solid var(--tinta-900); text-align: center; color: var(--tinta-900); }
 }
 
 /* --- Evento como capa de revista ------------------------------------------ */
@@ -1069,7 +1069,7 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
 }
 .evento-capa.com-imagem { padding: 0; min-height: 0; background: var(--cor-superficie-rebaixada); }
 .evento-capa .evento-detalhe-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0; margin: 0; }
-.evento-capa-data { display: grid; justify-items: start; color: #fff; }
+.evento-capa-data { display: grid; justify-items: start; color: var(--branco); }
 .evento-capa.com-imagem .evento-capa-data {
     position: absolute;
     left: var(--esp-3);
@@ -1094,7 +1094,7 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
     padding: var(--esp-5);
     border-radius: var(--raio-3);
     background: var(--cor-marca-capa);
-    color: #fff;
+    color: var(--branco);
     overflow: hidden;
     isolation: isolate;
     transform: perspective(900px) rotateX(var(--incl-x, 0deg)) rotateY(var(--incl-y, 0deg));
@@ -1242,7 +1242,7 @@ a.agenda-culto .bloco-data-dia, a.agenda-culto .bloco-data-mes { color: #fff; }
     margin: -1px -1px 0;
     border-radius: 9px 9px 0 0;
     background: var(--cor-marca-fundo);
-    color: #fff !important;
+    color: var(--branco) !important;
     font: 700 10px/1 var(--fonte-texto) !important;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -1273,7 +1273,7 @@ a.agenda-culto .bloco-data.folhinha { background: var(--cor-marca-sutil); border
 a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 .agenda-culto.nao-vai .folhinha-mes { background: var(--cor-texto-3); }
 .agenda-culto.nao-vai .folhinha-dia { color: var(--cor-texto-3) !important; }
-.agenda-culto .bloco-data-mes { color: #fff; }
+.agenda-culto .bloco-data-mes { color: var(--branco); }
 /* Na Agenda a folhinha é maior (D155): é ela que a gente bate o olho primeiro */
 .tela-agenda .bloco-data.folhinha { width: 60px; height: 68px; grid-template-rows: 19px 1fr; border-radius: 11px; }
 .tela-agenda .folhinha-mes { border-radius: 11px 11px 0 0; font-size: 11px !important; }
@@ -1384,7 +1384,7 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 .mural-contador {
     position: absolute; top: var(--esp-3); right: var(--esp-3);
     padding: 4px 9px; border-radius: var(--raio-pilula);
-    background: rgba(20, 14, 13, 0.62); color: #fff;
+    background: rgba(20, 14, 13, 0.62); color: var(--branco);
     font: 600 12px/1.2 var(--fonte-texto); font-variant-numeric: tabular-nums; pointer-events: none;
 }
 .mural-pontos { display: flex; justify-content: center; gap: 5px; height: 6px; margin: calc(-1 * var(--esp-1)) 0 calc(-1 * var(--esp-3)); }
@@ -1392,7 +1392,7 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 .mural-pontos span.ativo { background: var(--cor-marca); transform: scale(1.15); }
 
 /* Toque duplo: as mãos aparecem grandes no meio da foto e somem */
-.mural-amem-pop { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: #fff; }
+.mural-amem-pop { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--branco); }
 .mural-amem-pop .icone { width: 96px; height: 96px; fill: rgba(255, 255, 255, 0.92); stroke: none; filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.35)); animation: amemPop 0.9s var(--mola) forwards; }
 @keyframes amemPop {
     0% { transform: scale(0.2); opacity: 0; }
@@ -1464,14 +1464,14 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 .mural-escolhidas:empty { display: none; }
 .mural-escolhida { position: relative; aspect-ratio: 1; border-radius: var(--raio-1); overflow: hidden; background: var(--cor-superficie-rebaixada); animation: reacaoPula 0.45s var(--mola); }
 .mural-escolhida img { width: 100%; height: 100%; object-fit: contain; }
-.mural-escolhida-enquadrar { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 4px 10px; border: 0; border-radius: 999px; background: rgba(31, 21, 19, 0.7); color: #fff; font: 600 12px/1 var(--fonte-texto); white-space: nowrap; cursor: pointer; }
+.mural-escolhida-enquadrar { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 4px 10px; border: 0; border-radius: 999px; background: rgba(31, 21, 19, 0.7); color: var(--branco); font: 600 12px/1 var(--fonte-texto); white-space: nowrap; cursor: pointer; }
 .mural-escolhidas:not(:has(> :only-child)) .mural-escolhida-enquadrar { font-size: 0; gap: 0; padding: 4px 7px; } /* miniatura pequena: só o ícone */
-.mural-escolhida-tirar { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(31, 21, 19, 0.6); color: #fff; cursor: pointer; }
+.mural-escolhida-tirar { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(31, 21, 19, 0.6); color: var(--branco); cursor: pointer; }
 .mural-escolhida-tirar::before { content: ''; position: absolute; inset: -8px; } /* área de toque de 44 px */
 .mural-separador { width: 100%; margin: var(--esp-2) 0; border: 0; border-top: 1px solid var(--cor-borda); }
 
 /* Visor de fotos: tela cheia escura, desliza para o lado, puxa para fechar */
-.visor { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #0E0B0A; color: #fff; animation: visorEntra 0.32s var(--ease-out); }
+.visor { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #0E0B0A; color: var(--branco); animation: visorEntra 0.32s var(--ease-out); }
 .visor::backdrop { background: #0E0B0A; }
 .visor.saindo { animation: visorSai 0.28s var(--ease-ios) forwards; }
 @keyframes visorEntra { from { opacity: 0; transform: scale(0.96); } }
@@ -1479,12 +1479,12 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 .visor-topo { position: absolute; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; gap: var(--esp-3); padding: calc(env(safe-area-inset-top) + var(--esp-2)) var(--esp-3) var(--esp-2) var(--esp-5); background: rgba(14, 11, 10, 0.6); }
 .visor-titulo { flex: 1; min-width: 0; margin: 0; overflow: hidden; font: 600 16px/1.2 var(--fonte-texto); text-overflow: ellipsis; white-space: nowrap; }
 .visor-contador { margin: 0; font: 600 14px/1 var(--fonte-texto); color: rgba(255, 255, 255, 0.75); font-variant-numeric: tabular-nums; }
-.visor-fechar { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #fff; cursor: pointer; }
+.visor-fechar { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: var(--branco); cursor: pointer; }
 .visor-trilho { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; }
 .visor-trilho::-webkit-scrollbar { display: none; }
 .visor-quadro { flex: 0 0 100%; display: grid; place-items: center; margin: 0; scroll-snap-align: center; scroll-snap-stop: always; }
 .visor-quadro img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.visor-seta { position: absolute; top: 50%; z-index: 2; display: none; place-items: center; width: 48px; height: 48px; margin-top: -24px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #fff; cursor: pointer; }
+.visor-seta { position: absolute; top: 50%; z-index: 2; display: none; place-items: center; width: 48px; height: 48px; margin-top: -24px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: var(--branco); cursor: pointer; }
 .visor-seta:disabled { opacity: 0; pointer-events: none; }
 .visor-anterior { left: var(--esp-4); }
 .visor-anterior .icone { transform: scaleX(-1); }
@@ -1603,7 +1603,7 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 .convite-qr .qr { display: block; width: 100%; height: auto; }
 .convite-passos { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: passo; font: var(--texto-corpo); text-align: left; }
 .convite-passos li { display: flex; align-items: flex-start; gap: var(--esp-2); counter-increment: passo; }
-.convite-passos li::before { content: counter(passo); display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--cor-marca-fundo); color: #fff; font: 700 12px/1 var(--fonte-texto); }
+.convite-passos li::before { content: counter(passo); display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--cor-marca-fundo); color: var(--branco); font: 700 12px/1 var(--fonte-texto); }
 .convite-link { margin: 0; font: var(--texto-apoio); color: var(--cor-texto-2); }
 .convite-acoes { padding: var(--esp-4) var(--esp-4) calc(env(safe-area-inset-bottom) + var(--esp-4)); }
 @media print {
@@ -1754,7 +1754,7 @@ a.agenda-culto .folhinha-dia { color: var(--cor-marca) !important; }
 /* --- Aparência escura (D73) ----------------------------------------------
    Quase tudo vem dos tokens (tokens.css). Aqui ficam só as exceções: o que
    no claro é branco de propósito ou depende de foto. */
-html[data-tema="escuro"] .fin-qr { background: #fff; } /* QR precisa de fundo claro para ler */
+html[data-tema="escuro"] .fin-qr { background: var(--branco); } /* QR precisa de fundo claro para ler */
 /* No escuro o que está escolhido sobe de tom (no claro, fica branco sobre creme) */
 html[data-tema="escuro"] .botao-secundario:hover:not(:disabled) { background: #3C302E; }
 html[data-tema="escuro"] .aniversario-faixa.hoje { border-color: #5A4520; }
@@ -1848,7 +1848,7 @@ html[data-tema="escuro"] .aparencia-opcao[aria-pressed="true"] { background: #3A
 .passos-lista li:last-child .passo { border-bottom: 0; }
 .passo-marca {
     display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
-    border: 2px solid var(--cor-borda-forte); color: #fff;
+    border: 2px solid var(--cor-borda-forte); color: var(--branco);
     transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 .passo.feito { cursor: default; color: var(--cor-texto-3); }
@@ -1907,7 +1907,7 @@ html[data-tema="escuro"] .aparencia-opcao[aria-pressed="true"] { background: #3A
 .conquistas-total { font: 600 17px/1.3 var(--fonte-texto); }
 .conquistas-barra { position: relative; height: 8px; margin-top: var(--esp-3); border-radius: 4px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
 .conquistas-barra-cheia {
-    position: absolute; inset: 0; border-radius: inherit; background: #fff;
+    position: absolute; inset: 0; border-radius: inherit; background: var(--branco);
     transform: scaleX(var(--progresso, 0)); transform-origin: left;
     animation: barraEnche 0.9s var(--ease-out) 0.15s backwards;
 }
@@ -1953,7 +1953,7 @@ html[data-tema="escuro"] .aparencia-opcao[aria-pressed="true"] { background: #3A
 .perfil-post-icone { position: absolute; top: 8px; left: 8px; color: var(--cor-marca); opacity: 0.6; }
 .perfil-post img { width: 100%; height: 100%; object-fit: cover; }
 .perfil-post-texto { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; padding: 22px 10px 10px; font: 600 14px/1.25 var(--fonte-titulo); text-align: center; overflow-wrap: anywhere; }
-.perfil-post-mais { position: absolute; top: 6px; right: 6px; color: #fff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.perfil-post-mais { position: absolute; top: 6px; right: 6px; color: var(--branco); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
 a.mural-autor-nome, a.mural-pessoa, .mural-autor-link { color: inherit; text-decoration: none; }
 
 /* Pessoas da igreja (D160) e a margem do interruptor do perfil */
@@ -1993,9 +1993,9 @@ details.conquistas-como ul { margin: var(--esp-2) 0 0; padding-left: 18px; }
 @keyframes quizPensa { to { background-color: var(--cor-marca-sutil); } }
 .quiz.respondida .quiz-opcao:not(.certa, .errada) { opacity: 0.5; }
 .quiz-opcao.certa { background: color-mix(in srgb, var(--cor-sucesso) 14%, var(--cor-superficie)); box-shadow: inset 0 0 0 2px var(--cor-sucesso); }
-.quiz-opcao.certa .quiz-letra { background: var(--cor-sucesso); color: #fff; }
+.quiz-opcao.certa .quiz-letra { background: var(--cor-sucesso); color: var(--branco); }
 .quiz-opcao.errada { background: color-mix(in srgb, var(--cor-perigo) 12%, var(--cor-superficie)); box-shadow: inset 0 0 0 2px var(--cor-perigo); }
-.quiz-opcao.errada .quiz-letra { background: var(--cor-perigo); color: #fff; }
+.quiz-opcao.errada .quiz-letra { background: var(--cor-perigo); color: var(--branco); }
 .quiz-opcao.certa.agora { animation: quizPula 0.5s var(--ease-out); }
 .quiz-opcao.errada.agora { animation: quizTreme 0.4s ease-in-out; }
 @keyframes quizPula { 40% { transform: scale(1.04); } }

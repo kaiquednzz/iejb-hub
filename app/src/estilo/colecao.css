@@ -60,13 +60,13 @@
 }
 /* Chama: o vermelho da IEJB, aro duplo e reflexo */
 .insignia[data-tipo="fases"][data-fase="3"] .insignia-medalha {
-    background: #8F0D0B; color: var(--creme);
-    box-shadow: inset 0 0 0 calc(var(--t) * 0.034) #8F0D0B, inset 0 0 0 calc(var(--t) * 0.04) rgb(253 250 245 / 0.55),
-                inset 0 0 0 calc(var(--t) * 0.062) #8F0D0B, inset 0 0 0 calc(var(--t) * 0.068) rgb(253 250 245 / 0.25);
+    background: var(--vermelho-700); color: var(--creme);
+    box-shadow: inset 0 0 0 calc(var(--t) * 0.034) var(--vermelho-700), inset 0 0 0 calc(var(--t) * 0.04) rgb(253 250 245 / 0.55),
+                inset 0 0 0 calc(var(--t) * 0.062) var(--vermelho-700), inset 0 0 0 calc(var(--t) * 0.068) rgb(253 250 245 / 0.25);
 }
 /* Fogo: ouro e a coroa de chamas */
 .insignia[data-tipo="fases"][data-fase="4"] .insignia-medalha {
-    background: radial-gradient(circle at 50% 40%, #6E0908 0%, #3A0605 70%); color: var(--ouro-claro);
+    background: radial-gradient(circle at 50% 40%, var(--vermelho-800) 0%, #3A0605 70%); color: var(--ouro-claro);
     box-shadow: inset 0 0 0 calc(var(--t) * 0.028) #3A0605, inset 0 0 0 calc(var(--t) * 0.04) var(--ouro),
                 inset 0 0 0 calc(var(--t) * 0.062) #3A0605, inset 0 0 0 calc(var(--t) * 0.068) rgb(232 194 90 / 0.5);
 }
@@ -102,7 +102,7 @@
 .insignia-interrogacao { font: 700 calc(var(--t) * 0.28)/1 var(--fonte-titulo); color: rgb(243 210 122 / 0.75); }
 /* Selo do ano: creme com o ano em vermelho */
 .insignia[data-tipo="ano"]:not([data-fase="0"]) .insignia-medalha {
-    background: var(--creme); color: #8F0D0B;
+    background: var(--creme); color: var(--vermelho-700);
     box-shadow: inset 0 0 0 calc(var(--t) * 0.04) var(--creme), inset 0 0 0 calc(var(--t) * 0.048) rgb(143 13 11 / 0.5);
 }
 html[data-tema="escuro"] .insignia[data-tipo="ano"]:not([data-fase="0"]) .insignia-medalha { background: #F3E9DA; }
@@ -114,7 +114,7 @@ html[data-tema="escuro"] .insignia[data-tipo="ano"]:not([data-fase="0"]) .insign
 .carteirinha:has(.carteirinha-selos) .carteirinha-dica { top: auto; bottom: 14px; }
 .carteirinha-selos .insignia { filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35)); }
 
-.carteirinha[data-card="iejb"] .carteirinha-arte { color: #fff; }
+.carteirinha[data-card="iejb"] .carteirinha-arte { color: var(--branco); }
 .carteirinha[data-card="altar"] { background: radial-gradient(ellipse 70% 60% at 72% 115%, rgb(232 133 63 / 0.55), transparent 70%), var(--carvao-fundo); }
 .carteirinha[data-card="altar"] .carteirinha-arte { color: rgb(232 133 63 / 0.55); }
 .carteirinha[data-card="altar"] .arte-brasas { fill: #F3C08A; stroke: none; }
@@ -129,7 +129,7 @@ html[data-tema="escuro"] .insignia[data-tipo="ano"]:not([data-fase="0"]) .insign
                 linear-gradient(160deg, #9A6B42, #6E4526);
 }
 .carteirinha[data-card="testemunho"] .arte-fotos { fill: var(--creme); stroke: rgb(0 0 0 / 0.12); stroke-width: 1; filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.3)); }
-.carteirinha[data-card="testemunho"] .arte-pinos { fill: #8F0D0B; stroke: none; }
+.carteirinha[data-card="testemunho"] .arte-pinos { fill: var(--vermelho-700); stroke: none; }
 .carteirinha[data-card="corpo"] { background: radial-gradient(ellipse at 78% 40%, rgb(232 133 63 / 0.25), transparent 55%), var(--carvao); }
 .carteirinha[data-card="corpo"] .carteirinha-arte { color: rgb(232 133 63 / 0.7); }
 .carteirinha[data-card="casa"] { background: linear-gradient(180deg, #E8853F 0%, #B3351E 45%, #3A0605 100%); }
@@ -235,15 +235,15 @@ html[data-tema="escuro"] :is(.raridade[data-fase="4"], .raridade[data-tipo="limi
 .revelacao-raios {
     inset: 0;
     background: repeating-conic-gradient(from 0deg, rgb(243 192 138 / 0.5) 0deg 1.4deg, transparent 1.4deg 45deg);
-    -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%, #000 50%, transparent 51%);
-    mask: radial-gradient(circle, transparent 46%, #000 47%, #000 50%, transparent 51%);
+    -webkit-mask: radial-gradient(circle, transparent 46%, var(--preto) 47%, var(--preto) 50%, transparent 51%);
+    mask: radial-gradient(circle, transparent 46%, var(--preto) 47%, var(--preto) 50%, transparent 51%);
     opacity: 0;
 }
 .revelacao-faisca {
     inset: 10px; border-radius: 50%;
     background: conic-gradient(from var(--a, 0deg), transparent 0 330deg, #FFE2B0 350deg, transparent 360deg);
-    -webkit-mask: radial-gradient(circle, transparent 64%, #000 65%, #000 68%, transparent 69%);
-    mask: radial-gradient(circle, transparent 64%, #000 65%, #000 68%, transparent 69%);
+    -webkit-mask: radial-gradient(circle, transparent 64%, var(--preto) 65%, var(--preto) 68%, transparent 69%);
+    mask: radial-gradient(circle, transparent 64%, var(--preto) 65%, var(--preto) 68%, transparent 69%);
     opacity: 0;
 }
 .revelacao-nome { margin: 36px 0 8px; font: 700 36px/1.1 var(--fonte-titulo); color: var(--creme); letter-spacing: -0.02em; }
@@ -259,7 +259,7 @@ html[data-tema="escuro"] :is(.raridade[data-fase="4"], .raridade[data-tipo="limi
     display: inline-flex; align-items: center; justify-content: center; min-height: 52px; border: 0; border-radius: 999px;
     font: 600 16px/1 var(--fonte-texto); text-decoration: none; cursor: pointer; transition: transform 0.15s var(--ease-out);
 }
-.revelacao-ver { background: var(--creme); color: #8F0D0B; }
+.revelacao-ver { background: var(--creme); color: var(--vermelho-700); }
 .revelacao-seguir { min-height: 48px; background: none; color: #D9C6B8; }
 .revelacao-ver:active, .revelacao-seguir:active { transform: scale(0.97); }
 

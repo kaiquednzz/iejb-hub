@@ -41,8 +41,8 @@
     .botao-secundario:hover:not(:disabled) { background: color-mix(in srgb, var(--cor-marca-sutil), var(--cor-marca) 12%); }
 }
 
-.botao-perigo { background: var(--cor-perigo); color: #fff; }
-.botao-perigo:active:not(:disabled) { background: color-mix(in srgb, var(--cor-perigo), #000 16%); }
+.botao-perigo { background: var(--cor-perigo); color: var(--branco); }
+.botao-perigo:active:not(:disabled) { background: color-mix(in srgb, var(--cor-perigo), var(--preto) 16%); }
 
 /* Ação destrutiva discreta (fim das folhas): texto vermelho, sem fundo */
 .botao-texto-perigo {
@@ -108,7 +108,7 @@
     height: 20px;
     border-radius: 50%;
     border: 2.5px solid rgba(255, 255, 255, 0.35);
-    border-top-color: #fff;
+    border-top-color: var(--branco);
     animation: girar 0.7s linear infinite;
 }
 .botao-secundario.carregando::after { border-color: rgb(var(--marca-rgb) / 0.2); border-top-color: var(--principal); }
@@ -225,7 +225,7 @@
     color: var(--cor-marca);
 }
 .selo .icone { width: 14px; height: 14px; }
-.selo-voce { background: var(--cor-marca-fundo); color: #fff; }
+.selo-voce { background: var(--cor-marca-fundo); color: var(--branco); }
 .selo-rascunho { background: var(--cor-atencao-sutil); color: var(--cor-atencao); }
 .selo-cancelado { background: var(--cor-superficie-rebaixada); color: var(--cor-texto-2); }
 

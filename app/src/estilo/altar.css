@@ -79,7 +79,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
     overflow: hidden;
     background: var(--cena-luz), var(--cena-chao), var(--cena-base);
     box-shadow: var(--cena-sombra), var(--cena-aro);
-    color: #fff;
+    color: var(--branco);
 }
 .capa-ministerio.capa-vinho { background: var(--cena-luz), var(--cena-vinho); }
 /* O grão e a luz que acende ao entrar ficam numa camada por cima do fundo e
@@ -132,7 +132,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 }
 .compromisso-acao, .capa-acao { border-top-color: rgb(255 255 255 / 0.14); }
 .conquistas-barra { background: rgb(255 255 255 / 0.14); }
-.conquistas-barra-cheia { background: linear-gradient(90deg, #FFD3A8, #fff); box-shadow: 0 0 12px rgb(255 190 140 / 0.6); }
+.conquistas-barra-cheia { background: linear-gradient(90deg, #FFD3A8, var(--branco)); box-shadow: 0 0 12px rgb(255 190 140 / 0.6); }
 
 /* Tocar numa cena: afunda e a sombra encolhe, como um objeto */
 :is(a.inicio-compromisso, .capa-ministerio):active { transform: scale(0.98); box-shadow: 0 1px 1px rgb(36 4 3 / 0.1), 0 10px 22px -14px rgb(110 9 8 / 0.5), var(--cena-aro); }
@@ -233,7 +233,7 @@ html[data-tema="escuro"] .barra-fundo { border-color: rgb(255 255 255 / 0.08); b
 .mural-foto { background: #0F0B0A; }
 
 /* Os stories ganham o anel em degradê de brasa */
-.bolha:not(.visto) .bolha-anel { background: conic-gradient(from 210deg, #FF9A5C, #BF262B, #6E0908, #BF262B, #FF9A5C); }
+.bolha:not(.visto) .bolha-anel { background: conic-gradient(from 210deg, #FF9A5C, var(--vermelho-500), var(--vermelho-800), var(--vermelho-500), #FF9A5C); }
 .bolhas { border-bottom-color: rgb(var(--tinta-rgb) / 0.06); }
 
 /* --- 8. Detalhes ------------------------------------------------------------------ */

@@ -17,12 +17,12 @@
     --tinta-caneta: #22407A;              /* caneta azul: o que é "escrito à mão" */
     --carimbo-2: #2F6A5A;
     --carimbo-evento: #7A4F10;            /* o carimbo redondo do evento do site (D168) */
-    --capa: #8F0D0B;                      /* o vermelho IEJB, igual nos dois temas */
-    --capa-escura: #500403;
+    --capa: var(--vermelho-700);                      /* o vermelho IEJB, igual nos dois temas */
+    --capa-escura: var(--vermelho-900);
     --capa-letra: #FBEDE6;
     --mesa: var(--creme-100);
     --papel-rosto: #E9DFD2;               /* fundo das iniciais de quem não tem foto */
-    --papel-foto: #FFFFFF;                /* a borda da fotinha, como foto revelada */
+    --papel-foto: var(--branco);                /* a borda da fotinha, como foto revelada */
     --linha: 26px;                         /* a pauta: tudo anda de 26 em 26 */
     /* Texturas: ruído fixo em SVG (desenhado uma vez, não anima) */
     --textura-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .25 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -45,9 +45,9 @@ html[data-tema="escuro"] .tela-caderno { --mesa: #0E0D0C; --caneta-na-mesa: #A9C
 .ficha-cartao {
     --tinta-rgb: 43 36 34;
     --marca-rgb: 143 13 11;
-    --cor-marca: #8F0D0B;
-    --cor-marca-fundo: #8F0D0B;
-    --cor-sobre-marca: #FFFFFF;
+    --cor-marca: var(--vermelho-700);
+    --cor-marca-fundo: var(--vermelho-700);
+    --cor-sobre-marca: var(--branco);
 }
 
 /* --- A capa (a mesma no caderno fechado e no aberto) ---------------------- */
@@ -425,7 +425,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: #000;
+    background: var(--preto);
     opacity: 0;
     pointer-events: none;
     z-index: 4000;
@@ -521,7 +521,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     bottom: 0;
     width: 26px;
     height: 26px;
-    background: color-mix(in srgb, var(--papel) 82%, #000);
+    background: color-mix(in srgb, var(--papel) 82%, var(--preto));
     clip-path: polygon(0 0, 0 100%, 100% 0);
     box-shadow: -2px -2px 4px rgb(0 0 0 / 0.15);
     border-radius: 0 0 0 3px;
@@ -610,7 +610,7 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     position: absolute;
     top: 0;
     bottom: 0;
-    background: #000;
+    background: var(--preto);
     opacity: 0;
     pointer-events: none;
 }

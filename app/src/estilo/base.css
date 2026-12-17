@@ -64,7 +64,7 @@ h1[tabindex="-1"]:focus { outline: none; }
     padding: 10px 16px;
     border-radius: var(--raio-capsula);
     background: var(--cor-marca-fundo);
-    color: #fff;
+    color: var(--branco);
     font-weight: 600;
     text-decoration: none;
     translate: 0 -200%;

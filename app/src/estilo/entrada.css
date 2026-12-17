@@ -2,7 +2,7 @@
    é estilizada no index.html, junto da abertura. */
 
 /* --- Boas-vindas ------------------------------------------------------- */
-.tela-ola { --foco: #fff; min-height: 100dvh; background: #8F0D0B; display: grid; }
+.tela-ola { --foco: var(--branco); min-height: 100dvh; background: var(--vermelho-700); display: grid; }
 html[data-tema="escuro"] .tela-ola { background: #0E0D0C; }
 .ola-palco { display: flex; flex-direction: column; min-width: 0; min-height: 100dvh; }
 .ola-marca { flex: 1; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px 24px; }

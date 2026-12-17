@@ -10,6 +10,8 @@
 :root {
     color-scheme: light;
     /* --- 1. Primitivas ---------------------------------------------------- */
+    --branco: #FFFFFF;
+    --preto: #000000;
     --vermelho-900: #500403;
     --vermelho-800: #6E0908;
     --vermelho-700: #8F0D0B;   /* vermelho institucional */

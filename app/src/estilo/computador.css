@@ -131,7 +131,7 @@
         place-items: center;
         border-radius: var(--raio-capsula);
         background: var(--principal-brighter);
-        color: #fff;
+        color: var(--branco);
         font-size: 12px;
         font-weight: 700;
         animation: surgir 0.5s 0.4s var(--mola) backwards;
