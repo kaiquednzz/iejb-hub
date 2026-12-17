@@ -132,7 +132,8 @@ export function sincronizarLateral(conta, rota) {
         lateralViva.contaObj = conta;
         lateralViva.dataset.conta = String(conta.id ?? '');
         // Antes do conteúdo: a ordem do Tab e do leitor de tela segue a ordem visual (barra à esquerda)
-        document.getElementById('app')?.before(lateralViva) ?? document.body.prepend(lateralViva);
+        const app = document.getElementById('app');
+        if (app) app.before(lateralViva); else document.body.prepend(lateralViva);
         // Mudou o tamanho (tela girada, texto maior, fonte carregada): a pílula é medida de novo
         const barra = lateralViva;
         new ResizeObserver(() => { if (barra.isConnected && barra.offsetWidth && barra.dataset.rota) marcarLateral(barra, barra.dataset.rota, false, true); }).observe(barra);
