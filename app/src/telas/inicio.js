@@ -37,11 +37,6 @@ function saudacao() {
     return hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
 }
 
-function dataDeHoje() {
-    const t = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date());
-    return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
 export function telaInicio(conta) {
     const primeiroNome = conta.pessoa?.apelido?.trim() || (conta.pessoa?.nome || conta.nome_informado || '').split(' ')[0];
     // O cartão do culto avisa qual evento ele já mostra, para o "Vem aí" não repetir
@@ -55,14 +50,17 @@ export function telaInicio(conta) {
     const tela = h('div', { class: 'tela tela-app tela-inicio' },
         cabecalhoApp(conta),
         h('main', { id: 'conteudo', class: 'app-conteudo' },
-            h('div', { class: 'inicio-ola-area' },
-                h('p', { class: 'inicio-data' }, dataDeHoje()),
-                h('h1', { tabindex: -1, class: 'titulo-tela inicio-ola' }, `${saudacao()}${primeiroNome ? `, ${primeiroNome}` : ''}`)),
-            faixaDeDestaques({ semEste: eventoDoCartao, conta }),
-            blocoPrimeirosPassos(conta), // conta nova: foto, aniversário, avisos (D86)
-            conferir,
-            avisosAdmin,
-            destaque,
+            // O cumprimento sai da vista (rede social começa pelo conteúdo); fica o título para o leitor de tela
+            h('h1', { tabindex: -1, class: 'sr-only inicio-ola' }, `${saudacao()}${primeiroNome ? `, ${primeiroNome}` : ''}`),
+            // No celular o contêiner some (display: contents) e a ordem é a de sempre;
+            // no computador largo vira a coluna da direita, ao lado do mural (D1)
+            h('div', { class: 'inicio-rail' },
+                faixaDeDestaques({ semEste: eventoDoCartao, conta }),
+                conferir,
+                avisosAdmin,
+                destaque,
+                blocoPrimeirosPassos(conta), // conta nova: foto, aniversário, avisos (D86); abaixo do compromisso, que é o que importa na semana (P1)
+            ),
             blocoMural(conta),
         ),
     );
@@ -195,9 +193,9 @@ function cartoesDoProximo(proximo, meu, meuId) {
         h('span', { class: 'compromisso-quando' }, `${rotuloDoDia(proximo.data)} · ${formatarHorario(proximo.horario)}${falta ? ` · ${falta}` : ''}`),
         h('a', { class: 'quadradinho-agenda', href: '#/agenda' }, 'Ver agenda', icone('seta', 'icone icone-p')));
     const botao = h('button', { type: 'button', class: 'quadradinho-botao', 'aria-expanded': 'false', 'aria-controls': 'quadradinho-detalhes',
-        'aria-label': `Próximo culto: ${nomeDoCulto(proximo)}, ${rotuloDoDia(proximo.data)} às ${formatarHorario(proximo.horario)}` },
-        h('span', { class: 'quadradinho-rotulo' }, 'Próximo'),
-        h('span', { class: 'quadradinho-dia' }, `${p.semana} ${p.dia}`),
+        'aria-label': `Próximo ${p.semana} ${p.dia} ${formatarHorario(proximo.horario)}: ${nomeDoCulto(proximo)}, ${rotuloDoDia(proximo.data)}` },
+        h('span', { class: 'quadradinho-rotulo' }, 'Próximo'), ' ',
+        h('span', { class: 'quadradinho-dia' }, `${p.semana} ${p.dia}`), ' ',
         h('span', { class: 'quadradinho-hora' }, formatarHorario(proximo.horario)));
     const quadradinho = h('div', { class: 'inicio-quadradinho' }, botao, detalhes);
     botao.addEventListener('click', () => {
@@ -208,11 +206,11 @@ function cartoesDoProximo(proximo, meu, meuId) {
     });
 
     const compromisso = h('a', { class: 'inicio-compromisso compacto meu', href: destino,
-        'aria-label': `Seu compromisso: ${nomeDoCulto(meu)}, ${rotuloDoDia(meu.data)} às ${formatarHorario(meu.horario)}${faltaMeu ? `, ${faltaMeu}` : ''}${funcoes.length ? `. Você: ${funcoes.join(', ')}` : ''}. Ver o culto na escala` },
+        'aria-label': `Seu compromisso ${nomeDoCulto(meu)} ${diaCurto(meu.data)} ${formatarHorario(meu.horario)}${funcoes.length ? ` ${funcoes.join(' ')}` : ''}. ${rotuloDoDia(meu.data)}${faltaMeu ? `, ${faltaMeu}` : ''}. Ver o culto na escala` },
         // Curto para caber numa linha cada: "Dom 6 dez · 18h" (quanto falta vai só no aria)
         h('span', { class: 'compromisso-textos' },
-            h('span', { class: 'compromisso-rotulo' }, 'Seu compromisso'),
-            h('span', { class: 'compromisso-titulo' }, nomeDoCulto(meu)),
+            h('span', { class: 'compromisso-rotulo' }, 'Seu compromisso'), ' ',
+            h('span', { class: 'compromisso-titulo' }, nomeDoCulto(meu)), ' ',
             h('span', { class: 'compromisso-quando' }, `${diaCurto(meu.data)} · ${formatarHorario(meu.horario)}`)),
         funcoes.length > 0 && h('span', { class: 'compromisso-chips' }, funcoes.map((x) => h('span', { class: 'compromisso-chip', title: x }, iconeInstrumento(x), h('span', { class: 'compromisso-chip-nome' }, x)))),
         icone('seta', 'icone icone-p compromisso-seta'));

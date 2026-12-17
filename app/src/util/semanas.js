@@ -83,7 +83,7 @@ export function semanaEmBlocos({ semana, indice, blocoDoDia, cartaoDoCulto, etiq
         if (proximo) escolher(proximo.id);
     }
 
-    return h('section', { class: 'semana-escala', style: { '--i': Math.min(indice, 6) }, 'aria-label': tituloDaSemana(semana) },
+    return h('section', { class: 'semana-escala', style: { '--i': Math.min(indice, 6) } }, // sem aria-label: o h2 já nomeia, e duas semanas podem ter o mesmo título
         h('header', { class: 'semana-escala-topo' },
             h('h2', { class: 'semana-escala-titulo' }, tituloDaSemana(semana)),
             etiqueta && h('span', { class: 'semana-escala-grupo' }, etiqueta)),

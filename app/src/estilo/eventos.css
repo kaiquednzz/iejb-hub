@@ -82,7 +82,7 @@
     padding: 8px 4px;
     border-radius: var(--raio-s);
     background: var(--cor-marca-fundo);
-    color: #fff;
+    color: var(--branco);
     text-align: center;
     font-size: 11px;
     line-height: 1.25;
@@ -101,7 +101,7 @@
     padding: 5px 12px;
     border-radius: var(--raio-capsula);
     background: var(--cor-marca-fundo);
-    color: #fff;
+    color: var(--branco);
     font-size: 12px;
     font-weight: 600;
 }

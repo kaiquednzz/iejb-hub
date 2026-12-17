@@ -52,7 +52,7 @@ import { limparRetornoDoGoogle } from './util/google.js';
 import { telaErro } from './telas/erro.js';
 import { telaTestemunha } from './telas/testemunha.js';
 import { telaDocumento } from './telas/documentos.js';
-import { barraLateral, barraAbas } from './telas/moldura.js';
+import { sincronizarLateral, barraAbas } from './telas/moldura.js';
 import { telaVoce } from './telas/voce.js';
 import { telaOracao } from './telas/oracao.js';
 import { telaConquistas, registrarAcesso } from './telas/conquistas.js';
@@ -61,6 +61,8 @@ import { telaAgenda } from './telas/agenda.js';
 import { corDoTopo } from './util/tema.js';
 import { procurarRevelacao } from './util/revelacao.js';
 import './estilo/colecao.css';
+import './estilo/alvos.css';
+import './estilo/historias.css';
 import { ligarTituloCompacto, ligarPuxarParaAtualizar } from './util/rolagem.js';
 import { telaMinisterios, telaMinisterio } from './telas/ministerios.js';
 import { telaInstalar, telaAbrirNoApp } from './telas/instalar.js';
@@ -140,7 +142,7 @@ function telaDaConta(conta) {
     const tela = pagina ? telaMinisterio(conta, pagina[1]) : perfil ? telaPessoa(conta, perfil[1]) : (ROTAS_DA_CONTA[rota] ?? telaInicio)(conta);
     // O caderno (D91) ocupa a tela toda, sem barras: é um objeto na mesa
     if (rota === '#/caderno') return tela;
-    tela.prepend(barraLateral(conta, rota));
+    tela.dataset.lateral = rota; // a barra lateral é uma só, fora da tela (sincronizarLateral)
     tela.append(barraAbas(conta, rota));
     return tela;
 }
@@ -217,6 +219,8 @@ let rotaAnterior = location.hash;
 function tipoDeTroca(de, para) {
     // Caderno (D91): a capinha cresce até virar o caderno, e volta
     if (de === '#/caderno' || para === '#/caderno') return 'caderno';
+    // No computador a barra lateral fica parada e a tela só troca (sem empurrar, que cortava os cartões na borda da barra)
+    if (matchMedia('(min-width: 1024px)').matches) return 'computador';
     if (ABAS.includes(para) && ABAS.includes(de)) return 'aba';
     if (IRMAS.includes(para) && IRMAS.includes(de)) return 'aba';
     return nivel(para) > nivel(de) ? 'avanca' : nivel(para) < nivel(de) ? 'volta' : 'aba';
@@ -263,6 +267,7 @@ function mostrar(tela) {
     const trocar = () => {
         corDoTopo(null); // cada tela começa com a cor padrão do topo
         raiz.replaceChildren(tela);
+        sincronizarLateral(contaPronta, tela.dataset.lateral);
         if (jaTinhaTela) pularEntradas(tela);
         ligarTituloCompacto(tela);
         // Leitor de tela: anuncia a tela nova lendo o título dela
@@ -334,3 +339,24 @@ decidirTela();
 vigiarConexao();
 ligarVoltarArrastando();
 ligarMonitor();
+
+// I6: posição do ponteiro para a luz do altar (altar.css); só com mouse e sem "reduzir movimento"
+if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let quadro = 0;
+    addEventListener('pointermove', (e) => {
+        if (quadro) return;
+        quadro = requestAnimationFrame(() => {
+            quadro = 0;
+            document.documentElement.style.setProperty('--luz-x', `${e.clientX}px`);
+            document.documentElement.style.setProperty('--luz-y', `${e.clientY}px`);
+        });
+    }, { passive: true });
+}
+
+// I1: o avatar do mural que foi tocado leva o nome da transição; a foto do perfil (altar.css) tem o mesmo
+document.addEventListener('click', (e) => {
+    const foto = e.target.closest?.('a[href^="#/pessoa/"]')?.querySelector('.pessoa-avatar');
+    if (!foto) return;
+    document.querySelector('.pessoa-avatar[style*="avatar-perfil"]')?.style.removeProperty('view-transition-name');
+    foto.style.viewTransitionName = 'avatar-perfil';
+}, true);

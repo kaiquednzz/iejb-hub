@@ -109,7 +109,7 @@ export function cadernoFechado() {
         h('span', { class: 'caderno-fita' }));
     // Por fora do livro, a inclinação do celular (D131); por dentro, o giro do dedo
     const inclina = h('span', { class: 'fechado-inclina' }, livro);
-    const link = h('a', { class: 'caderno-fechado', href: '#/caderno', 'aria-label': 'Abrir o Caderno do Louvor', draggable: 'false' },
+    const link = h('a', { class: 'caderno-fechado', href: '#/caderno', 'aria-label': 'Abrir o Caderno do Louvor. Toque para abrir · arraste para girar', draggable: 'false' },
         h('span', { class: 'fechado-palco' }, inclina),
         h('span', { class: 'fechado-dica', 'aria-hidden': 'true' },
             h('span', { class: 'dica-dedo' }), 'Toque para abrir',
@@ -321,7 +321,7 @@ export function telaCaderno() {
         if (erro) {
             console.error(erro);
             mostrarNaMesa(folha('pag-aviso', h('div', { class: 'papel-centro' },
-                h('p', { class: 'papel-titulo' }, 'Não deu para abrir o caderno.'),
+                h('p', { class: 'papel-titulo' }, 'Não foi possível abrir o caderno.'),
                 h('p', { class: 'papel-texto' }, mensagemDoBanco(erro)))));
             return;
         }
@@ -376,7 +376,7 @@ export function telaCaderno() {
         guarda = paginaDaGuarda(ano);
         // Abas (no máximo 12, uma por mês) e a fita no último culto
         abas.replaceChildren(...meses.map((m, i) => {
-            const b = h('button', { type: 'button', class: `caderno-aba aba-cor-${i % 4}`, 'aria-label': m.nome, style: { '--n': i, '--total': meses.length } },
+            const b = h('button', { type: 'button', class: `caderno-aba aba-cor-${i % 4}`, 'aria-label': `${m.nome.slice(0, 3)}, ${m.nome}`, style: { '--n': i, '--total': meses.length } },
                 h('span', { 'aria-hidden': 'true' }, m.nome.slice(0, 3)));
             b.addEventListener('click', () => irPara(m.pagina));
             m.aba = b;

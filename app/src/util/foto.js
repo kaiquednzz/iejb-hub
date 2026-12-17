@@ -21,7 +21,8 @@ export function urlDaFoto(caminho) {
 
 // Círculo da pessoa: a foto, ou as iniciais se não tiver (ou se a foto falhar)
 export function avatar(pessoa, classe = 'pessoa-avatar') {
-    const caixa = h('span', { class: classe, 'aria-hidden': 'true' }, iniciais(pessoa));
+    // As iniciais saem por CSS (::before): não são texto do botão ou da linha onde o avatar está (nome acessível, WCAG 2.5.3)
+    const caixa = h('span', { class: classe, 'aria-hidden': 'true', 'data-iniciais': iniciais(pessoa) });
     const url = urlDaFoto(pessoa?.foto);
     if (url) {
         const img = h('img', { src: url, alt: '', loading: 'lazy', decoding: 'async', width: 64, height: 64 });

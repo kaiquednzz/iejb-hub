@@ -16,6 +16,7 @@
 // O anel colorido marca o que a pessoa ainda não abriu; depois de aberto ele
 // fica cinza, como nas redes. "Visto" fica só neste aparelho.
 import { h, icone } from '../util/dom.js';
+import { abrirHistorias } from '../util/historias.js';
 import { abrirFolha } from '../util/folha.js';
 import { partesDaData, rotuloDoDia, formatarHorario, hojeEmBrasilia } from '../util/datas.js';
 import { proximosEventos, urlDaImagem } from '../util/eventos.js';
@@ -88,19 +89,22 @@ export function faixaDeDestaques({ semEste, conta } = {}) {
 
         // O evento que já é o cartão do próximo culto não aparece de novo aqui
         const outros = eventos.filter((e) => !doCartao || e.titulo !== doCartao.titulo || e.data !== doCartao.data);
+        const historias = []; // os eventos que viraram círculo, na ordem: a história anda por eles (I3)
         for (const e of outros) {
             if (itens.length >= MAXIMO) break;
+            historias.push(e);
+            const posicao = historias.length - 1;
             const p = partesDaData(e.data);
             const imagem = urlDaImagem(e.imagem);
             itens.push({
                 id: `evento-${e.data}-${e.titulo}`,
                 rotulo: e.titulo,
-                falado: `${e.categoria ? `${e.categoria}: ` : ''}${e.titulo}, ${e.situacao === 'agora' ? 'acontecendo agora' : `${rotuloDoDia(e.data)}, ${formatarHorario(e.horario)}`}`,
+                falado: `${imagem ? '' : `${p.mes} ${p.dia} `}${e.titulo}${e.categoria ? `, ${e.categoria}` : ''}, ${e.situacao === 'agora' ? 'acontecendo agora' : `${rotuloDoDia(e.data)}, ${formatarHorario(e.horario)}`}`,
                 miolo: imagem
                     ? h('img', { class: 'bolha-imagem', src: imagem, alt: '', loading: 'lazy', decoding: 'async' })
-                    : h('span', { class: 'bolha-data' }, h('span', { class: 'bolha-mes' }, p.mes), h('span', { class: 'bolha-dia' }, p.dia)),
+                    : h('span', { class: 'bolha-data' }, h('span', { class: 'bolha-mes' }, p.mes), ' ', h('span', { class: 'bolha-dia' }, p.dia)),
                 quente: e.situacao === 'agora',
-                abrir: () => detalhesDoEvento(e),
+                abrir: () => abrirHistorias(historias, posicao, { aoVerDetalhes: detalhesDoEvento }),
             });
         }
 
@@ -110,7 +114,7 @@ export function faixaDeDestaques({ semEste, conta } = {}) {
             const b = h('button', { type: 'button', class: `bolha${visto ? ' visto' : ''}${item.quente ? ' quente' : ''}`, 'aria-label': item.falado, style: { '--i': i } },
                 h('span', { class: 'bolha-anel', 'aria-hidden': 'true' },
                     h('span', { class: 'bolha-miolo' }, item.miolo),
-                    item.selo && h('span', { class: 'bolha-selo' }, item.selo)),
+                    item.selo && h('span', { class: 'bolha-selo' }, item.selo)), ' ',
                 h('span', { class: 'bolha-rotulo', 'aria-hidden': 'true' }, item.rotulo));
             b.addEventListener('click', () => {
                 if (item.id) { marcarVisto(item.id); b.classList.add('visto'); }

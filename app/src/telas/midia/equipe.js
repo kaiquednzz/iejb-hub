@@ -2,6 +2,7 @@
 // Louvor. Aberta a toda a igreja (como a página de qualquer ministério); as
 // abas Escala e Montar só aparecem para quem pode usá-las.
 import { h } from '../../util/dom.js';
+import { estado } from '../../util/estado.js';
 import { supabase } from '../../supabase.js';
 import { cabecalhoApp, navMidia } from '../moldura.js';
 import { MIDIA } from '../../util/escala.js';
@@ -23,10 +24,9 @@ export function telaEquipeMidia(conta) {
             .eq('nome', MIDIA).eq('ativo', true).maybeSingle();
         lugar.removeAttribute('aria-busy');
         if (error || !m) {
-            lugar.replaceChildren(h('div', { class: 'estado-vazio' },
-                h('p', { class: 'estado-vazio-titulo' }, error ? 'Não foi possível carregar a equipe.' : 'A Mídia não está ativa.'),
-                error && h('p', { class: 'estado-vazio-texto' }, mensagemDoBanco(error)),
-                h('a', { class: 'botao-secundario', href: '#/ministerios' }, 'Voltar')));
+            lugar.replaceChildren(error
+                ? estado({ erro: true, titulo: 'Não foi possível carregar a equipe', texto: mensagemDoBanco(error), aoTentar: carregar })
+                : estado({ icone: 'pessoas', titulo: 'A Mídia não está ativa', texto: 'Quando o ministério for aberto, a equipe aparece aqui.' }));
             return;
         }
         const meu = m.membro_ministerio.find((v) => v.ativo && v.pessoa_id === conta.pessoa?.id);

@@ -18,7 +18,7 @@
     padding: 22px 20px 18px;
     border-radius: var(--raio-l);
     background: #4e0a09;
-    color: #fff;
+    color: var(--branco);
     box-shadow: var(--sombra-2), var(--brilho-escuro);
     animation: subir 0.35s var(--ease-out) backwards;
 }
@@ -379,7 +379,7 @@ dialog .form .bloco { grid-template-columns: minmax(0, 1fr); }
 
 /* ==========================================================================
    Resumo do mês (D55)
-   Cores dos gráficos: entradas #1f7a4d (verde) e saídas #BF262B (vermelho da
+   Cores dos gráficos: entradas var(--verde-700) (verde) e saídas var(--vermelho-500) (vermelho da
    marca). Os dois passam no validador de paleta, mas se aproximam para quem
    tem deuteranopia (ΔE 6,3): por isso entrada é sempre a barra da esquerda,
    tem legenda e o valor leva + ou −. Barras crescem só com transform.
@@ -416,8 +416,8 @@ dialog .form .bloco { grid-template-columns: minmax(0, 1fr); }
 .fin-legenda { display: flex; gap: 14px; font-size: 13px; color: var(--texto-2); }
 .fin-legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .fin-legenda span::before { content: '' / ''; width: 10px; height: 10px; border-radius: 3px; }
-.fin-legenda .entrada::before { background: #1f7a4d; }
-.fin-legenda .saida::before { background: #BF262B; }
+.fin-legenda .entrada::before { background: var(--verde-700); }
+.fin-legenda .saida::before { background: var(--vermelho-500); }
 
 .fin-graf-area {
     position: relative;
@@ -453,8 +453,8 @@ dialog .form .bloco { grid-template-columns: minmax(0, 1fr); }
     transform: scaleY(var(--h));
     animation: barraSobeMes 0.8s calc(0.1s + var(--i) * 0.06s) var(--mola) backwards;
 }
-.fin-graf-barra.entrada { background: #1f7a4d; }
-.fin-graf-barra.saida { background: #BF262B; }
+.fin-graf-barra.entrada { background: var(--verde-700); }
+.fin-graf-barra.saida { background: var(--vermelho-500); }
 .fin-graf-col:not(.atual) .fin-graf-barra { opacity: 0.55; transition: opacity 0.25s; }
 @keyframes barraSobeMes { from { transform: scaleY(0); } }
 .fin-graf-mes { align-self: center; font-size: 13px; font-weight: 600; color: var(--texto-2); }
@@ -471,7 +471,7 @@ dialog .form .bloco { grid-template-columns: minmax(0, 1fr); }
     padding: 8px 10px;
     border-radius: 12px;
     background: rgba(29, 6, 5, 0.9);
-    color: #fff;
+    color: var(--branco);
     font-size: 13px;
     white-space: nowrap;
     text-align: left;
@@ -517,8 +517,8 @@ dialog .form .bloco { grid-template-columns: minmax(0, 1fr); }
 .fin-an-cat-valor { display: inline-flex; align-items: baseline; gap: 8px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .fin-an-cat-barra { grid-column: 1 / -1; height: 8px; border-radius: 99px; background: rgb(var(--tinta-rgb) / 0.06); overflow: hidden; }
 .fin-an-cat-barra > span { display: block; height: 100%; border-radius: inherit; transform-origin: left; transform: scaleX(var(--fatia)); animation: crescerBarra 0.9s calc(0.15s + var(--i) * 0.06s) var(--mola) backwards; }
-.fin-an-cat.saida .fin-an-cat-barra > span { background: #BF262B; }
-.fin-an-cat.entrada .fin-an-cat-barra > span { background: #1f7a4d; }
+.fin-an-cat.saida .fin-an-cat-barra > span { background: var(--vermelho-500); }
+.fin-an-cat.entrada .fin-an-cat-barra > span { background: var(--verde-700); }
 .fin-an-cat-parte { grid-column: 1 / -1; font-size: 13px; color: var(--texto-2); }
 .fin-an-var { padding: 1px 7px; border-radius: 99px; background: rgb(var(--tinta-rgb) / 0.06); color: var(--texto-2); font-size: 12px; font-weight: 700; }
 .fin-an-var.ruim { background: rgba(154, 91, 0, 0.12); color: var(--ambar); }
@@ -632,6 +632,6 @@ dialog .form .bloco { grid-template-columns: minmax(0, 1fr); }
 
 /* Prestação de contas: cabeçalho da tabela de saldos (III) */
 @media print {
-    .rel-bloco th { padding: 1.5mm 0; border-bottom: 1px solid #E6DACB; font: 600 8.5pt/1.3 var(--fonte-texto); color: #5C5150; text-align: left; }
+    .rel-bloco th { padding: 1.5mm 0; border-bottom: 1px solid #E6DACB; font: 600 8.5pt/1.3 var(--fonte-texto); color: var(--tinta-600); text-align: left; }
     .rel-bloco th.rel-valor { text-align: right; }
 }

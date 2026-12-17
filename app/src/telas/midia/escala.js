@@ -3,6 +3,7 @@
 // Mesmas semanas em blocos, mesmo "Sua próxima escala", mesmo "Não vou poder
 // ir" (marcar_presenca avisa a liderança da Mídia). Sem repertório: é do Louvor.
 import { h, icone, comCarregando } from '../../util/dom.js';
+import { estado } from '../../util/estado.js';
 import { supabase } from '../../supabase.js';
 import { nomeCurto } from '../../sessao.js';
 import { hojeEmBrasilia, somarDias, rotuloDoDia, partesDaData, formatarHorario } from '../../util/datas.js';
@@ -125,12 +126,12 @@ function blocoDoDia(culto, meuId, painelId) {
         'data-culto': culto.id,
         'aria-expanded': 'false',
         'aria-controls': painelId,
-        'aria-label': [culto.nome, rotuloDoDia(culto.data), formatarHorario(culto.horario), estado].filter(Boolean).join(', '),
+        'aria-label': [`${partes.semana} ${partes.dia} ${cancelado ? 'Cancelado' : formatarHorario(culto.horario)}${estou ? ' Você' : ''}`, culto.nome, rotuloDoDia(culto.data), estado].filter(Boolean).join(', '),
     },
-        h('span', { class: 'bloco-dia-semana' }, partes.semana),
-        h('span', { class: 'bloco-dia-num' }, partes.dia),
-        h('span', { class: 'bloco-dia-hora' }, cancelado ? 'Cancelado' : formatarHorario(culto.horario)),
-        !cancelado && rostos.length > 0 && h('span', { class: 'bloco-dia-rostos' }, rostos.map((i) => avatar(i.pessoa))),
+        h('span', { class: 'bloco-dia-semana' }, partes.semana), ' ',
+        h('span', { class: 'bloco-dia-num' }, partes.dia), ' ',
+        h('span', { class: 'bloco-dia-hora' }, cancelado ? 'Cancelado' : formatarHorario(culto.horario)), ' ',
+        !cancelado && rostos.length > 0 && h('span', { class: 'bloco-dia-rostos' }, rostos.map((i) => avatar(i.pessoa))), ' ',
         estou && h('span', { class: 'bloco-dia-eu' }, 'Você'),
     );
 }
@@ -170,21 +171,23 @@ function cartaoCulto(culto, indice, { meuId, recarregar }) {
 }
 
 function corpoDaEscala(culto, meuId) {
-    if (!culto.escala || culto.itens.length === 0) return h('p', { class: 'cartao-vazio' }, 'Escala ainda não publicada.');
+    if (!culto.escala || culto.itens.length === 0) return estado({ icone: 'calendario', texto: 'Escala ainda não publicada.', compacto: true });
     return h('div', { class: 'cartao-escala' },
         h('ul', { class: 'lista-pessoas' }, FUNCOES_MIDIA.map((f, n) => {
             const item = culto.porFuncao[f.chave];
             const souEu = item?.pessoa_id === meuId;
             const vai = item && !naoVai(item);
             return h('li', { style: { '--n': n }, class: [souEu && 'sou-eu', item && !vai && 'nao-vai'].filter(Boolean).join(' ') || null },
-                item?.pessoa ? avatar(item.pessoa) : h('span', { class: 'pessoa-avatar', 'aria-hidden': 'true' }, '–'),
-                souEu && vai ? chama('chama-cartaz') : null,
-                h('span', { class: 'pessoa-nome' }, item?.pessoa ? nomeCurto(item.pessoa, 'Pessoa') : 'A definir',
-                    souEu && h('span', { class: 'sr-only' }, ' (você)')),
-                item && !vai
-                    ? h('span', { class: 'pessoa-instrumento pessoa-nao-vai' }, 'Não vai')
-                    : h('span', { class: 'pessoa-instrumento' },
-                        h('span', { class: 'instrumento', title: f.nome }, iconeInstrumento(f.nome), h('span', { class: 'instrumento-nome' }, f.nome))));
+                // Quem está na função abre o perfil; "A definir" fica sem link
+                h(item?.pessoa ? 'a' : 'div', { class: 'pessoa-link', href: item?.pessoa ? `#/pessoa/${item.pessoa_id}` : null },
+                    item?.pessoa ? avatar(item.pessoa) : h('span', { class: 'pessoa-avatar', 'aria-hidden': 'true' }, '–'),
+                    souEu && vai ? chama('chama-cartaz') : null,
+                    h('span', { class: 'pessoa-nome' }, item?.pessoa ? nomeCurto(item.pessoa, 'Pessoa') : 'A definir',
+                        souEu && h('span', { class: 'sr-only' }, ' (você)')), ' ',
+                    item && !vai
+                        ? h('span', { class: 'pessoa-instrumento pessoa-nao-vai' }, 'Não vai')
+                        : h('span', { class: 'pessoa-instrumento' },
+                            h('span', { class: 'instrumento', title: f.nome }, iconeInstrumento(f.nome), h('span', { class: 'instrumento-nome' }, f.nome)))));
         })));
 }
 

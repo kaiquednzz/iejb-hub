@@ -1,0 +1,70 @@
+/* Histórias dos eventos (util/historias.js): tela cheia, a mesma luz quente do app (D181) */
+.historia-aberta { overflow: hidden; }
+.historia {
+    position: fixed; inset: 0; z-index: 3000;
+    display: grid; grid-template-rows: auto 1fr;
+    color: var(--branco);
+    background:
+        radial-gradient(120% 70% at 50% -10%, rgb(255 154 92 / 0.38), transparent 60%),
+        linear-gradient(180deg, #3A0605, #120807 70%);
+    translate: 0 var(--arrasto, 0px);
+    animation: historia-entra 0.32s var(--ease-ios) both;
+    touch-action: pan-x;
+}
+.historia.saindo { animation: historia-sai 0.22s var(--ease-ios) both; }
+@keyframes historia-entra { from { opacity: 0; scale: 0.96; translate: 0 24px; } }
+@keyframes historia-sai { to { opacity: 0; scale: 0.98; translate: 0 32px; } }
+
+.historia-barras {
+    display: flex; gap: 4px;
+    padding: max(12px, env(safe-area-inset-top)) 16px 0;
+    z-index: 3;
+}
+.historia-barra { flex: 1; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.28); overflow: hidden; }
+.historia-barra i { display: block; height: 100%; background: var(--branco); transform-origin: left; transform: scaleX(0); }
+.historia-barra.feita i { transform: scaleX(1); }
+.historia-barra.agora i { animation: historia-barra 7s linear forwards; }
+.historia.segurando .historia-barra.agora i { animation-play-state: paused; }
+.historia.sem-movimento .historia-barra.agora i { animation: none; transform: scaleX(1); }
+@keyframes historia-barra { to { transform: scaleX(1); } }
+
+.historia-fechar {
+    position: absolute; top: max(22px, calc(env(safe-area-inset-top) + 10px)); right: 8px; z-index: 4;
+    display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+    border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.28); color: inherit; cursor: pointer;
+}
+.historia-fechar .icone { width: 22px; height: 22px; }
+
+.historia-palco { position: relative; display: grid; align-content: end; min-height: 0; overflow: hidden; }
+.historia-fundo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; }
+.historia-palco::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(18 8 7 / 0.35), rgb(18 8 7 / 0.92) 62%); }
+.historia-conteudo {
+    position: relative; z-index: 1; display: grid; gap: var(--esp-3); justify-items: start;
+    width: min(100%, 520px); margin-inline: auto;
+    padding: var(--esp-6) var(--esp-5) max(var(--esp-6), env(safe-area-inset-bottom));
+    animation: historia-conteudo 0.5s var(--ease-out) both;
+}
+@keyframes historia-conteudo { from { opacity: 0; translate: 0 16px; } }
+.historia-data {
+    display: grid; justify-items: center; min-width: 68px; padding: 10px 14px; border-radius: 16px;
+    background: rgb(255 255 255 / 0.14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.historia-data b { font: 800 34px/1 var(--fonte-texto); letter-spacing: -0.03em; }
+.historia-data span { font: 700 12px/1.2 var(--fonte-texto); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.historia-categoria { margin: 0; font: 700 13px/1.2 var(--fonte-texto); letter-spacing: 0.08em; text-transform: uppercase; color: #FFB27A; }
+.historia-titulo { margin: 0; font: 800 clamp(30px, 8vw, 44px)/1.05 var(--fonte-texto); letter-spacing: -0.03em; text-wrap: balance; }
+.historia-agora { margin: 0; padding: 4px 12px; border-radius: 999px; background: #FF7A3D; font: 700 13px/1.4 var(--fonte-texto); }
+.historia-fatos { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font: 500 16px/1.4 var(--fonte-texto); opacity: 0.92; }
+.historia-fatos li { display: flex; align-items: center; gap: 8px; }
+.historia-texto { margin: 0; max-width: 46ch; font: 400 16px/1.5 var(--fonte-texto); opacity: 0.85; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+.historia-ver { margin-top: var(--esp-2); position: relative; z-index: 4; }
+
+/* Zonas de toque: esquerda volta, direita avança; ficam por baixo dos botões de verdade */
+.historia-zona { position: absolute; top: 64px; bottom: 120px; z-index: 2; border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.historia-zona-volta { left: 0; width: 32%; }
+.historia-zona-vai { right: 0; width: 68%; }
+.historia-zona:focus-visible { outline: 3px solid var(--cor-foco); outline-offset: -6px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .historia, .historia.saindo, .historia-conteudo { animation-duration: 0.01ms; }
+}

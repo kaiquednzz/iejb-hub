@@ -19,7 +19,6 @@ export function telaMinisterios(conta) {
     const areas = [
         conta.e_administrador && { href: '#/pessoas', nome: 'Cadastro e acessos', nomeIcone: 'chave', id: 'pessoas' },
         cuidaDosEventos(conta) && { href: '#/eventos', nome: 'Eventos do site', texto: 'Agenda de iejb.com.br', nomeIcone: 'megafone' },
-        veFinanceiro(conta) && { href: '#/financeiro', nome: 'Financeiro', texto: 'Caixa da igreja', nomeIcone: 'moeda' },
     ].filter(Boolean);
     const linhas = areas.map((a, i) => {
         const li = linhaLista(a);
@@ -41,7 +40,6 @@ export function telaMinisterios(conta) {
             h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Ministérios'),
             lugar,
             // Todo mundo, para abrir o perfil de qualquer um (D160)
-            h('h2', { class: 'rotulo-secao' }, 'Igreja'),
             h('ul', { class: 'grupo-lista' }, linhaLista({ href: '#/igreja', nome: 'Pessoas da igreja', nomeIcone: 'pessoas' })),
             linhas.length ? h('h2', { class: 'rotulo-secao' }, 'Administração') : null,
             linhas.length ? h('ul', { class: 'grupo-lista' }, linhas) : null,
@@ -107,11 +105,20 @@ function capaDo(m, conta, cultos) {
     } else {
         texto = [m.nome === MIDIA ? 'Escala e equipe' : pessoasNo(m)];
     }
-    return h('a', { class: `capa-ministerio ${m.nome === LOUVOR ? 'capa-louvor' : 'capa-vinho'}`, href: destinoDo(m, conta, true),
-        'aria-label': `Ministério de ${m.nome}${prox ? `, você serve ${partesDaData(prox.culto.data).semana} ${partesDaData(prox.culto.data).dia}${prox.funcoes.length ? ` como ${prox.funcoes.join(', ')}` : ''}` : ''}` },
-        h('span', { class: 'capa-sobre' }, 'Ministério de'),
-        h('span', { class: 'capa-nome' }, m.nome),
-        h('span', { class: 'capa-texto' }, ...texto),
+    // Sem aria-label: o texto da capa já é o nome (e os espaços entre os blocos deixam o axe e o leitor lerem separado)
+    return h('a', { class: `capa-ministerio ${m.nome === LOUVOR ? 'capa-louvor' : 'capa-vinho'}`, href: destinoDo(m, conta, true) },
+        h('span', { class: 'capa-sobre' }, 'Ministério de'), ' ',
+        h('span', { class: 'capa-nome' }, m.nome), ' ',
+        h('span', { class: 'capa-texto' }, ...texto), ' ',
+        h('span', { class: 'capa-acao' }, 'Entrar', icone('seta', 'icone icone-p')));
+}
+
+// O Financeiro é um ministério como os outros: capa vinho, em "Onde você serve" (quem cuida do caixa)
+function capaDoFinanceiro() {
+    return h('a', { class: 'capa-ministerio capa-vinho', href: '#/financeiro' },
+        h('span', { class: 'capa-sobre' }, 'Ministério de'), ' ',
+        h('span', { class: 'capa-nome' }, 'Financeiro'), ' ',
+        h('span', { class: 'capa-texto' }, 'Caixa da igreja'), ' ',
         h('span', { class: 'capa-acao' }, 'Entrar', icone('seta', 'icone icone-p')));
 }
 
@@ -133,13 +140,14 @@ function desenharMinisterios(conta, lugar, { ministerios, cultos }) {
             aoTocar: () => folhaMinisterio(null, () => carregarMinisterios(conta, lugar)) }));
     }
 
+    const capas = meus.map((m) => capaDo(m, conta, cultos));
+    if (veFinanceiro(conta)) capas.push(capaDoFinanceiro());
+    capas.forEach((c, i) => c.style.setProperty('--i', i));
+
     lugar.removeAttribute('aria-busy');
     lugar.replaceChildren(...[
-        meus.length
-            ? h('p', { class: 'ministerios-sobre' }, 'Onde você serve')
-            : h('p', { class: 'ministerios-dica' }, icone('pessoas'), h('span', null, 'Quando você entrar num ministério, ele aparece aqui em cima.')),
-        meus.length > 0 && h('div', { class: 'capas-servindo' }, meus.map((m, i) => { const c = capaDo(m, conta, cultos); c.style.setProperty('--i', i); return c; })),
-        linhas.length > 0 && h('h2', { class: 'rotulo-secao' }, meus.length ? 'Outros ministérios' : 'Ministérios da igreja'),
+        capas.length > 0 && h('div', { class: 'capas-servindo' }, capas),
+        capas.length > 0 && linhas.length > 0 && h('h2', { class: 'rotulo-secao' }, 'Outros ministérios'),
         linhas.length > 0 && h('ul', { class: 'grupo-lista' }, linhas),
     ].filter(Boolean));
 }

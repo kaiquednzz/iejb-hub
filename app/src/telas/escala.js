@@ -7,11 +7,12 @@
 import { iconeInstrumento, instrumentosComIcone } from '../util/instrumentos.js';
 import { botaoAgenda } from '../util/agenda.js';
 import { h, icone, comCarregando } from '../util/dom.js';
+import { estado } from '../util/estado.js';
 import { supabase } from '../supabase.js';
 import { nomeCurto } from '../sessao.js';
 import { hojeEmBrasilia, somarDias, rotuloDoDia, partesDaData, formatarHorario } from '../util/datas.js';
 import { cabecalhoApp, avatar, navLouvor } from './moldura.js';
-import { FUNCAO_MESA, separarMesa, naoVai, cultoJaComecou, escalaDoMinisterio } from '../util/escala.js';
+import { FUNCAO_MESA, LOUVOR, separarMesa, naoVai, cultoJaComecou, escalaDoMinisterio } from '../util/escala.js';
 import { confirmar, avisar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { blocoRepertorio } from './repertorio.js';
@@ -238,16 +239,17 @@ function cartaoCulto(culto, meuId, indice, extras) {
                 selo,
             ),
         ),
+        // O repertório vem primeiro e aberto (é o que se estuda); a formação, que é só para conferir, fica logo abaixo
+        !cancelado && blocoRepertorio(culto, extras.conta, extras.recarregar, extras.offline, extras.anterior),
         !cancelado && corpoDaEscala(escala, meuId, extras.anterior),
         !cancelado && !extras.offline && blocoPresenca(culto, escala, meuItem, extras.recarregar),
-        !cancelado && blocoRepertorio(culto, extras.conta, extras.recarregar, extras.offline, extras.anterior),
         !cancelado && !extras.offline && blocoAjustar(culto, extras.conta, extras.recarregar),
     );
 }
 
 function corpoDaEscala(escala, meuId, anterior) {
     if (!escala || escala.escala_item.length === 0) {
-        return h('p', { class: 'cartao-vazio' }, 'Escala ainda não publicada.');
+        return estado({ icone: 'calendario', texto: 'Escala ainda não publicada.', compacto: true });
     }
     // Mesmas pessoas (e instrumentos) do culto anterior da semana: em vez de
     // repetir a lista, uma linha que abre se a pessoa quiser conferir
@@ -268,20 +270,23 @@ function listaDaEscala(escala, meuId) {
         nomeCurto(a.pessoa).localeCompare(nomeCurto(b.pessoa), 'pt-BR'));
 
     return h('div', { class: 'cartao-escala' },
-        grupos.length > 0 && h('p', { class: 'cartao-grupos' }, h('span', null, grupos.length > 1 ? 'Formação · grupos' : 'Formação · grupo'), h('strong', null, grupos.join(' + '))),
+        // "Formação · grupo Louvor" só repetia o nome do ministério: só aparece quando o grupo tem nome próprio
+        grupos.some((g) => g !== LOUVOR) && h('p', { class: 'cartao-grupos' }, h('span', null, grupos.length > 1 ? 'Formação · grupos' : 'Formação · grupo'), h('strong', null, grupos.join(' + '))),
         h('ul', { class: 'lista-pessoas' },
             pessoas.map((item, n) => h('li', { style: { '--n': n }, class: [item.pessoa_id === meuId && 'sou-eu', naoVai(item) && 'nao-vai'].filter(Boolean).join(' ') || null },
-                avatar(item.pessoa),
-                // Cartaz: a chama marca você na formação
-                item.pessoa_id === meuId && !naoVai(item) ? chama('chama-cartaz') : null,
-                h('span', { class: 'pessoa-nome' },
-                    nomeCurto(item.pessoa, 'Pessoa'),
-                    item.pessoa_id === meuId && h('span', { class: 'sr-only' }, ' (você)')),
-                naoVai(item)
-                    ? h('span', { class: 'pessoa-instrumento pessoa-nao-vai' }, 'Não vai')
-                    : item.instrumento_exibido.some((i) => i !== FUNCAO_MESA)
-                        ? instrumentosComIcone(item.instrumento_exibido.filter((i) => i !== FUNCAO_MESA), { classe: 'pessoa-instrumento' })
-                        : h('span', { class: 'pessoa-instrumento' }, '—'),
+                // Cada membro abre o perfil da pessoa; o texto visível é o nome acessível
+                h('a', { class: 'pessoa-link', href: `#/pessoa/${item.pessoa_id}` },
+                    avatar(item.pessoa),
+                    // Cartaz: a chama marca você na formação
+                    item.pessoa_id === meuId && !naoVai(item) ? chama('chama-cartaz') : null,
+                    h('span', { class: 'pessoa-nome' },
+                        nomeCurto(item.pessoa, 'Pessoa'),
+                        item.pessoa_id === meuId && h('span', { class: 'sr-only' }, ' (você)')), ' ',
+                    naoVai(item)
+                        ? h('span', { class: 'pessoa-instrumento pessoa-nao-vai' }, 'Não vai')
+                        : item.instrumento_exibido.some((i) => i !== FUNCAO_MESA)
+                            ? instrumentosComIcone(item.instrumento_exibido.filter((i) => i !== FUNCAO_MESA), { classe: 'pessoa-instrumento' })
+                            : h('span', { class: 'pessoa-instrumento' }, '—')),
             )),
         ),
         mesa.length > 0 && h('p', { class: 'cartao-mesa' },
@@ -310,14 +315,14 @@ function blocoDoDia(culto, meuId, painelId) {
         'data-culto': culto.id,
         'aria-expanded': 'false',
         'aria-controls': painelId,
-        'aria-label': [culto.nome, rotuloDoDia(culto.data), formatarHorario(culto.horario), estado].filter(Boolean).join(', '),
+        'aria-label': [`${partes.semana} ${partes.dia} ${cancelado ? 'Cancelado' : formatarHorario(culto.horario)}${!cancelado && resto > 0 ? ` +${resto}` : ''}${toco ? ' Você' : ''}`, culto.nome, rotuloDoDia(culto.data), estado].filter(Boolean).join(', '),
     },
-        h('span', { class: 'bloco-dia-semana' }, partes.semana),
-        h('span', { class: 'bloco-dia-num' }, partes.dia),
-        h('span', { class: 'bloco-dia-hora' }, cancelado ? 'Cancelado' : formatarHorario(culto.horario)),
+        h('span', { class: 'bloco-dia-semana' }, partes.semana), ' ',
+        h('span', { class: 'bloco-dia-num' }, partes.dia), ' ',
+        h('span', { class: 'bloco-dia-hora' }, cancelado ? 'Cancelado' : formatarHorario(culto.horario)), ' ',
         // 3 rostos e "+N" (D141): mais que isso virava iniciais espremidas
         !cancelado && rostos.length > 0 && h('span', { class: 'bloco-dia-rostos' }, rostos.map((item) => avatar(item.pessoa)),
-            resto > 0 ? h('span', { class: 'bloco-dia-mais' }, `+${resto}`) : null),
+            resto > 0 ? h('span', { class: 'bloco-dia-mais' }, `+${resto}`) : null), ' ',
         toco && h('span', { class: 'bloco-dia-eu' }, 'Você'),
     );
 }
@@ -332,7 +337,7 @@ function grupoDaSemana(semana) {
         for (const g of e.escala_grupo) if (g.grupo?.nome) conta.set(g.grupo.nome, (conta.get(g.grupo.nome) ?? 0) + 1);
     }
     const [nome] = [...conta.entries()].sort((a, b) => b[1] - a[1])[0] ?? [];
-    return nome ?? null;
+    return nome && nome !== LOUVOR ? nome : null; // o nome do ministério já está no título da tela
 }
 const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const diaDaSemana = (d) => DIAS_SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()];

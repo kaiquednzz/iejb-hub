@@ -29,7 +29,7 @@ test('membro sem área: Início abre no mural, sem cartão de escala', async ({ 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Boa tarde, Ana/);
     await expect(page.locator('.mural-cartao')).toContainText('Cantata de Natal');
     await expect(page.locator('.inicio-compromisso')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Publicar' })).toHaveCount(0); // membro não publica
+    await expect(page.getByRole('button', { name: /Escreva um aviso/ })).toHaveCount(0); // membro não publica
 });
 
 test('reagir com Amém grava a reação', async ({ page, simular }) => {
@@ -43,7 +43,7 @@ test('reagir com Amém grava a reação', async ({ page, simular }) => {
 
 test('Comunicação publica um aviso no mural', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta({ cargos: ['comunicacao'] }), { rpc: { publicar_no_mural: 'novo' } });
-    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.getByRole('button', { name: /Escreva um aviso/ }).click();
     await page.getByLabel('Título').fill('Mutirão de limpeza');
     await page.locator('.mural-form button[type=submit]').click();
     await expect.poll(() => simular.chamadas.find((c) => c.rpc === 'publicar_no_mural')?.args)
@@ -52,7 +52,7 @@ test('Comunicação publica um aviso no mural', async ({ page, simular }) => {
 
 test('Comunicação publica fotos com texto, sem escolher o tipo (D154)', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta({ cargos: ['comunicacao'] }), { rpc: { publicar_no_mural: 'novo' } });
-    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.getByRole('button', { name: /Escreva um aviso/ }).click();
     await page.locator('#mural-escolher-fotos').setInputFiles(['public/icone-192.png', 'public/icone-512.png']);
     await expect(page.locator('.mural-escolhida')).toHaveCount(2);
     await page.getByLabel('Legenda (opcional)').fill('Que culto!');
@@ -63,7 +63,7 @@ test('Comunicação publica fotos com texto, sem escolher o tipo (D154)', async 
 
 test('Enquadrar a foto antes de publicar: formato 16:9 corta a foto (D163)', async ({ page, simular }) => {
     await simular.abrir('#/inicio', umaConta({ cargos: ['comunicacao'] }), { rpc: { publicar_no_mural: 'novo' } });
-    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.getByRole('button', { name: /Escreva um aviso/ }).click();
     await page.locator('#mural-escolher-fotos').setInputFiles('public/icone-192.png'); // quadrada
     await page.getByRole('button', { name: 'Enquadrar a foto 1' }).click();
     await page.getByRole('radio', { name: '16:9' }).click();
@@ -408,7 +408,7 @@ test('Início: quem está escalado vê "Seu compromisso" ao lado do próximo cul
     await expect(meu).toHaveAttribute('href', '#/culto/c1');                  // leva direto ao culto
     expect((await page.locator('.inicio-destaque').boundingBox()).height).toBeLessThan(100);
     // O quadradinho mostra o dia e a hora; tocar abre o nome e o link da Agenda
-    const quadradinho = page.getByRole('button', { name: /Próximo culto: EBD/ });
+    const quadradinho = page.getByRole('button', { name: /Próximo .*EBD/ });
     await expect(quadradinho).toContainText('9h');
     await expect(page.getByRole('link', { name: 'Ver agenda' })).toBeHidden();
     await quadradinho.click();
@@ -869,7 +869,6 @@ test('quem não é do Louvor vê o Louvor na lista, levando aos repertórios (D1
     const louvor = page.getByRole('link', { name: /^Louvor/ });
     await expect(louvor).toHaveAttribute('href', '#/repertorios');
     await expect(louvor).toContainText('Repertórios e quem serve');
-    await expect(page.locator('.ministerios-dica')).toBeVisible();
 });
 
 test('quem serve no Louvor continua vendo a escala (D90)', async ({ page, simular }) => {
@@ -946,7 +945,7 @@ test('o caderno abre pela capinha, folheia e fecha (D91)', async ({ page, simula
     await page.getByRole('button', { name: 'Página anterior' }).click();
     await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 5');
     // As abas dos meses na borda levam à divisória
-    await page.getByRole('button', { name: 'Novembro', exact: true }).click();
+    await page.getByRole('button', { name: 'Nov, Novembro', exact: true }).click();
     await expect(page.locator('.caderno-contador')).toHaveText('Página 2 de 5');
     await page.getByRole('button', { name: 'Próxima página' }).click();
     await expect(page.locator('.caderno-contador')).toHaveText('Página 3 de 5');
@@ -1015,7 +1014,7 @@ const CANTATA = [{ titulo: 'Cantata de Natal', categoria: 'Especial', data: '202
 
 test('tocar na música abre a ficha antes do Ouvir (D168)', async ({ page, simular }) => {
     await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: MAIS_CULTOS });
-    await page.getByRole('button', { name: 'Novembro', exact: true }).click();
+    await page.getByRole('button', { name: 'Nov, Novembro', exact: true }).click();
     await page.getByRole('button', { name: 'Próxima página' }).click();
     await page.locator('.pag-culto .culto-musica').first().click();
     const ficha = page.getByRole('dialog', { name: 'Ficha da música' });
@@ -1041,7 +1040,7 @@ test('a última página é O ano em músicas; a divisória tem a régua e as mai
     await expect(ano.locator('.ano-valor')).toHaveText(['3', '2', '3']);   // cultos, músicas, cantadas
     await expect(ano.locator('.cantada').first()).toContainText('Grande é o Senhor');
     await expect(ano.locator('.cantada').first()).toContainText('2×');
-    await page.getByRole('button', { name: 'Novembro', exact: true }).click();
+    await page.getByRole('button', { name: 'Nov, Novembro', exact: true }).click();
     const mes = page.locator('.caderno-miolo > .pag-mes');
     await expect(mes.locator('.regua-dia')).toHaveCount(30);
     await expect(mes.locator('.regua-dia.com-culto')).toHaveCount(3);
@@ -1056,7 +1055,7 @@ test('o culto no dia de um evento do site ganha o carimbo do evento (D168)', asy
     await expect(page.locator('.pag-culto .carimbo-evento')).toContainText('Cantata de Natal');
     await expect(page.locator('.pag-culto .carimbo-evento')).toContainText('Especial');
     // O índice do mês usa o nome do evento
-    await page.getByRole('button', { name: 'Novembro', exact: true }).click();
+    await page.getByRole('button', { name: 'Nov, Novembro', exact: true }).click();
     await expect(page.locator('.pag-mes .indice-culto').last()).toContainText('Cantata de Natal');
 });
 
