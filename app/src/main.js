@@ -216,11 +216,11 @@ const ABAS = ['#/inicio', '#/agenda', '#/ministerios', '#/voce'];
 const IRMAS = ['#/escala', '#/montar', '#/repertorios', '#/equipe', '#/midia/escala', '#/midia/montar', '#/midia/equipe'];
 const nivel = (rota) => (ABAS.includes(rota) || rota === '' ? 0 : 1);
 let rotaAnterior = location.hash;
-function tipoDeTroca(de, para) {
+function tipoDeTroca(de, para, { computador = true } = {}) {
     // Caderno (D91): a capinha cresce até virar o caderno, e volta
     if (de === '#/caderno' || para === '#/caderno') return 'caderno';
     // No computador a barra lateral fica parada e a tela só troca (sem empurrar, que cortava os cartões na borda da barra)
-    if (matchMedia('(min-width: 1024px)').matches) return 'computador';
+    if (computador && matchMedia('(min-width: 1024px)').matches) return 'computador';
     if (ABAS.includes(para) && ABAS.includes(de)) return 'aba';
     if (IRMAS.includes(para) && IRMAS.includes(de)) return 'aba';
     return nivel(para) > nivel(de) ? 'avanca' : nivel(para) < nivel(de) ? 'volta' : 'aba';
@@ -283,7 +283,9 @@ function mostrar(tela) {
     const para = location.hash;
     const troca = tipoDeTroca(rotaAnterior, para);
     document.documentElement.dataset.troca = troca;
-    if (troca === 'aba' || troca === 'volta') rolagem = rolagens.get(para) ?? 0;
+    // O sentido (voltar a uma aba/tela devolve a rolagem) vale também no computador, onde a animação é outra
+    const sentido = tipoDeTroca(rotaAnterior, para, { computador: false });
+    if (sentido === 'aba' || sentido === 'volta') rolagem = rolagens.get(para) ?? 0;
     rotaAnterior = para;
     const animar = () => {
         if (document.startViewTransition && !semMovimento && raiz.firstElementChild?.matches('.tela')) {

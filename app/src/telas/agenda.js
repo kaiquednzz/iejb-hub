@@ -102,7 +102,7 @@ export function telaAgenda(conta) {
                 h('ul', { class: 'grupo-lista' }, doGrupo.map((item, n) => {
                     // Coluna da data: hoje em destaque; mesmo dia do item de cima não repete;
                     // nas semanas, o mês aparece só quando vira (nos meses, o título já diz)
-                    const dia = { hoje: item.data === hoje, repetido: n > 0 && doGrupo[n - 1].data === item.data, mes: porSemana && item.data.slice(5, 7) !== hoje.slice(5, 7) };
+                    const dia = { hoje: item.data === hoje, repetido: n > 0 && doGrupo[n - 1].data === item.data };
                     const li = h('li', { style: { '--i': i++ } }, item.tipo === 'culto' ? linhaDoCulto(item.c, conta, hoje, item.e, dia) : linhaDoEvento(item.e, dia));
                     if (item.tipo === 'evento') li.firstChild.classList.add('agenda-evento');
                     return li;

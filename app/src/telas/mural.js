@@ -209,7 +209,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
         const eu = conta.pessoa ?? { nome: conta.nome_informado };
         const b = h('button', {
             type: 'button', class: 'mural-publicar',
-            'aria-label': `${texto}${cultoRecente ? '. Compartilhe uma foto ou uma palavra' : ''}`,
+            'aria-label': `${texto}${membro && cultoRecente ? '. Compartilhe uma foto ou uma palavra' : ''}`,
         },
             avatar(eu, 'pessoa-avatar mural-publicar-foto'), ' ',
             h('span', { class: 'mural-publicar-campo', 'aria-hidden': 'true' }, texto),

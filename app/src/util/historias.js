@@ -20,6 +20,7 @@ export function abrirHistorias(eventos, inicio = 0, { aoVerDetalhes } = {}) {
     const fechar = h('button', { type: 'button', class: 'historia-fechar', 'aria-label': 'Fechar' }, icone('fechar'));
     const anterior = h('button', { type: 'button', class: 'historia-zona historia-zona-volta', 'aria-label': 'Evento anterior' });
     const proximo = h('button', { type: 'button', class: 'historia-zona historia-zona-vai', 'aria-label': 'Próximo evento' });
+    const fundo = []; // o resto do app fica inerte enquanto a história está aberta (Tab não escapa)
     const raiz = h('div', { class: `historia${parado ? ' sem-movimento' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Eventos da igreja' },
         barras, fechar, palco, anterior, proximo);
 
@@ -64,7 +65,9 @@ export function abrirHistorias(eventos, inicio = 0, { aoVerDetalhes } = {}) {
     function encerrar() {
         document.removeEventListener('keydown', teclas);
         raiz.classList.add('saindo');
-        setTimeout(() => { raiz.remove(); document.documentElement.classList.remove('historia-aberta'); voltarPara?.focus?.(); }, 220);
+        fundo.forEach((el) => { el.inert = false; });
+        voltarPara?.focus?.(); // já: quem abrir uma folha em seguida guarda este foco, não o do botão que vai sumir
+        setTimeout(() => { raiz.remove(); document.documentElement.classList.remove('historia-aberta'); }, 220);
     }
     const teclas = (ev) => {
         if (ev.key === 'Escape') encerrar();
@@ -79,7 +82,8 @@ export function abrirHistorias(eventos, inicio = 0, { aoVerDetalhes } = {}) {
         zona.addEventListener('pointerdown', () => { desde = Date.now(); raiz.classList.add('segurando'); });
         const soltar = () => raiz.classList.remove('segurando');
         zona.addEventListener('pointerup', soltar); zona.addEventListener('pointerleave', soltar); zona.addEventListener('pointercancel', soltar);
-        zona.addEventListener('click', () => { if (Date.now() - desde < 350) ir(zona === proximo ? 1 : -1); });
+        // Teclado e leitor de tela clicam sem pointerdown (desde = 0): valem sempre; só o segurar-para-pausar não vale
+        zona.addEventListener('click', () => { if (!desde || Date.now() - desde < 350) ir(zona === proximo ? 1 : -1); desde = 0; });
     }
     fechar.addEventListener('click', encerrar);
     // Arrastar para baixo fecha
@@ -97,6 +101,7 @@ export function abrirHistorias(eventos, inicio = 0, { aoVerDetalhes } = {}) {
     });
 
     document.documentElement.classList.add('historia-aberta');
+    for (const el of document.body.children) { if (!el.inert) { el.inert = true; fundo.push(el); } }
     document.body.append(raiz);
     document.addEventListener('keydown', teclas);
     desenhar();
