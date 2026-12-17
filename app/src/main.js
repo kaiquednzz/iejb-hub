@@ -62,6 +62,7 @@ import { corDoTopo } from './util/tema.js';
 import { procurarRevelacao } from './util/revelacao.js';
 import './estilo/colecao.css';
 import './estilo/alvos.css';
+import './estilo/historias.css';
 import { ligarTituloCompacto, ligarPuxarParaAtualizar } from './util/rolagem.js';
 import { telaMinisterios, telaMinisterio } from './telas/ministerios.js';
 import { telaInstalar, telaAbrirNoApp } from './telas/instalar.js';

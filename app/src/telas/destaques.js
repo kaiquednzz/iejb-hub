@@ -16,6 +16,7 @@
 // O anel colorido marca o que a pessoa ainda não abriu; depois de aberto ele
 // fica cinza, como nas redes. "Visto" fica só neste aparelho.
 import { h, icone } from '../util/dom.js';
+import { abrirHistorias } from '../util/historias.js';
 import { abrirFolha } from '../util/folha.js';
 import { partesDaData, rotuloDoDia, formatarHorario, hojeEmBrasilia } from '../util/datas.js';
 import { proximosEventos, urlDaImagem } from '../util/eventos.js';
@@ -88,8 +89,11 @@ export function faixaDeDestaques({ semEste, conta } = {}) {
 
         // O evento que já é o cartão do próximo culto não aparece de novo aqui
         const outros = eventos.filter((e) => !doCartao || e.titulo !== doCartao.titulo || e.data !== doCartao.data);
+        const historias = []; // os eventos que viraram círculo, na ordem: a história anda por eles (I3)
         for (const e of outros) {
             if (itens.length >= MAXIMO) break;
+            historias.push(e);
+            const posicao = historias.length - 1;
             const p = partesDaData(e.data);
             const imagem = urlDaImagem(e.imagem);
             itens.push({
@@ -100,7 +104,7 @@ export function faixaDeDestaques({ semEste, conta } = {}) {
                     ? h('img', { class: 'bolha-imagem', src: imagem, alt: '', loading: 'lazy', decoding: 'async' })
                     : h('span', { class: 'bolha-data' }, h('span', { class: 'bolha-mes' }, p.mes), ' ', h('span', { class: 'bolha-dia' }, p.dia)),
                 quente: e.situacao === 'agora',
-                abrir: () => detalhesDoEvento(e),
+                abrir: () => abrirHistorias(historias, posicao, { aoVerDetalhes: detalhesDoEvento }),
             });
         }
 
