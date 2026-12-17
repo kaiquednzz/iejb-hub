@@ -95,10 +95,10 @@ export function faixaDeDestaques({ semEste, conta } = {}) {
             itens.push({
                 id: `evento-${e.data}-${e.titulo}`,
                 rotulo: e.titulo,
-                falado: `${e.categoria ? `${e.categoria}: ` : ''}${e.titulo}, ${e.situacao === 'agora' ? 'acontecendo agora' : `${rotuloDoDia(e.data)}, ${formatarHorario(e.horario)}`}`,
+                falado: `${imagem ? '' : `${p.mes} ${p.dia} `}${e.titulo}${e.categoria ? `, ${e.categoria}` : ''}, ${e.situacao === 'agora' ? 'acontecendo agora' : `${rotuloDoDia(e.data)}, ${formatarHorario(e.horario)}`}`,
                 miolo: imagem
                     ? h('img', { class: 'bolha-imagem', src: imagem, alt: '', loading: 'lazy', decoding: 'async' })
-                    : h('span', { class: 'bolha-data' }, h('span', { class: 'bolha-mes' }, p.mes), h('span', { class: 'bolha-dia' }, p.dia)),
+                    : h('span', { class: 'bolha-data' }, h('span', { class: 'bolha-mes' }, p.mes), ' ', h('span', { class: 'bolha-dia' }, p.dia)),
                 quente: e.situacao === 'agora',
                 abrir: () => detalhesDoEvento(e),
             });
@@ -110,7 +110,7 @@ export function faixaDeDestaques({ semEste, conta } = {}) {
             const b = h('button', { type: 'button', class: `bolha${visto ? ' visto' : ''}${item.quente ? ' quente' : ''}`, 'aria-label': item.falado, style: { '--i': i } },
                 h('span', { class: 'bolha-anel', 'aria-hidden': 'true' },
                     h('span', { class: 'bolha-miolo' }, item.miolo),
-                    item.selo && h('span', { class: 'bolha-selo' }, item.selo)),
+                    item.selo && h('span', { class: 'bolha-selo' }, item.selo)), ' ',
                 h('span', { class: 'bolha-rotulo', 'aria-hidden': 'true' }, item.rotulo));
             b.addEventListener('click', () => {
                 if (item.id) { marcarVisto(item.id); b.classList.add('visto'); }

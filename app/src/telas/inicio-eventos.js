@@ -36,7 +36,6 @@ export function linhaDoEvento(e) {
             ? h('img', { class: 'evento-miniatura', src: imagem, alt: '', loading: 'lazy', decoding: 'async', width: 56, height: 56 })
             : icone('seta', 'icone icone-p item-seta'),
     );
-    b.setAttribute('aria-label', `${e.categoria ? `${e.categoria}: ` : ''}${e.titulo}, ${agora ? 'acontecendo agora' : `${rotuloDoDia(e.data)}, ${formatarHorario(e.horario)}, ${onde}`}`);
     b.addEventListener('click', () => detalhesDoEvento(e));
     return b;
 }

@@ -125,12 +125,12 @@ function blocoDoDia(culto, meuId, painelId) {
         'data-culto': culto.id,
         'aria-expanded': 'false',
         'aria-controls': painelId,
-        'aria-label': [culto.nome, rotuloDoDia(culto.data), formatarHorario(culto.horario), estado].filter(Boolean).join(', '),
+        'aria-label': [`${partes.semana} ${partes.dia} ${cancelado ? 'Cancelado' : formatarHorario(culto.horario)}${estou ? ' Você' : ''}`, culto.nome, rotuloDoDia(culto.data), estado].filter(Boolean).join(', '),
     },
-        h('span', { class: 'bloco-dia-semana' }, partes.semana),
-        h('span', { class: 'bloco-dia-num' }, partes.dia),
-        h('span', { class: 'bloco-dia-hora' }, cancelado ? 'Cancelado' : formatarHorario(culto.horario)),
-        !cancelado && rostos.length > 0 && h('span', { class: 'bloco-dia-rostos' }, rostos.map((i) => avatar(i.pessoa))),
+        h('span', { class: 'bloco-dia-semana' }, partes.semana), ' ',
+        h('span', { class: 'bloco-dia-num' }, partes.dia), ' ',
+        h('span', { class: 'bloco-dia-hora' }, cancelado ? 'Cancelado' : formatarHorario(culto.horario)), ' ',
+        !cancelado && rostos.length > 0 && h('span', { class: 'bloco-dia-rostos' }, rostos.map((i) => avatar(i.pessoa))), ' ',
         estou && h('span', { class: 'bloco-dia-eu' }, 'Você'),
     );
 }

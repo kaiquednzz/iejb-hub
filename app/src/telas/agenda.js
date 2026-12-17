@@ -97,7 +97,7 @@ export function telaAgenda(conta) {
         }
         let i = 0;
         lista.replaceChildren(...[...grupos.values()].map(({ nome, ano, itens: doGrupo }) => {
-            return h('section', { class: 'agenda-mes', 'aria-label': ano ? `${nome} de ${ano}` : nome },
+            return h('section', { class: 'agenda-mes' },
                 h('h2', { class: 'agenda-mes-nome' }, nome, ano ? h('span', null, ` ${ano}`) : null),
                 h('ul', { class: 'grupo-lista' }, doGrupo.map((item) => {
                     const li = h('li', { style: { '--i': i++ } }, item.tipo === 'culto' ? linhaDoCulto(item.c, conta, hoje, item.e) : linhaDoEvento(item.e));

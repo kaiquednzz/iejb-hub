@@ -310,14 +310,14 @@ function blocoDoDia(culto, meuId, painelId) {
         'data-culto': culto.id,
         'aria-expanded': 'false',
         'aria-controls': painelId,
-        'aria-label': [culto.nome, rotuloDoDia(culto.data), formatarHorario(culto.horario), estado].filter(Boolean).join(', '),
+        'aria-label': [`${partes.semana} ${partes.dia} ${cancelado ? 'Cancelado' : formatarHorario(culto.horario)}${!cancelado && resto > 0 ? ` +${resto}` : ''}${toco ? ' Você' : ''}`, culto.nome, rotuloDoDia(culto.data), estado].filter(Boolean).join(', '),
     },
-        h('span', { class: 'bloco-dia-semana' }, partes.semana),
-        h('span', { class: 'bloco-dia-num' }, partes.dia),
-        h('span', { class: 'bloco-dia-hora' }, cancelado ? 'Cancelado' : formatarHorario(culto.horario)),
+        h('span', { class: 'bloco-dia-semana' }, partes.semana), ' ',
+        h('span', { class: 'bloco-dia-num' }, partes.dia), ' ',
+        h('span', { class: 'bloco-dia-hora' }, cancelado ? 'Cancelado' : formatarHorario(culto.horario)), ' ',
         // 3 rostos e "+N" (D141): mais que isso virava iniciais espremidas
         !cancelado && rostos.length > 0 && h('span', { class: 'bloco-dia-rostos' }, rostos.map((item) => avatar(item.pessoa)),
-            resto > 0 ? h('span', { class: 'bloco-dia-mais' }, `+${resto}`) : null),
+            resto > 0 ? h('span', { class: 'bloco-dia-mais' }, `+${resto}`) : null), ' ',
         toco && h('span', { class: 'bloco-dia-eu' }, 'Você'),
     );
 }

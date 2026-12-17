@@ -195,9 +195,9 @@ function cartoesDoProximo(proximo, meu, meuId) {
         h('span', { class: 'compromisso-quando' }, `${rotuloDoDia(proximo.data)} · ${formatarHorario(proximo.horario)}${falta ? ` · ${falta}` : ''}`),
         h('a', { class: 'quadradinho-agenda', href: '#/agenda' }, 'Ver agenda', icone('seta', 'icone icone-p')));
     const botao = h('button', { type: 'button', class: 'quadradinho-botao', 'aria-expanded': 'false', 'aria-controls': 'quadradinho-detalhes',
-        'aria-label': `Próximo culto: ${nomeDoCulto(proximo)}, ${rotuloDoDia(proximo.data)} às ${formatarHorario(proximo.horario)}` },
-        h('span', { class: 'quadradinho-rotulo' }, 'Próximo'),
-        h('span', { class: 'quadradinho-dia' }, `${p.semana} ${p.dia}`),
+        'aria-label': `Próximo ${p.semana} ${p.dia} ${formatarHorario(proximo.horario)}: ${nomeDoCulto(proximo)}, ${rotuloDoDia(proximo.data)}` },
+        h('span', { class: 'quadradinho-rotulo' }, 'Próximo'), ' ',
+        h('span', { class: 'quadradinho-dia' }, `${p.semana} ${p.dia}`), ' ',
         h('span', { class: 'quadradinho-hora' }, formatarHorario(proximo.horario)));
     const quadradinho = h('div', { class: 'inicio-quadradinho' }, botao, detalhes);
     botao.addEventListener('click', () => {
@@ -208,11 +208,11 @@ function cartoesDoProximo(proximo, meu, meuId) {
     });
 
     const compromisso = h('a', { class: 'inicio-compromisso compacto meu', href: destino,
-        'aria-label': `Seu compromisso: ${nomeDoCulto(meu)}, ${rotuloDoDia(meu.data)} às ${formatarHorario(meu.horario)}${faltaMeu ? `, ${faltaMeu}` : ''}${funcoes.length ? `. Você: ${funcoes.join(', ')}` : ''}. Ver o culto na escala` },
+        'aria-label': `Seu compromisso ${nomeDoCulto(meu)} ${diaCurto(meu.data)} ${formatarHorario(meu.horario)}${funcoes.length ? ` ${funcoes.join(' ')}` : ''}. ${rotuloDoDia(meu.data)}${faltaMeu ? `, ${faltaMeu}` : ''}. Ver o culto na escala` },
         // Curto para caber numa linha cada: "Dom 6 dez · 18h" (quanto falta vai só no aria)
         h('span', { class: 'compromisso-textos' },
-            h('span', { class: 'compromisso-rotulo' }, 'Seu compromisso'),
-            h('span', { class: 'compromisso-titulo' }, nomeDoCulto(meu)),
+            h('span', { class: 'compromisso-rotulo' }, 'Seu compromisso'), ' ',
+            h('span', { class: 'compromisso-titulo' }, nomeDoCulto(meu)), ' ',
             h('span', { class: 'compromisso-quando' }, `${diaCurto(meu.data)} · ${formatarHorario(meu.horario)}`)),
         funcoes.length > 0 && h('span', { class: 'compromisso-chips' }, funcoes.map((x) => h('span', { class: 'compromisso-chip', title: x }, iconeInstrumento(x), h('span', { class: 'compromisso-chip-nome' }, x)))),
         icone('seta', 'icone icone-p compromisso-seta'));

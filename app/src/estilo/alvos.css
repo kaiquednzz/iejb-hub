@@ -1,0 +1,33 @@
+/* ==========================================================================
+   Pisos de acessibilidade (A3): todo controle toca-se com 44 px, no mínimo
+   (WCAG 2.5.5 e princípio 5 do design system). Carregado por último; quando um
+   controle ganhar o tamanho certo na origem, a linha daqui sai.
+   O Caderno tem abas e fita de papel (.caderno-aba, .caderno-fita): são o
+   objeto, e a mesma navegação existe nas setas e no sumário. Ficam de fora.
+   ========================================================================== */
+:root { --alvo: 44px; }
+
+.segmentos :is(button, a),
+.ficha,
+.botao-pequeno,
+.cartao-avisos .botao-principal,
+.recorte-formato,
+.presente-fases button,
+.aparencia-opcao,
+.papel-link,
+.mural-ler,
+.quadradinho-agenda,
+.presente-linha select { min-height: var(--alvo); }
+
+.lateral-links a { min-height: var(--alvo); }
+
+.musica-ouvir,
+.cartao-avisos-fechar,
+.botao-icone { min-width: var(--alvo); min-height: var(--alvo); }
+
+/* Avatar e nome do autor no mural: o toque cobre a linha, o desenho não muda */
+.mural-autor-link { display: grid; place-items: center; min-width: var(--alvo); min-height: var(--alvo); margin: -3px; }
+a.mural-autor-nome { display: inline-flex; align-items: center; min-height: var(--alvo); margin-block: -12px; }
+
+/* Iniciais do avatar (foto.js): vêm do atributo, não de um nó de texto */
+[data-iniciais]::before { content: attr(data-iniciais); }
