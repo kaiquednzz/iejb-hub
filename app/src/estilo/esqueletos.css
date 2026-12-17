@@ -37,10 +37,10 @@
 .esq-dia { flex: 1 1 0; min-height: 108px; border-radius: var(--raio-m); }
 .esq-dia.largo { flex-grow: 2.2; }
 
-/* --- Agenda: mês + linhas com a folhinha da data ---------------------------- */
+/* --- Agenda: mês + linhas com a coluna da data ---------------------------- */
 .esq-mes { width: 42%; height: 28px; margin: var(--esp-6) 0 var(--esp-3); border-radius: var(--raio-1); }
 .item-lista.esqueleto { cursor: default; }
-.esq-data { flex: 0 0 auto; width: 48px; height: 56px; border-radius: var(--raio-2); }
+.esq-data { flex: 0 0 auto; width: 40px; height: 56px; margin-inline: 6px; border-radius: 14px; }
 .esq-textos { display: grid; gap: 8px; flex: 1; }
 
 /* --- Equipe: botão de cadastrar + linhas com rosto -------------------------- */

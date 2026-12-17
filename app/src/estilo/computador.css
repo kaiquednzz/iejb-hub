@@ -53,9 +53,11 @@
         gap: 6px;
         padding: 18px 12px 10px;
         border-radius: var(--raio-l);
-        background: rgb(var(--fundo-rgb) / 0.72);
-        -webkit-backdrop-filter: var(--desfoque);
-        backdrop-filter: var(--desfoque);
+        background:
+            linear-gradient(160deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 38%),
+            rgb(var(--fundo-rgb) / 0.58);
+        -webkit-backdrop-filter: blur(28px) saturate(1.6);
+        backdrop-filter: blur(28px) saturate(1.6);
         border: 1px solid var(--vidro-borda);
         box-shadow: var(--sombra-2), var(--brilho);
         overflow-y: auto;
@@ -90,7 +92,7 @@
 
     .lateral-item {
         position: relative;
-        isolation: isolate;
+        z-index: 1;
         display: flex;
         align-items: center;
         gap: 12px;
@@ -110,18 +112,36 @@
     .lateral-item[aria-current="page"] .icone { animation: abaPula 0.55s var(--mola); }
     .lateral-nome { flex: 1; min-width: 0; }
 
-    /* A pílula vermelha clarinha do item atual. Ela é um elemento à parte com
-       view-transition-name: na troca de tela o navegador anima a posição dela
-       do item antigo até o novo, com a mola. */
+    /* A pílula de vidro do item atual: uma só, move-se entre os itens (moldura.js).
+       Camadas como a da barra de abas do celular: tinta da marca que clareia para
+       cima, aro de luz no topo, aro de sombra embaixo e um brilho que a acompanha. */
     .lateral-pilula {
         position: absolute;
-        inset: 0;
-        z-index: -1;
-        border-radius: inherit;
-        background: rgb(var(--marca-rgb) / 0.09);
-        box-shadow: inset 0 0 0 1px rgba(143, 13, 11, 0.06);
-        view-transition-name: lateral-pilula;
+        z-index: 0;
+        top: 0; left: 0;
+        border-radius: var(--raio-s);
+        pointer-events: none;
+        opacity: 0;
+        will-change: transform;
+        background:
+            linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 60%),
+            radial-gradient(120% 140% at 0% 0%, rgb(255 154 92 / 0.18), transparent 60%),
+            rgb(var(--marca-rgb) / 0.1);
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.75),
+            inset 0 -1px 0 rgb(var(--marca-rgb) / 0.14),
+            0 0 0 1px rgb(var(--marca-rgb) / 0.08),
+            0 4px 14px rgb(var(--marca-rgb) / 0.16);
+        transition: opacity 0.25s ease;
     }
+    .lateral-pilula.visivel { opacity: 1; }
+    html[data-tema="escuro"] .lateral-pilula {
+        background:
+            linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%),
+            rgb(var(--marca-rgb) / 0.22);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 0 0 1px rgb(255 255 255 / 0.08), 0 4px 14px rgb(0 0 0 / 0.35);
+    }
+    .lateral[hidden] { display: none !important; }
 
     .lateral-contador {
         min-width: 20px;
@@ -218,11 +238,10 @@
         column-gap: 40px;
         align-items: start;
     }
-    .tela-inicio .app-conteudo > .inicio-ola-area { grid-column: 1; grid-row: 1; }
-    .tela-inicio .app-conteudo > .mural-secao { grid-column: 1; grid-row: 2; }
+    .tela-inicio .app-conteudo > .mural-secao { grid-column: 1; grid-row: 1; }
     .tela-inicio .inicio-rail {
         display: grid;
-        grid-column: 2; grid-row: 1 / span 2;
+        grid-column: 2; grid-row: 1;
         gap: var(--esp-3);
         align-content: start;
         position: sticky; top: 28px;
@@ -235,18 +254,11 @@
     .tela-inicio .inicio-rail .bolhas-lista { flex-wrap: wrap; row-gap: var(--esp-3); }
 }
 
-/* Transição da pílula: mola, como as outras pílulas do app */
-::view-transition-group(lateral-pilula) { animation-duration: 0.55s; animation-timing-function: var(--mola); }
-::view-transition-old(lateral-pilula), ::view-transition-new(lateral-pilula) { animation: none; mix-blend-mode: normal; height: 100%; }
-::view-transition-old(lateral-pilula) { display: none; }
 /* A barra troca na hora (sem cruzar, que deixaria tudo desbotado no meio);
    só a pílula desliza */
 ::view-transition-old(lateral) { display: none; }
 ::view-transition-new(lateral) { animation: none; }
 
-@media (prefers-reduced-motion: reduce) {
-    ::view-transition-group(lateral-pilula) { animation: none; }
-}
 
 /* Compromisso e conferência vêm primeiro na coluna da direita (D1) */
 @media (min-width: 1180px) {
@@ -254,12 +266,16 @@
     .tela-inicio .inicio-rail .inicio-conferir { order: -1; }
 }
 
+/* Sem cabeçalho no alto (a barra lateral o substitui), o título do grupo gruda no topo */
+@media (min-width: 1024px) { .agenda-mes-nome { top: 0; } }
+
 /* --- D1: Agenda em duas colunas de meses, quando há espaço --------------------- */
 @media (min-width: 1280px) {
     .tela-app.tela-agenda .app-conteudo { width: min(100% - 64px, 1040px); }
     .tela-agenda .agenda { column-count: 2; column-gap: 48px; }
     .tela-agenda .agenda > .agenda-mes { break-inside: avoid; }
-    .tela-agenda .agenda > .agenda-mes:first-child .agenda-mes-nome { margin-top: 0; }
+    .tela-agenda .agenda-mes-nome { position: static; background: none; } /* sticky não funciona bem em colunas */
+    .tela-agenda .agenda > .agenda-mes:first-child { margin-top: 0; }
 }
 
 /* --- D2: tablet (768 a 1023): uma coluna de leitura centrada, sem esticar os cartões ---------- */

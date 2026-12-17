@@ -76,13 +76,72 @@ export function contadorDePedidos(lugar, classe) {
 // A pílula do item atual tem view-transition-name: ao trocar de tela, o
 // navegador a desliza do item velho até o novo.
 let lateralJaApareceu = false;
-export function barraLateral(conta, atual) {
+let lateralViva = null; // a barra é uma só, fora das telas: nunca é recriada na troca, então nada pisca nem corta
+
+const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const suave = 'cubic-bezier(0.32, 0.72, 0, 1)'; // a curva do iOS: chega devagar, sem balançar
+
+// Acende o item da rota e leva a pílula de vidro até ele. A pílula é uma só e
+// anda de onde ela estiver agora (mesmo no meio de um voo), esticando no
+// sentido do movimento e afinando na largura, como a da barra de abas do celular.
+function marcarLateral(lateral, rota, animar) {
+    const pilula = lateral.querySelector('.lateral-pilula');
+    const alvo = [...lateral.querySelectorAll('a.lateral-item')].find((a) => a.getAttribute('href') === rota) ?? null;
+    for (const a of lateral.querySelectorAll('a.lateral-item')) {
+        if (a === alvo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    }
+    lateral.querySelector('.lateral-conta')?.[rota === '#/voce' ? 'setAttribute' : 'removeAttribute']('aria-current', 'page');
+    if (!alvo) { pilula.classList.remove('visivel'); lateral.dataset.rota = ''; return; }
+    if (lateral.dataset.rota === rota && pilula.classList.contains('visivel')) return;
+    const caixa = lateral.getBoundingClientRect();
+    const r = alvo.getBoundingClientRect();
+    const antes = pilula.classList.contains('visivel') ? pilula.getBoundingClientRect() : null;
+    Object.assign(pilula.style, {
+        top: `${r.top - caixa.top + lateral.scrollTop}px`, left: `${r.left - caixa.left}px`,
+        width: `${r.width}px`, height: `${r.height}px`,
+    });
+    pilula.classList.add('visivel');
+    lateral.dataset.rota = rota;
+    pilula.getAnimations().forEach((x) => x.cancel());
+    const dy = antes ? antes.top - r.top : 0;
+    if (!animar || !antes || Math.abs(dy) < 2 || semMovimento()) return;
+    const esticar = Math.min(Math.abs(dy) / 700, 0.1);
+    pilula.animate([
+        { transform: `translateY(${dy}px) scale(1, 1)` },
+        { transform: `translateY(${dy * 0.4}px) scale(${1 - esticar * 0.1}, ${1 + esticar})`, offset: 0.4 },
+        { transform: 'translateY(0) scale(1, 1)' },
+    ], { duration: 700, easing: suave });
+}
+
+// Toque: a pílula sai na hora, antes de a tela trocar (D180)
+function aoTocarNaLateral(e) {
+    const item = e.target.closest?.('a.lateral-item');
+    if (!item || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    marcarLateral(e.currentTarget, item.getAttribute('href'), true);
+}
+
+// Chamado a cada troca de tela: mostra a barra (uma vez), acende o item da rota
+// e a esconde onde não cabe (sem conta, Caderno).
+export function sincronizarLateral(conta, rota) {
+    if (!conta || rota === undefined) { if (lateralViva) lateralViva.hidden = true; return; }
+    if (!lateralViva || lateralViva.dataset.conta !== String(conta.id ?? '') || lateralViva.contaObj !== conta) {
+        lateralViva?.remove();
+        lateralViva = barraLateral(conta);
+        lateralViva.contaObj = conta;
+        lateralViva.dataset.conta = String(conta.id ?? '');
+        document.body.append(lateralViva);
+    }
+    const eraEscondida = lateralViva.hidden;
+    lateralViva.hidden = false;
+    // Recém-aparecida ou escondida: posiciona sem voo
+    marcarLateral(lateralViva, rota, !eraEscondida && Boolean(lateralViva.offsetWidth));
+}
+
+function barraLateral(conta) {
     const classe = lateralJaApareceu ? 'lateral' : 'lateral chegando';
     lateralJaApareceu = true;
     const item = (rota, nome, nomeIcone) => {
-        const ativo = atual === rota;
-        return h('a', { class: 'lateral-item', href: rota, 'aria-current': ativo ? 'page' : null },
-            ativo ? h('span', { class: 'lateral-pilula', 'aria-hidden': 'true' }) : null,
+        return h('a', { class: 'lateral-item', href: rota },
             icone(nomeIcone), h('span', { class: 'lateral-nome' }, nome));
     };
     const equipe = item('#/equipe', 'Equipe', 'pessoas');
@@ -95,7 +154,8 @@ export function barraLateral(conta, atual) {
     ].filter(Boolean);
     const pessoa = conta.pessoa ?? { nome: conta.nome_informado };
 
-    return h('aside', { class: classe },
+    const lateral = h('aside', { class: classe },
+        h('span', { class: 'lateral-pilula', 'aria-hidden': 'true' }),
         h('a', { class: 'lateral-marca', href: '#/inicio', 'aria-label': 'IEJB Hub, ir para o Início' },
             h('img', { src: '/simbolo-fogo-iejb.png', alt: '', width: 14, height: 28 }),
             h('span', { class: 'cabecalho-nome' }, 'IEJB ', h('span', null, 'Hub'))),
@@ -114,7 +174,7 @@ export function barraLateral(conta, atual) {
             areas.length ? h('p', { class: 'lateral-grupo', 'aria-hidden': 'true' }, 'Áreas') : null,
             areas.length ? h('ul', { 'aria-label': 'Áreas' }, areas.map((a) => h('li', null, a))) : null),
         // A conta leva à tela Você (onde mora o Sair, no fim)
-        h('a', { class: 'lateral-conta', href: '#/voce', 'aria-current': atual === '#/voce' ? 'page' : null },
+        h('a', { class: 'lateral-conta', href: '#/voce' },
             avatar(pessoa, 'pessoa-avatar lateral-avatar'),
             h('span', { class: 'lateral-quem' },
                 h('span', { class: 'lateral-quem-nome' }, pessoa.apelido || pessoa.nome || 'Você'),
@@ -124,6 +184,8 @@ export function barraLateral(conta, atual) {
             h('a', { href: '#/privacidade' }, 'Privacidade'), h('span', { 'aria-hidden': 'true' }, '·'),
             h('a', { href: '#/termos' }, 'Termos de uso')),
     );
+    lateral.addEventListener('click', aoTocarNaLateral);
+    return lateral;
 }
 
 // Cabeçalho das telas de dentro do app (redesign, etapa 2).

@@ -12,7 +12,7 @@ import { supabase } from '../supabase.js';
 import { nomeCurto } from '../sessao.js';
 import { hojeEmBrasilia, somarDias, rotuloDoDia, partesDaData, formatarHorario } from '../util/datas.js';
 import { cabecalhoApp, avatar, navLouvor } from './moldura.js';
-import { FUNCAO_MESA, separarMesa, naoVai, cultoJaComecou, escalaDoMinisterio } from '../util/escala.js';
+import { FUNCAO_MESA, LOUVOR, separarMesa, naoVai, cultoJaComecou, escalaDoMinisterio } from '../util/escala.js';
 import { confirmar, avisar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { blocoRepertorio } from './repertorio.js';
@@ -239,9 +239,10 @@ function cartaoCulto(culto, meuId, indice, extras) {
                 selo,
             ),
         ),
+        // O repertório vem primeiro e aberto (é o que se estuda); a formação, que é só para conferir, fica logo abaixo
+        !cancelado && blocoRepertorio(culto, extras.conta, extras.recarregar, extras.offline, extras.anterior),
         !cancelado && corpoDaEscala(escala, meuId, extras.anterior),
         !cancelado && !extras.offline && blocoPresenca(culto, escala, meuItem, extras.recarregar),
-        !cancelado && blocoRepertorio(culto, extras.conta, extras.recarregar, extras.offline, extras.anterior),
         !cancelado && !extras.offline && blocoAjustar(culto, extras.conta, extras.recarregar),
     );
 }
@@ -269,20 +270,23 @@ function listaDaEscala(escala, meuId) {
         nomeCurto(a.pessoa).localeCompare(nomeCurto(b.pessoa), 'pt-BR'));
 
     return h('div', { class: 'cartao-escala' },
-        grupos.length > 0 && h('p', { class: 'cartao-grupos' }, h('span', null, grupos.length > 1 ? 'Formação · grupos' : 'Formação · grupo'), h('strong', null, grupos.join(' + '))),
+        // "Formação · grupo Louvor" só repetia o nome do ministério: só aparece quando o grupo tem nome próprio
+        grupos.some((g) => g !== LOUVOR) && h('p', { class: 'cartao-grupos' }, h('span', null, grupos.length > 1 ? 'Formação · grupos' : 'Formação · grupo'), h('strong', null, grupos.join(' + '))),
         h('ul', { class: 'lista-pessoas' },
             pessoas.map((item, n) => h('li', { style: { '--n': n }, class: [item.pessoa_id === meuId && 'sou-eu', naoVai(item) && 'nao-vai'].filter(Boolean).join(' ') || null },
-                avatar(item.pessoa),
-                // Cartaz: a chama marca você na formação
-                item.pessoa_id === meuId && !naoVai(item) ? chama('chama-cartaz') : null,
-                h('span', { class: 'pessoa-nome' },
-                    nomeCurto(item.pessoa, 'Pessoa'),
-                    item.pessoa_id === meuId && h('span', { class: 'sr-only' }, ' (você)')),
-                naoVai(item)
-                    ? h('span', { class: 'pessoa-instrumento pessoa-nao-vai' }, 'Não vai')
-                    : item.instrumento_exibido.some((i) => i !== FUNCAO_MESA)
-                        ? instrumentosComIcone(item.instrumento_exibido.filter((i) => i !== FUNCAO_MESA), { classe: 'pessoa-instrumento' })
-                        : h('span', { class: 'pessoa-instrumento' }, '—'),
+                // Cada membro abre o perfil da pessoa; o texto visível é o nome acessível
+                h('a', { class: 'pessoa-link', href: `#/pessoa/${item.pessoa_id}` },
+                    avatar(item.pessoa),
+                    // Cartaz: a chama marca você na formação
+                    item.pessoa_id === meuId && !naoVai(item) ? chama('chama-cartaz') : null,
+                    h('span', { class: 'pessoa-nome' },
+                        nomeCurto(item.pessoa, 'Pessoa'),
+                        item.pessoa_id === meuId && h('span', { class: 'sr-only' }, ' (você)')), ' ',
+                    naoVai(item)
+                        ? h('span', { class: 'pessoa-instrumento pessoa-nao-vai' }, 'Não vai')
+                        : item.instrumento_exibido.some((i) => i !== FUNCAO_MESA)
+                            ? instrumentosComIcone(item.instrumento_exibido.filter((i) => i !== FUNCAO_MESA), { classe: 'pessoa-instrumento' })
+                            : h('span', { class: 'pessoa-instrumento' }, '—')),
             )),
         ),
         mesa.length > 0 && h('p', { class: 'cartao-mesa' },
@@ -333,7 +337,7 @@ function grupoDaSemana(semana) {
         for (const g of e.escala_grupo) if (g.grupo?.nome) conta.set(g.grupo.nome, (conta.get(g.grupo.nome) ?? 0) + 1);
     }
     const [nome] = [...conta.entries()].sort((a, b) => b[1] - a[1])[0] ?? [];
-    return nome ?? null;
+    return nome && nome !== LOUVOR ? nome : null; // o nome do ministério já está no título da tela
 }
 const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const diaDaSemana = (d) => DIAS_SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()];

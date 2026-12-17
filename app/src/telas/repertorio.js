@@ -42,7 +42,7 @@ export function blocoRepertorio(culto, conta, aoMudar, offline = false, anterior
         icone('musica', 'icone icone-p'), itens.length ? 'Editar repertório' : 'Montar repertório');
     if (editar) editar.addEventListener('click', () => abrirEditor(culto, aoMudar));
 
-    return h('details', { class: 'repertorio', open: Boolean(repetir) },
+    return h('details', { class: 'repertorio', open: Boolean(repetir) || itens.length > 0 },
         h('summary', null,
             icone('musica', 'icone icone-p'),
             itens.length ? `Repertório · ${itens.length} ${itens.length === 1 ? 'música' : 'músicas'}` : 'Repertório · falta montar'),

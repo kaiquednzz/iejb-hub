@@ -37,11 +37,6 @@ function saudacao() {
     return hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
 }
 
-function dataDeHoje() {
-    const t = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date());
-    return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
 export function telaInicio(conta) {
     const primeiroNome = conta.pessoa?.apelido?.trim() || (conta.pessoa?.nome || conta.nome_informado || '').split(' ')[0];
     // O cartão do culto avisa qual evento ele já mostra, para o "Vem aí" não repetir
@@ -55,9 +50,8 @@ export function telaInicio(conta) {
     const tela = h('div', { class: 'tela tela-app tela-inicio' },
         cabecalhoApp(conta),
         h('main', { id: 'conteudo', class: 'app-conteudo' },
-            h('div', { class: 'inicio-ola-area' },
-                h('p', { class: 'inicio-data' }, dataDeHoje()),
-                h('h1', { tabindex: -1, class: 'titulo-tela inicio-ola' }, `${saudacao()}${primeiroNome ? `, ${primeiroNome}` : ''}`)),
+            // O cumprimento sai da vista (rede social começa pelo conteúdo); fica o título para o leitor de tela
+            h('h1', { tabindex: -1, class: 'sr-only inicio-ola' }, `${saudacao()}${primeiroNome ? `, ${primeiroNome}` : ''}`),
             // No celular o contêiner some (display: contents) e a ordem é a de sempre;
             // no computador largo vira a coluna da direita, ao lado do mural (D1)
             h('div', { class: 'inicio-rail' },

@@ -102,10 +102,11 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
     :is(.inicio-compromisso:not(.vazio, .esqueleto, .compacto), .capa-ministerio, .conquistas-nivel:not(.esqueleto),
         .fin-saldo:not(.esqueleto), .carteirinha:not([data-card]), .carteirinha[data-card="iejb"]) {
         background-size: 160% 160%, 100% 100%, 100% 100%;
+        background-repeat: no-repeat; /* sem isso a luz de 160% se repete e a emenda aparece como quadrados enquanto acende */
         background-position: 100% 0, 0 0, 0 0;
         animation: subir 0.35s var(--ease-out) backwards, luzAcende 1.1s 0.1s var(--ease-out) backwards;
     }
-    .capa-ministerio.capa-vinho { background-size: 160% 160%, 100% 100%; }
+    .capa-ministerio.capa-vinho { background-size: 160% 160%, 100% 100%; background-repeat: no-repeat; }
 }
 @keyframes luzAcende { from { background-position: 140% -40%, 0 0, 0 0; } }
 
@@ -201,7 +202,6 @@ html[data-tema="escuro"] .barra-fundo { border-color: rgb(255 255 255 / 0.08); b
 .atencao { border: 0; box-shadow: 0 0 0 1px rgb(var(--tinta-rgb) / 0.05), var(--elev-1); }
 .atencao-ponto { box-shadow: 0 0 0 4px var(--cor-atencao-sutil); }
 :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):focus-visible { box-shadow: 0 0 0 4px rgb(var(--marca-rgb) / 0.14); }
-.bloco-data { background: var(--cor-superficie); box-shadow: 0 0 0 1px rgb(var(--tinta-rgb) / 0.07); }
 
 /* Dias da semana da Escala: o escolhido é uma pequena cena clara (sombra e
    aro vermelho), os outros ficam rebaixados */
@@ -285,3 +285,38 @@ html[data-tema="escuro"] .barra-fundo { border-color: rgb(255 255 255 / 0.08); b
         mix-blend-mode: soft-light;
     }
 }
+
+/* --- I1: o avatar tocado no mural voa até a foto do perfil (main.js nomeia o de origem) ---------- */
+.carteirinha-foto { view-transition-name: avatar-perfil; }
+::view-transition-group(avatar-perfil) { animation-duration: 0.5s; animation-timing-function: var(--ease-ios); }
+::view-transition-old(avatar-perfil), ::view-transition-new(avatar-perfil) { height: 100%; object-fit: cover; }
+
+/* O cartão que viaja entre telas mantém os cantos redondos (sem isso aparecia um retângulo) */
+::view-transition-image-pair(compromisso) { border-radius: var(--raio-cena); overflow: hidden; }
+::view-transition-old(compromisso), ::view-transition-new(compromisso) { width: 100%; height: 100%; object-fit: cover; }
+
+/* Ministérios: sem o rótulo "Onde você serve", o título precisa de respiro antes das capas */
+.tela-ministerios .titulo-tela { margin-bottom: var(--esp-5); }
+.tela-ministerios .ministerios-lista + .grupo-lista,
+.tela-ministerios .grupo-lista + .rotulo-secao { margin-top: var(--esp-8); }
+.tela-ministerios .ministerios-lista > .grupo-lista { margin-bottom: 0; }
+
+/* --- Formação compacta (Louvor e Mídia): 4 por linha no celular, cada um abre o perfil --- */
+.cartao-escala .lista-pessoas { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: var(--esp-1) 2px; }
+.cartao-escala .lista-pessoas li { padding: 0; animation-duration: 0.3s; }
+.cartao-escala .pessoa-link { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; min-height: 44px; padding: var(--esp-2) 2px; border-radius: 14px; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: background var(--dur-rapida, 0.12s), transform var(--dur-rapida, 0.12s); }
+.cartao-escala a.pessoa-link:active { transform: scale(0.96); }
+@media (hover: hover) { .cartao-escala a.pessoa-link:hover { background: var(--cor-superficie-rebaixada); } }
+.cartao-escala .lista-pessoas .pessoa-avatar { width: 48px; height: 48px; font-size: 15px; }
+.cartao-escala .pessoa-nome { font-size: 14px; }
+.cartao-escala .pessoa-instrumento { font-size: 12px; line-height: 1.25; }
+.cartao-escala .pessoa-instrumento.instrumentos { gap: 0 6px; }
+.cartao-escala .chama-cartaz { top: 28px; left: calc(50% + 8px); width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .cartao-escala .pessoa-link { transition: none; } .cartao-escala a.pessoa-link:active { transform: none; } }
+
+/* Ações do repertório (ouvir no YouTube, mandar no WhatsApp): botões do tamanho do texto, lado a lado,
+   em vez de duas barras de largura total empilhadas */
+.repertorio-acoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.repertorio-acoes > * { width: auto; flex: 0 1 auto; min-height: 44px; padding-inline: 14px; font-size: 14px; }
+/* O WhatsApp é o botão padrão do app: círculo verde só com o logo, como no mural */
+.repertorio-acoes > .botao-whats { width: 44px; min-height: 44px; height: 44px; padding: 0; border-radius: 50%; margin-left: auto; box-shadow: none; }

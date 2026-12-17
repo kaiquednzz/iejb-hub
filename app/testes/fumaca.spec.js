@@ -869,7 +869,6 @@ test('quem não é do Louvor vê o Louvor na lista, levando aos repertórios (D1
     const louvor = page.getByRole('link', { name: /^Louvor/ });
     await expect(louvor).toHaveAttribute('href', '#/repertorios');
     await expect(louvor).toContainText('Repertórios e quem serve');
-    await expect(page.locator('.ministerios-dica')).toBeVisible();
 });
 
 test('quem serve no Louvor continua vendo a escala (D90)', async ({ page, simular }) => {

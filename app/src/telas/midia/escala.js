@@ -178,14 +178,16 @@ function corpoDaEscala(culto, meuId) {
             const souEu = item?.pessoa_id === meuId;
             const vai = item && !naoVai(item);
             return h('li', { style: { '--n': n }, class: [souEu && 'sou-eu', item && !vai && 'nao-vai'].filter(Boolean).join(' ') || null },
-                item?.pessoa ? avatar(item.pessoa) : h('span', { class: 'pessoa-avatar', 'aria-hidden': 'true' }, '–'),
-                souEu && vai ? chama('chama-cartaz') : null,
-                h('span', { class: 'pessoa-nome' }, item?.pessoa ? nomeCurto(item.pessoa, 'Pessoa') : 'A definir',
-                    souEu && h('span', { class: 'sr-only' }, ' (você)')),
-                item && !vai
-                    ? h('span', { class: 'pessoa-instrumento pessoa-nao-vai' }, 'Não vai')
-                    : h('span', { class: 'pessoa-instrumento' },
-                        h('span', { class: 'instrumento', title: f.nome }, iconeInstrumento(f.nome), h('span', { class: 'instrumento-nome' }, f.nome))));
+                // Quem está na função abre o perfil; "A definir" fica sem link
+                h(item?.pessoa ? 'a' : 'div', { class: 'pessoa-link', href: item?.pessoa ? `#/pessoa/${item.pessoa_id}` : null },
+                    item?.pessoa ? avatar(item.pessoa) : h('span', { class: 'pessoa-avatar', 'aria-hidden': 'true' }, '–'),
+                    souEu && vai ? chama('chama-cartaz') : null,
+                    h('span', { class: 'pessoa-nome' }, item?.pessoa ? nomeCurto(item.pessoa, 'Pessoa') : 'A definir',
+                        souEu && h('span', { class: 'sr-only' }, ' (você)')), ' ',
+                    item && !vai
+                        ? h('span', { class: 'pessoa-instrumento pessoa-nao-vai' }, 'Não vai')
+                        : h('span', { class: 'pessoa-instrumento' },
+                            h('span', { class: 'instrumento', title: f.nome }, iconeInstrumento(f.nome), h('span', { class: 'instrumento-nome' }, f.nome)))));
         })));
 }
 

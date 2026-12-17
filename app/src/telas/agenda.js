@@ -4,9 +4,9 @@
 // Quem serve ganha o filtro "Tudo | Meus" (só os cultos em que está escalado).
 import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
-import { hojeEmBrasilia, somarDias, formatarHorario, partesDaData, diasEntre } from '../util/datas.js';
+import { hojeEmBrasilia, somarDias, diasEntre } from '../util/datas.js';
 import { cabecalhoApp } from './moldura.js';
-import { blocoData, linhaDoEvento, detalhesDoEvento } from './inicio-eventos.js';
+import { blocoData, apoioDoDia, linhaDoEvento, detalhesDoEvento } from './inicio-eventos.js';
 import { proximosEventos, eventoDoCulto } from '../util/eventos.js';
 import { naoVai, funcoesDoItem, ministerioDaEscala, LOUVOR } from '../util/escala.js';
 import { escalaGuardada } from '../offline.js';
@@ -92,15 +92,18 @@ export function telaAgenda(conta) {
         const grupos = new Map();
         for (const item of itens) {
             const [chave, nome, ano] = grupoDe(item.data, hoje);
-            if (!grupos.has(chave)) grupos.set(chave, { nome, ano, itens: [] });
+            if (!grupos.has(chave)) grupos.set(chave, { nome, ano, porSemana: chave === 'esta' || chave === 'proxima', itens: [] });
             grupos.get(chave).itens.push(item);
         }
         let i = 0;
-        lista.replaceChildren(...[...grupos.values()].map(({ nome, ano, itens: doGrupo }) => {
+        lista.replaceChildren(...[...grupos.values()].map(({ nome, ano, porSemana, itens: doGrupo }) => {
             return h('section', { class: 'agenda-mes' },
                 h('h2', { class: 'agenda-mes-nome' }, nome, ano ? h('span', null, ` ${ano}`) : null),
-                h('ul', { class: 'grupo-lista' }, doGrupo.map((item) => {
-                    const li = h('li', { style: { '--i': i++ } }, item.tipo === 'culto' ? linhaDoCulto(item.c, conta, hoje, item.e) : linhaDoEvento(item.e));
+                h('ul', { class: 'grupo-lista' }, doGrupo.map((item, n) => {
+                    // Coluna da data: hoje em destaque; mesmo dia do item de cima não repete;
+                    // nas semanas, o mês aparece só quando vira (nos meses, o título já diz)
+                    const dia = { hoje: item.data === hoje, repetido: n > 0 && doGrupo[n - 1].data === item.data, mes: porSemana && item.data.slice(5, 7) !== hoje.slice(5, 7) };
+                    const li = h('li', { style: { '--i': i++ } }, item.tipo === 'culto' ? linhaDoCulto(item.c, conta, hoje, item.e, dia) : linhaDoEvento(item.e, dia));
                     if (item.tipo === 'evento') li.firstChild.classList.add('agenda-evento');
                     return li;
                 })));
@@ -142,7 +145,7 @@ const minhasPartes = (culto, conta) => (culto.escala ?? []).filter((e) => e.esta
     .flatMap((e) => (e.escala_item ?? []).filter((i) => i.pessoa_id === conta.pessoa?.id)
         .map((i) => ({ ...i, ministerio: ministerioDaEscala(e) })));
 
-function linhaDoCulto(culto, conta, hoje, evento = null) {
+function linhaDoCulto(culto, conta, hoje, evento, dia) {
     const partes = minhasPartes(culto, conta);
     const vao = partes.filter((i) => !naoVai(i));
     // "Você avisou que não vai" só quando não vai em nenhuma das escalas
@@ -151,9 +154,7 @@ function linhaDoCulto(culto, conta, hoje, evento = null) {
     const funcoes = vao.flatMap(funcoesDoItem).join(', ');
     // Quem só está na Mídia vai para a escala dela
     const noLouvor = partes.some((i) => i.ministerio === LOUVOR);
-    const p = partesDaData(culto.data);
     const dias = diasEntre(hoje, culto.data);
-    const quando = dias === 0 ? 'Hoje' : dias === 1 ? 'Amanhã' : `${p.semana.charAt(0).toUpperCase()}${p.semana.slice(1)}`;
     const nome = evento ? evento.titulo : [culto.nome, culto.rotulo].filter(Boolean).join(' · ');
     // Quem serve vai para a escala; um culto com evento abre os detalhes do
     // evento; o culto comum, sem nada a abrir, é só uma linha de leitura
@@ -164,11 +165,11 @@ function linhaDoCulto(culto, conta, hoje, evento = null) {
         // A Escala mostra 6 semanas: culto mais longe abre a Escala no topo.
         ...(eu ? { href: !noLouvor ? '#/midia/escala' : dias < 42 ? `#/culto/${culto.id}` : '#/escala' } : evento ? { type: 'button' } : {}),
     },
-        blocoData(culto.data),
+        blocoData(culto.data, dia),
         h('span', { class: 'item-textos' },
             evento?.categoria ? h('span', { class: 'evento-chapeu' }, evento.categoria) : null,
             h('span', { class: 'item-nome' }, nome),
-            h('span', { class: 'item-apoio' }, `${quando} · ${formatarHorario(culto.horario)}${funcoes ? ` · ${funcoes}` : ''}`),
+            h('span', { class: 'item-apoio' }, apoioDoDia(culto.data, culto.horario, funcoes)),
             eu ? h('span', { class: `agenda-marca${vai ? '' : ' agenda-marca-nao'}` }, vai ? 'Você serve' : 'Você avisou que não vai') : null),
         tag === 'div' ? null : icone('seta', 'icone icone-p item-seta'));
     if (tag === 'button') el.addEventListener('click', () => detalhesDoEvento(evento));
@@ -176,7 +177,7 @@ function linhaDoCulto(culto, conta, hoje, evento = null) {
 }
 
 // Esqueleto com a forma da tela pronta (D121): o nome do mês e as linhas
-// com a folhinha da data, nos mesmos tamanhos das de verdade
+// com a coluna da data, nos mesmos tamanhos das de verdade
 function esqueleto() {
     return h('div', { class: 'agenda-mes', 'aria-hidden': 'true' },
         h('span', { class: 'esq esq-mes' }),
