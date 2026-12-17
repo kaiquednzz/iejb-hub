@@ -336,3 +336,16 @@ decidirTela();
 vigiarConexao();
 ligarVoltarArrastando();
 ligarMonitor();
+
+// I6: posição do ponteiro para a luz do altar (altar.css); só com mouse e sem "reduzir movimento"
+if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let quadro = 0;
+    addEventListener('pointermove', (e) => {
+        if (quadro) return;
+        quadro = requestAnimationFrame(() => {
+            quadro = 0;
+            document.documentElement.style.setProperty('--luz-x', `${e.clientX}px`);
+            document.documentElement.style.setProperty('--luz-y', `${e.clientY}px`);
+        });
+    }, { passive: true });
+}

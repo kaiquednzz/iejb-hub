@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "playwright test --grep-invert auditoria",
+    "test": "playwright test --grep-invert \"auditoria|app ao vivo\"",
     "auditoria": "playwright test auditoria --reporter=line",
     "ao-vivo": "playwright test -c playwright.aovivo.config.js"
   },

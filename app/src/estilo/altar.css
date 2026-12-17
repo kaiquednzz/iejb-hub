@@ -266,3 +266,22 @@ html[data-tema="escuro"] .barra-fundo { border-color: rgb(255 255 255 / 0.08); b
 /* P6: Tamanho do texto no mesmo desenho do seletor de aparência (segmentado, sem caixa) */
 .aparencia-texto { background: none; border: 0; box-shadow: none; padding: 0; margin-top: var(--esp-4); }
 .aparencia-texto .aparencia-rotulo { margin: 0 0 var(--esp-2); font: 600 14px/1.3 var(--fonte-texto); color: var(--cor-texto-2); }
+
+/* --- I5: o Início entra em sequência, não de uma vez ---------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+    .tela-inicio .app-conteudo > :is(.inicio-ola-area, .mural-secao),
+    .tela-inicio .inicio-rail > * { animation: modulo-entra 0.6s var(--ease-out) backwards; }
+    .tela-inicio .inicio-rail > :nth-child(2) { animation-delay: 0.06s; }
+    .tela-inicio .inicio-rail > :nth-child(3) { animation-delay: 0.12s; }
+    .tela-inicio .inicio-rail > :nth-child(n+4) { animation-delay: 0.18s; }
+    .tela-inicio .app-conteudo > .mural-secao { animation-delay: 0.2s; }
+}
+
+/* --- I6: no computador, a luz do altar acompanha o ponteiro, bem de leve ------------------------- */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .tela-app::after {
+        content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+        background: radial-gradient(520px circle at var(--luz-x, 70%) var(--luz-y, 20%), rgb(255 154 92 / 0.09), transparent 65%);
+        mix-blend-mode: soft-light;
+    }
+}
