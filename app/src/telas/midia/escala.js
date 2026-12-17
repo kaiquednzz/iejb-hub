@@ -3,6 +3,7 @@
 // Mesmas semanas em blocos, mesmo "Sua próxima escala", mesmo "Não vou poder
 // ir" (marcar_presenca avisa a liderança da Mídia). Sem repertório: é do Louvor.
 import { h, icone, comCarregando } from '../../util/dom.js';
+import { estado } from '../../util/estado.js';
 import { supabase } from '../../supabase.js';
 import { nomeCurto } from '../../sessao.js';
 import { hojeEmBrasilia, somarDias, rotuloDoDia, partesDaData, formatarHorario } from '../../util/datas.js';
@@ -170,7 +171,7 @@ function cartaoCulto(culto, indice, { meuId, recarregar }) {
 }
 
 function corpoDaEscala(culto, meuId) {
-    if (!culto.escala || culto.itens.length === 0) return h('p', { class: 'cartao-vazio' }, 'Escala ainda não publicada.');
+    if (!culto.escala || culto.itens.length === 0) return estado({ icone: 'calendario', texto: 'Escala ainda não publicada.', compacto: true });
     return h('div', { class: 'cartao-escala' },
         h('ul', { class: 'lista-pessoas' }, FUNCOES_MIDIA.map((f, n) => {
             const item = culto.porFuncao[f.chave];

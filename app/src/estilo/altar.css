@@ -231,6 +231,8 @@ html[data-tema="escuro"] .barra-fundo { border-color: rgb(255 255 255 / 0.08); b
 /* Foto inteira (contain) sobre preto: a faixa vira moldura de cinema */
 .mural-fotos { background: #0F0B0A; }
 .mural-foto { background: #0F0B0A; }
+/* P3: enquanto a foto não chega, a cor de espera do app, não o preto da moldura */
+.mural-fotos:not(:has(.carregou)), .mural-foto:not(.carregou) { background: var(--cor-esqueleto); }
 
 /* Os stories ganham o anel em degradê de brasa */
 .bolha:not(.visto) .bolha-anel { background: conic-gradient(from 210deg, #FF9A5C, var(--vermelho-500), var(--vermelho-800), var(--vermelho-500), #FF9A5C); }
@@ -242,3 +244,25 @@ html[data-tema="escuro"] .barra-fundo { border-color: rgb(255 255 255 / 0.08); b
 @media (prefers-reduced-motion: reduce) {
     :is(a.inicio-compromisso, .capa-ministerio) { transition: none; }
 }
+
+/* --- Camada de telas do celular (P) ------------------------------------------ */
+/* P4: um dia só na semana não estica a faixa inteira */
+.dias-semana > .bloco-dia:only-child { flex: 0 0 clamp(128px, 40%, 172px); }
+
+/* P5: a lista corrida da Agenda é plana (linhas finas); o anel de sombra das listas
+   em cartão fazia dela uma caixa de cantos retos */
+.agenda-mes .grupo-lista { box-shadow: none; }
+
+/* T2: estado vazio compacto, dentro de um painel (ex.: escala ainda não publicada) */
+.estado.compacto { padding: var(--esp-4) var(--esp-3); gap: var(--esp-1); }
+.estado.compacto .estado-icone { width: 36px; height: 36px; }
+.estado.compacto .estado-texto { font: var(--texto-corpo); color: var(--cor-texto-2); }
+.estado .botao-pequeno { margin-top: var(--esp-2); }
+
+/* T1: o botão do QR respira abaixo do título; a fila de filtros avisa que rola para o lado */
+.titulo-tela + .convite-abrir { margin-top: var(--esp-3); }
+.filtro-fichas { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+
+/* P6: Tamanho do texto no mesmo desenho do seletor de aparência (segmentado, sem caixa) */
+.aparencia-texto { background: none; border: 0; box-shadow: none; padding: 0; margin-top: var(--esp-4); }
+.aparencia-texto .aparencia-rotulo { margin: 0 0 var(--esp-2); font: 600 14px/1.3 var(--fonte-texto); color: var(--cor-texto-2); }

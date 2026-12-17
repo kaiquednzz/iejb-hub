@@ -28,7 +28,11 @@ const culto = (id, nome, data, itens = [], equipe = true) => ({
 export const contaDemo = umaConta({ nome: 'Ana Martins', apelido: 'Ana', louvor: true, lider: true });
 
 export const dadosDemo = {
-    ministerio: MINISTERIOS,
+    // Com quem serve em cada um: a Ana (p-eu) está no Louvor e na Mídia, o Kids tem a Bia
+    ministerio: MINISTERIOS.map((m) => ({ ...m, membro_ministerio: [
+        ...(m.id === LOUVOR || m.id === 'min-midia' ? [{ pessoa_id: 'p-eu', ativo: true, e_lider: true }] : []),
+        ...(m.id === 'min-kids' ? [{ pessoa_id: 'p-bia', ativo: true, e_lider: false }] : []),
+    ] })),
     culto: [
         culto('c-1', 'Culto de Celebração', '2026-11-29', musicas),
         culto('c-2', 'Culto de Oração', '2026-12-06', [musicas[1], musicas[2]]),

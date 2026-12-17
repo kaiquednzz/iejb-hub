@@ -289,7 +289,7 @@ a.cabecalho-marca { text-decoration: none; min-height: 44px; border-radius: var(
     background: var(--cor-marca-fundo, var(--cor-marca)); color: var(--cor-sobre-marca);
 }
 .bolha-selo .icone { width: 13px; height: 13px; }
-.bolha-rotulo { width: 100%; max-width: 100%; text-align: center; overflow: hidden; font: 500 12px/1.25 var(--fonte-texto); text-overflow: ellipsis; white-space: nowrap; }
+.bolha-rotulo { width: 100%; max-width: 100%; text-align: center; overflow: hidden; font: 500 12px/1.25 var(--fonte-texto); text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; } /* P2: duas linhas, o nome do evento não se perde */
 .bolha.visto .bolha-rotulo { color: var(--cor-texto-2); }
 @keyframes bolhaEntra { from { opacity: 0; transform: scale(0.85); } }
 @keyframes bolhaRespira { 50% { transform: scale(1.05); } }

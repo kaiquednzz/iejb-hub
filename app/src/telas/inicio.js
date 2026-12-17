@@ -59,10 +59,10 @@ export function telaInicio(conta) {
                 h('p', { class: 'inicio-data' }, dataDeHoje()),
                 h('h1', { tabindex: -1, class: 'titulo-tela inicio-ola' }, `${saudacao()}${primeiroNome ? `, ${primeiroNome}` : ''}`)),
             faixaDeDestaques({ semEste: eventoDoCartao, conta }),
-            blocoPrimeirosPassos(conta), // conta nova: foto, aniversário, avisos (D86)
             conferir,
             avisosAdmin,
             destaque,
+            blocoPrimeirosPassos(conta), // conta nova: foto, aniversário, avisos (D86); abaixo do compromisso, que é o que importa na semana (P1)
             blocoMural(conta),
         ),
     );

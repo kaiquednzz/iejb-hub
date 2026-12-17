@@ -7,6 +7,7 @@
 // Uma tela para os dois lados: o pastor vê primeiro a caixa dele ("Pra você")
 // e, como qualquer membro, também pode pedir oração ("Pedir").
 import { h, icone, comCarregando } from '../util/dom.js';
+import { estado } from '../util/estado.js';
 import { supabase } from '../supabase.js';
 import { cabecalhoApp, avatar, caixaDeAviso } from './moldura.js';
 import { confirmar, avisar, anunciar } from '../util/folha.js';
@@ -74,7 +75,7 @@ function pedir(conta, recarregar) {
 
     function formulario(pastores) {
         if (!pastores.length) {
-            return h('div', { class: 'estado-vazio' }, h('p', null, 'Ainda não tem pastor com conta no Hub.'));
+            return estado({ icone: 'maos', titulo: 'Ainda não há pastor no Hub', texto: 'Quando um pastor ou pastora entrar, você poderá enviar o pedido por aqui.' });
         }
         const escolhidos = new Set(pastores.length === 1 ? [pastores[0].id] : []);
         const aviso = caixaDeAviso();

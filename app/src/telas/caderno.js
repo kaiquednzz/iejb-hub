@@ -321,7 +321,7 @@ export function telaCaderno() {
         if (erro) {
             console.error(erro);
             mostrarNaMesa(folha('pag-aviso', h('div', { class: 'papel-centro' },
-                h('p', { class: 'papel-titulo' }, 'Não deu para abrir o caderno.'),
+                h('p', { class: 'papel-titulo' }, 'Não foi possível abrir o caderno.'),
                 h('p', { class: 'papel-texto' }, mensagemDoBanco(erro)))));
             return;
         }

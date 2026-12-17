@@ -3,6 +3,7 @@
 // que ainda estão no mural, em grade. Quem ocultou o perfil mostra só nome e
 // foto. Abre ao tocar no nome ou na foto de alguém (mural, ranking, ministério).
 import { h, icone } from '../util/dom.js';
+import { estado } from '../util/estado.js';
 import { supabase } from '../supabase.js';
 import { cabecalhoApp, avatar } from './moldura.js';
 import { nomeCurto } from '../sessao.js';
@@ -29,9 +30,9 @@ export function telaPessoa(conta, id) {
         const [{ data: p, error }, colecao] = await Promise.all([supabase.rpc('perfil_da_pessoa', { p_pessoa: id }), carregarColecao(id)]);
         corpo.removeAttribute('aria-busy');
         if (error || !p) {
-            corpo.replaceChildren(h('div', { class: 'estado' },
-                h('p', { class: 'estado-titulo' }, error?.code === 'P0002' ? 'Perfil não encontrado' : 'Não deu para abrir agora'),
-                h('p', { class: 'estado-texto' }, error?.code === 'P0002' ? 'Essa pessoa não está mais no app.' : 'Confira a internet e tente de novo.')));
+            corpo.replaceChildren(error?.code === 'P0002'
+                ? estado({ icone: 'pessoa', titulo: 'Perfil não encontrado', texto: 'Essa pessoa não está mais no app.' })
+                : estado({ erro: true, titulo: 'Não foi possível abrir o perfil', aoTentar: carregar }));
             return;
         }
         const nome = p.eu ? 'Você' : nomeCurto(p);
@@ -76,7 +77,7 @@ export function telaIgreja(conta) {
     busca.addEventListener('input', desenhar);
     supabase.from('pessoa').select('id, nome, apelido, foto').eq('ativa', true).order('nome').then(({ data, error }) => {
         lista.removeAttribute('aria-busy');
-        if (error) { lista.replaceChildren(h('li', { class: 'conquistas-vazio' }, 'Não deu para carregar agora.')); return; }
+        if (error) { lista.replaceChildren(h('li', { class: 'conquistas-vazio' }, 'Não foi possível carregar agora.')); return; }
         pessoas = data;
         desenhar();
     });

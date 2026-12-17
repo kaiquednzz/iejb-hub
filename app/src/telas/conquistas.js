@@ -2,6 +2,7 @@
 // extrato (cada ponto com o motivo, para ninguém achar que é caixa-preta).
 // Quem calcula é o banco (minhas_conquistas, ranking_do_mes); aqui é só tela.
 import { h, icone } from '../util/dom.js';
+import { estado } from '../util/estado.js';
 import { supabase } from '../supabase.js';
 import { cabecalhoApp, avatar } from './moldura.js';
 import { nomeCurto } from '../sessao.js';
@@ -53,9 +54,7 @@ export function telaConquistas(conta) {
         corpo.removeAttribute('aria-busy');
         if (conq.error) {
             console.error(conq.error);
-            corpo.replaceChildren(h('div', { class: 'estado' },
-                h('p', { class: 'estado-titulo' }, 'Não deu para carregar agora'),
-                h('p', { class: 'estado-texto' }, 'Confira a internet e abra de novo.')));
+            corpo.replaceChildren(estado({ erro: true, aoTentar: carregar }));
             return;
         }
         const c = conq.data;

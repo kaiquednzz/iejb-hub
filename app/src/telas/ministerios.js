@@ -107,11 +107,11 @@ function capaDo(m, conta, cultos) {
     } else {
         texto = [m.nome === MIDIA ? 'Escala e equipe' : pessoasNo(m)];
     }
-    return h('a', { class: `capa-ministerio ${m.nome === LOUVOR ? 'capa-louvor' : 'capa-vinho'}`, href: destinoDo(m, conta, true),
-        'aria-label': `Ministério de ${m.nome}${prox ? `, você serve ${partesDaData(prox.culto.data).semana} ${partesDaData(prox.culto.data).dia}${prox.funcoes.length ? ` como ${prox.funcoes.join(', ')}` : ''}` : ''}` },
-        h('span', { class: 'capa-sobre' }, 'Ministério de'),
-        h('span', { class: 'capa-nome' }, m.nome),
-        h('span', { class: 'capa-texto' }, ...texto),
+    // Sem aria-label: o texto da capa já é o nome (e os espaços entre os blocos deixam o axe e o leitor lerem separado)
+    return h('a', { class: `capa-ministerio ${m.nome === LOUVOR ? 'capa-louvor' : 'capa-vinho'}`, href: destinoDo(m, conta, true) },
+        h('span', { class: 'capa-sobre' }, 'Ministério de'), ' ',
+        h('span', { class: 'capa-nome' }, m.nome), ' ',
+        h('span', { class: 'capa-texto' }, ...texto), ' ',
         h('span', { class: 'capa-acao' }, 'Entrar', icone('seta', 'icone icone-p')));
 }
 

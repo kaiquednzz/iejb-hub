@@ -133,7 +133,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
             console.error(error);
             const tentar = h('button', { type: 'button', class: 'botao-texto mural-tentar' }, 'Tentar de novo');
             tentar.addEventListener('click', () => maisAntigos());
-            rodape.replaceChildren(h('p', { class: 'mural-fim' }, 'Não deu para carregar mais agora.'), tentar);
+            rodape.replaceChildren(h('p', { class: 'mural-fim' }, 'Não foi possível carregar mais agora.'), tentar);
             return;
         }
         if (!ate && data.length < PAGINA) fim = true;
@@ -805,7 +805,7 @@ function folhaNovaPublicacao({ conta, membro, aoPublicar }) {
             Object.assign(f, { recorte, url: URL.createObjectURL(previa) });
             desenharFotos();
         } catch (erro) {
-            avisar(erro.message || 'Não deu para abrir a foto.');
+            avisar(erro.message || 'Não foi possível abrir a foto.');
         }
     }
 

@@ -7,6 +7,7 @@
 import { iconeInstrumento, instrumentosComIcone } from '../util/instrumentos.js';
 import { botaoAgenda } from '../util/agenda.js';
 import { h, icone, comCarregando } from '../util/dom.js';
+import { estado } from '../util/estado.js';
 import { supabase } from '../supabase.js';
 import { nomeCurto } from '../sessao.js';
 import { hojeEmBrasilia, somarDias, rotuloDoDia, partesDaData, formatarHorario } from '../util/datas.js';
@@ -247,7 +248,7 @@ function cartaoCulto(culto, meuId, indice, extras) {
 
 function corpoDaEscala(escala, meuId, anterior) {
     if (!escala || escala.escala_item.length === 0) {
-        return h('p', { class: 'cartao-vazio' }, 'Escala ainda não publicada.');
+        return estado({ icone: 'calendario', texto: 'Escala ainda não publicada.', compacto: true });
     }
     // Mesmas pessoas (e instrumentos) do culto anterior da semana: em vez de
     // repetir a lista, uma linha que abre se a pessoa quiser conferir
