@@ -58,11 +58,15 @@ export function telaInicio(conta) {
             h('div', { class: 'inicio-ola-area' },
                 h('p', { class: 'inicio-data' }, dataDeHoje()),
                 h('h1', { tabindex: -1, class: 'titulo-tela inicio-ola' }, `${saudacao()}${primeiroNome ? `, ${primeiroNome}` : ''}`)),
-            faixaDeDestaques({ semEste: eventoDoCartao, conta }),
-            conferir,
-            avisosAdmin,
-            destaque,
-            blocoPrimeirosPassos(conta), // conta nova: foto, aniversário, avisos (D86); abaixo do compromisso, que é o que importa na semana (P1)
+            // No celular o contêiner some (display: contents) e a ordem é a de sempre;
+            // no computador largo vira a coluna da direita, ao lado do mural (D1)
+            h('div', { class: 'inicio-rail' },
+                faixaDeDestaques({ semEste: eventoDoCartao, conta }),
+                conferir,
+                avisosAdmin,
+                destaque,
+                blocoPrimeirosPassos(conta), // conta nova: foto, aniversário, avisos (D86); abaixo do compromisso, que é o que importa na semana (P1)
+            ),
             blocoMural(conta),
         ),
     );

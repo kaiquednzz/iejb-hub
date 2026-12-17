@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "playwright test --grep-invert auditoria",
-    "auditoria": "playwright test auditoria --reporter=line"
+    "auditoria": "playwright test auditoria --reporter=line",
+    "ao-vivo": "playwright test -c playwright.aovivo.config.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

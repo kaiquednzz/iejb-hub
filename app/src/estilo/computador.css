@@ -169,10 +169,10 @@
         grid-template-columns: 1fr 1fr;
         column-gap: 18px;
     }
-    .tela-inicio .app-conteudo > * { grid-column: 1 / -1; min-width: 0; }
+    .tela-inicio .app-conteudo > *, .tela-inicio .inicio-rail > * { grid-column: 1 / -1; min-width: 0; }
     /* Compromisso e contagem para conferir lado a lado, quando há os dois */
-    .tela-inicio .app-conteudo:has(> .inicio-conferir:not(:empty)) > .inicio-destaque { grid-column: 1; }
-    .tela-inicio .app-conteudo:has(> .inicio-conferir:not(:empty)) > .inicio-conferir { grid-column: 2; margin-top: 18px; margin-bottom: 12px; align-self: stretch; }
+    .tela-inicio .app-conteudo:has(.inicio-conferir:not(:empty)) .inicio-destaque { grid-column: 1; }
+    .tela-inicio .app-conteudo:has(.inicio-conferir:not(:empty)) .inicio-conferir { grid-column: 2; margin-top: 18px; margin-bottom: 12px; align-self: stretch; }
     .tela-inicio .inicio-destaque { display: grid; }
     .tela-inicio .inicio-destaque > * { height: 100%; }
     .tela-inicio .inicio-conferir > * { height: 100%; }
@@ -206,6 +206,35 @@
     :root { --largura-lateral: 264px; --vao-lateral: 20px; }
 }
 
+/* --- D1: Início de tela larga como um feed (mural à esquerda, o que importa na semana à direita) ---
+   O contêiner .inicio-rail é `display: contents` até aqui: no celular, e até 1179 px, a ordem das
+   seções é a de sempre. */
+.inicio-rail { display: contents; }
+@media (min-width: 1180px) {
+    .tela-app.tela-inicio .app-conteudo {
+        display: grid;
+        width: min(100% - 64px, 1120px);
+        grid-template-columns: minmax(0, 1fr) 340px;
+        column-gap: 40px;
+        align-items: start;
+    }
+    .tela-inicio .app-conteudo > .inicio-ola-area { grid-column: 1; grid-row: 1; }
+    .tela-inicio .app-conteudo > .mural-secao { grid-column: 1; grid-row: 2; }
+    .tela-inicio .inicio-rail {
+        display: grid;
+        grid-column: 2; grid-row: 1 / span 2;
+        gap: var(--esp-3);
+        align-content: start;
+        position: sticky; top: 28px;
+    }
+    .tela-inicio .inicio-rail > * { grid-column: auto; }
+    .tela-inicio .app-conteudo:has(.inicio-conferir:not(:empty)) .inicio-destaque,
+    .tela-inicio .app-conteudo:has(.inicio-conferir:not(:empty)) .inicio-conferir { grid-column: auto; margin-block: 0; }
+    /* Os círculos dos eventos ocupam a largura da coluna */
+    .tela-inicio .inicio-rail .bolhas { margin-inline: 0; padding-inline: 0; border-bottom: 0; }
+    .tela-inicio .inicio-rail .bolhas-lista { flex-wrap: wrap; row-gap: var(--esp-3); }
+}
+
 /* Transição da pílula: mola, como as outras pílulas do app */
 ::view-transition-group(lateral-pilula) { animation-duration: 0.55s; animation-timing-function: var(--mola); }
 ::view-transition-old(lateral-pilula), ::view-transition-new(lateral-pilula) { animation: none; mix-blend-mode: normal; height: 100%; }
@@ -217,4 +246,28 @@
 
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(lateral-pilula) { animation: none; }
+}
+
+/* Compromisso e conferência vêm primeiro na coluna da direita (D1) */
+@media (min-width: 1180px) {
+    .tela-inicio .inicio-rail .inicio-destaque { order: -2; }
+    .tela-inicio .inicio-rail .inicio-conferir { order: -1; }
+}
+
+/* --- D1: Agenda em duas colunas de meses, quando há espaço --------------------- */
+@media (min-width: 1280px) {
+    .tela-app.tela-agenda .app-conteudo { width: min(100% - 64px, 1040px); }
+    .tela-agenda .agenda { column-count: 2; column-gap: 48px; }
+    .tela-agenda .agenda > .agenda-mes { break-inside: avoid; }
+    .tela-agenda .agenda > .agenda-mes:first-child .agenda-mes-nome { margin-top: 0; }
+}
+
+/* --- D2: tablet (768 a 1023): uma coluna de leitura centrada, sem esticar os cartões ---------- */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .tela-app .app-conteudo { width: min(100% - 64px, 720px); margin-inline: auto; }
+}
+
+/* --- D3: o Louvor tem as mesmas quatro partes na barra lateral; a barra de abas da página sobra --- */
+@media (min-width: 1024px) {
+    .subnav[aria-label="Partes do Louvor"] { display: none; }
 }
