@@ -109,10 +109,13 @@ export function cadernoFechado() {
         h('span', { class: 'caderno-fita' }));
     // Por fora do livro, a inclinação do celular (D131); por dentro, o giro do dedo
     const inclina = h('span', { class: 'fechado-inclina' }, livro);
-    const link = h('a', { class: 'caderno-fechado', href: '#/caderno', 'aria-label': 'Abrir o Caderno do Louvor. Toque para abrir · arraste para girar', draggable: 'false' },
+    // O nome vem do conteúdo (sem aria-label): o leitor de tela ouve o mesmo
+    // "Toque para abrir" que aparece, e o desenho da capa fica de fora
+    const link = h('a', { class: 'caderno-fechado', href: '#/caderno', draggable: 'false' },
+        h('span', { class: 'sr-only' }, 'Abrir o Caderno do Louvor. '),
         h('span', { class: 'fechado-palco' }, inclina),
-        h('span', { class: 'fechado-dica', 'aria-hidden': 'true' },
-            h('span', { class: 'dica-dedo' }), 'Toque para abrir',
+        h('span', { class: 'fechado-dica' },
+            h('span', { class: 'dica-dedo', 'aria-hidden': 'true' }), 'Toque para abrir',
             h('span', { class: 'dica-girar' }, ' · arraste para girar')));
     const sensor = ouvirInclinacao(link, (x, y) => {
         inclina.style.setProperty('--incl-y', `${(x * 22).toFixed(2)}deg`);
@@ -231,10 +234,10 @@ export function telaCaderno() {
     // com o mouse no computador), como um caderno de verdade na mão
     const mancha = h('span', { class: 'caderno-luz-mancha' });
     const luz = h('div', { class: 'caderno-luz', 'aria-hidden': 'true' }, mancha);
-    const livro = h('div', { class: `caderno-livro${dupla ? ' dupla' : ''}` }, fita, esquerda, miolo, luz, abas, capa);
-    const contador = h('p', { class: 'caderno-contador', 'aria-live': 'polite' }, ' ');
     // Primeira vez: diz como folhear (some na primeira virada)
     const dica = h('p', { class: 'caderno-dica', hidden: true }, 'Arraste a ponta da folha ou use as setas');
+    const livro = h('div', { class: `caderno-livro${dupla ? ' dupla' : ''}` }, fita, esquerda, miolo, luz, abas, dica, capa);
+    const contador = h('p', { class: 'caderno-contador', 'aria-live': 'polite' }, ' ');
     const anterior = h('button', { type: 'button', class: 'caderno-virar', 'aria-label': 'Página anterior', disabled: true }, icone('seta', 'icone'));
     const proxima = h('button', { type: 'button', class: 'caderno-virar caderno-virar-proxima', 'aria-label': 'Próxima página', disabled: true }, icone('seta', 'icone'));
     const fechar = h('button', { type: 'button', class: 'caderno-botao', 'aria-label': 'Fechar o caderno' }, icone('fechar', 'icone'));
@@ -248,7 +251,7 @@ export function telaCaderno() {
             buscar),
         h('main', { id: 'conteudo', class: 'caderno-mesa' },
             livro,
-            h('nav', { class: 'caderno-controles', 'aria-label': 'Folhear' }, anterior, contador, proxima, dica)));
+            h('nav', { class: 'caderno-controles', 'aria-label': 'Folhear' }, anterior, contador, proxima)));
 
     let paginas = [];       // { el, rotulo, culto?, branca? }
     let reais = 0;          // páginas sem a branca do fim (que só a página dupla ganha)
@@ -284,7 +287,9 @@ export function telaCaderno() {
     proxima.addEventListener('click', () => irPara(destino + passo()));
     const teclas = (e) => {
         if (!tela.isConnected) { removeEventListener('keydown', teclas); return; }
-        if (e.target.closest?.('input, textarea, dialog')) return;
+        // Com a ficha ou a busca aberta, Esc e as setas são delas (o Esc da
+        // folha não pode fechar o caderno junto)
+        if (e.target.closest?.('input, textarea, dialog') || document.querySelector('dialog[open]')) return;
         if (e.key === 'ArrowRight') { e.preventDefault(); irPara(destino + passo()); }
         if (e.key === 'ArrowLeft') { e.preventDefault(); irPara(destino - passo()); }
         if (e.key === 'Escape') fechar.click();
@@ -320,9 +325,13 @@ export function telaCaderno() {
         miolo.removeAttribute('aria-busy');
         if (erro) {
             console.error(erro);
+            // O texto manda tentar de novo: então tem onde tocar
+            const tentar = h('button', { type: 'button', class: 'papel-link papel-manuscrito' }, 'tentar de novo →');
+            tentar.addEventListener('click', () => { tentar.disabled = true; miolo.setAttribute('aria-busy', 'true'); carregar(); });
             mostrarNaMesa(folha('pag-aviso', h('div', { class: 'papel-centro' },
                 h('p', { class: 'papel-titulo' }, 'Não foi possível abrir o caderno.'),
-                h('p', { class: 'papel-texto' }, mensagemDoBanco(erro)))));
+                h('p', { class: 'papel-texto' }, mensagemDoBanco(erro)),
+                h('p', null, tentar))));
             return;
         }
         todos = cultos;
@@ -428,9 +437,20 @@ export function telaCaderno() {
         }
     }
 
+    // A página com o foco saiu da mesa (tocou num mês do sumário pelo
+    // teclado): o foco vai para a página nova, não se perde no <body>
+    function levarFoco(tinha, nova) {
+        if (!tinha) return;
+        nova.tabIndex = -1;
+        nova.focus({ preventScroll: true });
+    }
+
     function mostrarNaMesa(el) {
-        miolo.querySelector(':scope > .pag')?.remove();
+        const velha = miolo.querySelector(':scope > .pag');
+        const foco = Boolean(velha?.contains(document.activeElement));
+        velha?.remove();
         miolo.prepend(el);
+        levarFoco(foco, el);
         const r = el.querySelector('.papel-rolagem');
         if (r) r.scrollTop = 0;
         baterCarimbos(el);
@@ -441,7 +461,9 @@ export function telaCaderno() {
         if (!dupla) { esquerda.replaceChildren(); return; }
         const el = i < 0 ? guarda : paginas[i]?.el;
         if (!el || esquerda.firstChild === el) return;
+        const foco = Boolean(esquerda.firstChild?.contains(document.activeElement));
         esquerda.replaceChildren(el);
+        levarFoco(foco, el);
         const r = el.querySelector('.papel-rolagem');
         if (r) r.scrollTop = 0;
         baterCarimbos(el);
@@ -776,9 +798,10 @@ export function telaCaderno() {
     function paginaDoSumario(meses, doAno, paginaAno) {
         const musicas = new Set(doAno.flatMap((c) => c.repertorio_item.map((i) => i.musica.id)));
         const ultimo = doAno.at(-1);
-        const irUltimo = ultimo && h('button', { type: 'button', class: 'papel-link papel-manuscrito' }, 'ir para o último culto →');
+        // null (e não false) quando falta: o ?. abaixo só pula null/undefined
+        const irUltimo = ultimo ? h('button', { type: 'button', class: 'papel-link papel-manuscrito' }, 'ir para o último culto →') : null;
         irUltimo?.addEventListener('click', () => irPara(ultimo.pagina));
-        const irAno = paginaAno != null && h('button', { type: 'button', class: 'papel-link papel-manuscrito sumario-ano' }, 'o ano em músicas →');
+        const irAno = paginaAno == null ? null : h('button', { type: 'button', class: 'papel-link papel-manuscrito sumario-ano' }, 'o ano em músicas →');
         irAno?.addEventListener('click', () => irPara(paginaAno));
         const anosEl = anos.length > 1 && h('div', { class: 'papel-anos', role: 'group', 'aria-label': 'Ano do caderno' },
             anos.map((a) => {

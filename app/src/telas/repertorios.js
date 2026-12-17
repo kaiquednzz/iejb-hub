@@ -10,7 +10,10 @@ import { botaoWhatsRepertorio } from '../util/compartilhar.js';
 import { h, icone, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { mensagemDoBanco } from '../util/erros.js';
-import { hojeEmBrasilia, formatarHorario, partesDaData } from '../util/datas.js';
+import { estado } from '../util/estado.js';
+import { avisar } from '../util/folha.js';
+import { hojeEmBrasilia, formatarHorario } from '../util/datas.js';
+import { blocoData } from './inicio-eventos.js';
 import { cabecalhoApp, navLouvor } from './moldura.js';
 import { folhaOuvir } from './repertorio.js';
 import { cadernoFechado, abrirCadernoNoCulto } from './caderno.js';
@@ -91,9 +94,9 @@ export function telaRepertorios(conta) {
         if (error) {
             console.error(error);
             if (doComeco && vista) return; // falhou: fica o que já estava na tela
-            lista.replaceChildren(h('div', { class: 'estado-vazio' },
-                h('p', { class: 'estado-vazio-titulo' }, 'Não foi possível carregar os repertórios.'),
-                h('p', { class: 'estado-vazio-texto' }, mensagemDoBanco(error))));
+            // "Ver mais antigos" que falhou não apaga o que já está na tela
+            if (!doComeco) { avisar('Não foi possível carregar os mais antigos. Tente de novo.'); return; }
+            lista.replaceChildren(estado({ erro: true, titulo: 'Não foi possível carregar os repertórios', texto: mensagemDoBanco(error), aoTentar: () => carregar(true) }));
             return;
         }
         // Culto de hoje que ainda não começou não é histórico
@@ -162,12 +165,13 @@ export function telaRepertorios(conta) {
         }
 
         if (!visiveis.length) {
-            lista.replaceChildren(h('div', { class: 'estado-vazio' },
-                h('div', { class: 'estado-vazio-icone', 'aria-hidden': 'true' }, icone('historico')),
-                h('p', { class: 'estado-vazio-titulo' }, t ? 'Nada encontrado' : 'Nenhum repertório ainda'),
-                h('p', { class: 'estado-vazio-texto' }, t
+            lista.replaceChildren(estado({
+                icone: t ? 'lupa' : 'historico',
+                titulo: t ? 'Nada encontrado' : 'Nenhum repertório ainda',
+                texto: t
                     ? (acabou ? `Essa música não aparece em nenhum culto${grupo ? ' desse grupo' : ''}.` : 'Não está nos cultos carregados. Toque em "Ver mais antigos" para procurar mais para trás.')
-                    : 'Os repertórios aparecem aqui depois que o culto acontece.')));
+                    : 'Os repertórios aparecem aqui depois que o culto acontece.',
+            }));
         } else {
             // Agrupado por mês
             const meses = [];
@@ -185,15 +189,16 @@ export function telaRepertorios(conta) {
     }
 
     function cartaoCulto(culto, t, combina, i) {
-        const partes = partesDaData(culto.data);
         const grupos = gruposDe(culto).map((g) => g.nome);
         return h('li', { class: 'historico-culto', style: { '--i': Math.min(i, 8) } },
             h('div', { class: 'historico-topo' },
-                h('span', { class: 'mini-data', 'aria-hidden': 'true' }, h('span', null, partes.semana), h('strong', null, partes.dia)),
+                // A mesma folhinha da Agenda (D184); a data por extenso fica só para o leitor de tela
+                blocoData(culto.data),
                 h('div', { class: 'historico-titulos' },
                     h('h3', null, culto.nome, culto.rotulo && h('span', { class: 'rotulo-culto' }, culto.rotulo)),
                     h('p', { class: 'historico-detalhe' },
-                        `${dataCurta(culto.data)} · ${formatarHorario(culto.horario)}`,
+                        h('span', { class: 'sr-only' }, `${dataCurta(culto.data)}, `),
+                        formatarHorario(culto.horario),
                         grupos.length ? h('strong', null, ` · ${grupos.join(' + ')}`) : '')),
                 // Abrir este culto no caderno, e mandar o repertório no WhatsApp
                 h('div', { class: 'historico-acoes' }, noCaderno(culto), whatsCulto(culto))),

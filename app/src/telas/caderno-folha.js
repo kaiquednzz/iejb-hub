@@ -34,6 +34,8 @@ const pesoDaDobra = (n) => {
 function copiar(pagina) {
     const c = pagina.cloneNode(true);
     c.removeAttribute('id');
+    // A cópia é só imagem da folha virando: os botões dela não levam Tab nem clique
+    c.inert = true;
     for (const b of c.querySelectorAll('.batendo')) b.classList.remove('batendo');
     return c;
 }

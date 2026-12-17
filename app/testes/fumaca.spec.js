@@ -986,6 +986,28 @@ test('o caderno fechado gira com o dedo sem abrir; tocar abre (D130)', async ({ 
     await expect(page).toHaveURL(/#\/caderno$/);
 });
 
+test('caderno sem nenhum culto abre no Sumário, sem erro (D185)', async ({ page, simular }) => {
+    const erros = [];
+    page.on('pageerror', (e) => erros.push(e.message));
+    await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: [] });
+    await expect(page.getByRole('heading', { name: 'Sumário' })).toBeVisible();
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 1 de 2');
+    expect(erros).toEqual([]);
+});
+
+test('Esc com a ficha aberta fecha só a ficha; o segundo fecha o caderno (D185)', async ({ page, simular }) => {
+    await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
+    await page.getByRole('button', { name: 'Ir para o último culto', exact: true }).click();
+    await expect(page.locator('.caderno-contador')).toHaveText('Página 4 de 5');
+    await page.locator('.caderno-miolo > .pag .culto-musica').first().click();
+    await expect(page.getByRole('dialog', { name: 'Ficha da música' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/caderno$/);
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/#\/repertorios$/);
+});
+
 test('inclinar o celular mexe o caderno fechado (D131)', async ({ page, simular }) => {
     await simular.abrir('#/repertorios', umaConta({ louvor: true }), { culto: CULTOS_DO_CADERNO });
     await page.getByRole('link', { name: 'Abrir o Caderno do Louvor' }).scrollIntoViewIfNeeded();
