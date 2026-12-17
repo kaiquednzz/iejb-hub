@@ -10,6 +10,17 @@
 :root {
     color-scheme: light;
     /* --- 1. Primitivas ---------------------------------------------------- */
+    /* Pontos de quebra (CSS não aceita var() em @media; esta é a tabela oficial):
+         compacto  < 768   celular (ajustes finos em 359 e 380 para telas pequenas)
+         médio     >= 768  tablet: duas colunas
+         largo     >= 1024 computador: barra lateral
+         amplo     >= 1440 computador grande */
+    /* Camadas (z-index): conteúdo 0 · cabeçalho/abas 20-30 · folha 1000 · toque/toast 2000
+       O Caderno tem a própria pilha (4000-6000), isolada em .caderno-livro. */
+    --z-cabecalho: 20;
+    --z-abas: 30;
+    --z-folha: 1000;
+    --z-toast: 2000;
     --branco: #FFFFFF;
     --preto: #000000;
     --vermelho-900: #500403;

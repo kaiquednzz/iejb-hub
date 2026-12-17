@@ -398,8 +398,6 @@
     animation: pulsar 3.2s 0.8s ease-in-out infinite alternate;
 }
 @keyframes flutuar { to { translate: 0 -6px; } }
-@keyframes pulsar { from { opacity: 0.5; scale: 0.9; } to { opacity: 1; scale: 1.05; } }
-
 .instalar-corpo { display: flex; flex-direction: column; gap: 14px; }
 
 .instalar-passos {

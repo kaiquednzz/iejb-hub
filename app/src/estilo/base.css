@@ -82,11 +82,6 @@ h1[tabindex="-1"]:focus { outline: none; }
 .carregando-inicial img {
     animation: respirar 1.6s var(--ease-ios) infinite alternate;
 }
-@keyframes respirar {
-    from { opacity: 0.5; scale: 0.94; }
-    to { opacity: 1; scale: 1; }
-}
-
 .sem-js {
     padding: 24px;
     text-align: center;
@@ -130,6 +125,8 @@ html[data-troca="volta"]::view-transition-new(root) { animation: 0.24s var(--eas
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
+    /* A troca de tela (View Transitions) vive em pseudo-elementos que o `*` não alcança */
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.01ms !important; }
 }
 
 /* Tamanho do texto (D87): o app inteiro cresce junto, como o zoom do iPhone */
