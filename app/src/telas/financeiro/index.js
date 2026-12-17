@@ -129,13 +129,15 @@ export function telaFinanceiro(conta) {
         ]);
         area.removeAttribute('aria-busy');
         const erro = resumo.error || lancamentos.error || contas.error || categorias.error || contagens.error;
-        if (erro) {
-            console.error(erro);
+        // Sem erro do banco mas sem dados (resposta vazia): o mesmo aviso, em vez de quebrar ao ler `contas`
+        const semDados = !erro && !(resumo.data?.contas && lancamentos.data && contas.data && categorias.data && contagens.data);
+        if (erro || semDados) {
+            console.error(erro ?? 'Financeiro: resposta sem dados');
             const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
             botao.addEventListener('click', () => comCarregando(botao, carregar));
             area.replaceChildren(h('div', { class: 'estado-vazio' },
                 h('p', { class: 'estado-vazio-titulo' }, 'Não foi possível carregar o financeiro.'),
-                h('p', { class: 'estado-vazio-texto' }, mensagemDoBanco(erro)), botao));
+                h('p', { class: 'estado-vazio-texto' }, erro ? mensagemDoBanco(erro) : 'O servidor não devolveu os dados.'), botao));
             conteudoMes.replaceChildren();
             return;
         }

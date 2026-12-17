@@ -17,8 +17,10 @@
     --tinta-caneta: #22407A;              /* caneta azul: o que é "escrito à mão" */
     --carimbo-2: #2F6A5A;
     --carimbo-evento: #7A4F10;            /* o carimbo redondo do evento do site (D168) */
-    --capa: var(--vermelho-700);                      /* o vermelho IEJB, igual nos dois temas */
-    --capa-escura: var(--vermelho-900);
+    /* O vermelho IEJB fixo: no escuro as primitivas --vermelho-* viram coral
+       (tokens.css) e o caderno, que é um objeto, ficava cor de salmão */
+    --capa: #8F0D0B;
+    --capa-escura: #500403;
     --capa-letra: #FBEDE6;
     --mesa: var(--creme-100);
     --papel-rosto: #E9DFD2;               /* fundo das iniciais de quem não tem foto */
@@ -45,8 +47,8 @@ html[data-tema="escuro"] .tela-caderno { --mesa: #0E0D0C; --caneta-na-mesa: #A9C
 .ficha-cartao {
     --tinta-rgb: 43 36 34;
     --marca-rgb: 143 13 11;
-    --cor-marca: var(--vermelho-700);
-    --cor-marca-fundo: var(--vermelho-700);
+    --cor-marca: var(--capa);
+    --cor-marca-fundo: var(--capa);
     --cor-sobre-marca: var(--branco);
 }
 
@@ -127,7 +129,9 @@ html[data-tema="escuro"] .tela-caderno { --mesa: #0E0D0C; --caneta-na-mesa: #A9C
     rotate: 3deg;
 }
 button.caderno-fita { cursor: pointer; }
-.caderno-livro > .caderno-fita { bottom: auto; top: -7px; left: 26px; height: 46px; z-index: 4500; rotate: 0deg; }
+/* Aberto, a fita sai por cima como as abas e entra pouco no papel: comprida,
+   cobria a primeira letra do Sumário e da divisória */
+.caderno-livro > .caderno-fita { bottom: auto; top: -22px; left: 26px; height: 40px; z-index: 4500; rotate: 0deg; }
 /* Alvo maior que a fita (dedo de quem não enxerga bem) */
 button.caderno-fita::after { content: ''; position: absolute; inset: -6px -16px -10px; }
 .caderno-fita.balancando { animation: fita-balanca 0.9s cubic-bezier(0.3, 0, 0.2, 1); }
@@ -144,15 +148,17 @@ button.caderno-fita::after { content: ''; position: absolute; inset: -6px -16px 
    Descansa de lado, mostrando a lombada; o dedo gira (--giro, caderno.js). */
 
 .caderno-fechado {
-    --w: min(100vw - 110px, 290px);
+    /* Um pouco menor no celular (antes 100vw - 110px): de lado, em 3D, a
+       borda de cima encostava na busca e o livro escondia a lista inteira */
+    --w: min(100vw - 130px, 290px);
     --h: calc(var(--w) * 1.45);
     --esp: 28px;                           /* a grossura do caderno */
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 22px;
+    gap: 34px;                             /* a fita pende sem cruzar o "Toque para abrir" */
     width: 100%;
-    margin: 22px auto 40px;
+    margin: 36px auto 40px;
     color: inherit;
     text-decoration: none;
     touch-action: pan-y;                   /* de pé rola a tela; de lado gira o livro */
@@ -323,6 +329,28 @@ button.caderno-fita::after { content: ''; position: absolute; inset: -6px -16px 
 .caderno-fechado:active .fechado-dica { scale: 0.96; transition-duration: 0.12s; }
 .caderno-fechado:focus-visible { outline: none; }
 .caderno-fechado:focus-visible .fechado-dica { outline: 3px solid var(--cor-foco); outline-offset: 3px; }
+
+/* Computador largo (D185): o caderno fechado fica de pé numa coluna ao lado
+   da lista, preso ao rolar, como um livro em cima da mesa; a lista não
+   precisa mais passar por baixo dele. */
+@media (min-width: 1280px) {
+    .tela-app.tela-repertorios .app-conteudo {
+        width: min(100% - 64px, 1080px);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        column-gap: 56px;
+        align-content: start;
+    }
+    .tela-repertorios .app-conteudo > * { grid-column: 1; }
+    .tela-repertorios .app-conteudo > .caderno-fechado {
+        grid-column: 2;
+        grid-row: 1 / span 6;   /* da navegação até a lista: não abre vão na coluna da esquerda */
+        position: sticky;
+        top: 44px;
+        align-self: start;
+        margin: 56px 0 0;   /* de lado, em 3D, a quina de cima sobe: alinha com a busca */
+    }
+}
 
 /* --- A tela aberta --------------------------------------------------------- */
 
@@ -504,6 +532,8 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     position: absolute;
     inset: 0;
 }
+/* Recebe o foco só para o teclado não se perder ao virar (caderno.js); o próximo Tab já cai num botão */
+.pag:focus { outline: none; }
 .pag-papel {
     position: absolute;
     inset: 0;
@@ -724,8 +754,16 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 .busca-data:active { scale: 0.94; transition-duration: 0.12s; }
 
 /* Nos cartões dos Repertórios: abrir aquele culto no caderno */
-.historico-acoes { display: flex; gap: 8px; margin-left: auto; align-self: start; }
+/* Data | títulos | ações. A grade tinha 2 colunas para 3 peças: as ações
+   caíam embaixo da data, por acaso. No celular elas descem de propósito,
+   alinhadas com o título; do tablet em diante ficam à direita. */
+.historico-topo { grid-template-columns: auto minmax(0, 1fr); }
+.historico-acoes { display: flex; gap: 8px; grid-column: 2; align-self: start; }
 .historico-acoes .historico-whats { margin-left: 0; }
+@media (min-width: 768px) {
+    .historico-topo { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .historico-acoes { grid-column: 3; }
+}
 .historico-caderno {
     display: grid;
     place-items: center;
@@ -964,7 +1002,9 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
 }
 .pessoa-avatar.quem-rosto { width: 36px; height: 36px; font-size: 12px; border: 2px solid var(--papel); }
 .quem-rosto + .quem-rosto { margin-left: -11px; }
-.quem-resumo { flex: 1; min-width: 0; }
+/* Texto grande: os nomes descem para baixo dos rostos em vez de virar uma coluna de uma palavra */
+.quem-botao { flex-wrap: wrap; row-gap: 2px; }
+.quem-resumo { flex: 1 1 8em; min-width: 0; }
 .quem-seta { flex: none; rotate: 90deg; color: var(--papel-tinta-2); transition: rotate 0.3s var(--mola); }
 .quem-botao[aria-expanded="true"] .quem-seta { rotate: -90deg; }
 .quem-botao[aria-expanded="true"] .quem-rostos { opacity: 0.4; }
@@ -1016,26 +1056,28 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     font-variant-numeric: tabular-nums;
 }
 
-/* Primeira vez no caderno: como folhear (D130). A orelha da folha pisca junto. */
+/* Primeira vez no caderno: como folhear (D130). A orelha da folha pisca junto.
+   Fica dentro do livro, presa ao canto da orelha de que fala: embaixo dos
+   botões ela cobria a borda do caderno no computador. */
 .caderno-dica {
     position: absolute;
-    bottom: calc(100% + 14px);
-    left: 50%;
-    translate: -50% 0;
+    right: 18px;
+    bottom: 50px;
     z-index: 6000;
     width: max-content;
-    max-width: calc(100vw - 48px);
+    max-width: calc(100% - 48px);
     margin: 0;
     padding: 10px 16px;
-    border-radius: 999px;
-    background: var(--cor-texto);
-    color: var(--cor-fundo);
+    border-radius: 16px 16px 4px 16px;   /* a ponta aponta para a orelha */
+    background: var(--papel-tinta);   /* o livro não muda com o tema */
+    color: var(--papel);
     font: 600 14px/1.3 var(--fonte-texto);
     text-align: center;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+    pointer-events: none;
     animation: dica-entra 0.45s var(--mola) both;
 }
-@keyframes dica-entra { from { opacity: 0; translate: -50% 10px; } }
+@keyframes dica-entra { from { opacity: 0; translate: 0 10px; } }
 .mostrando-orelha .pag-papel::after { transform-origin: 100% 100%; animation: orelha-chama 1.2s 0.2s ease-in-out 3; }
 @keyframes orelha-chama { 50% { scale: 1.9; } }
 

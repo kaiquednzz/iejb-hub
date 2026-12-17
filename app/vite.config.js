@@ -19,7 +19,9 @@ import { defineConfig, loadEnv } from 'vite';
 // (Na prévia local ela já vale, pra pegar erro antes de subir.)
 const CSP_VALENDO = true; // D89: o log da função `csp` ficou só com o aviso de style-src-attr (liberado abaixo)
 
-const hash = (texto) => `'sha256-${createHash('sha256').update(texto).digest('base64')}'`;
+// O navegador troca CRLF por LF antes de calcular o hash: sem isso, o build
+// no Windows (checkout com CRLF) gerava hash errado e a CSP bloqueava a abertura
+const hash = (texto) => `'sha256-${createHash('sha256').update(texto.replace(/\r\n?/g, '\n')).digest('base64')}'`;
 const inlines = (html, tag) => [...html.matchAll(new RegExp(`<${tag}(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)</${tag}>`, 'g'))]
     .map((m) => m[1]).filter((c) => c.trim());
 

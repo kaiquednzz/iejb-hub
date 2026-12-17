@@ -84,7 +84,7 @@ const suave = 'cubic-bezier(0.32, 0.72, 0, 1)'; // a curva do iOS: chega devagar
 // Acende o item da rota e leva a pílula de vidro até ele. A pílula é uma só e
 // anda de onde ela estiver agora (mesmo no meio de um voo), esticando no
 // sentido do movimento e afinando na largura, como a da barra de abas do celular.
-function marcarLateral(lateral, rota, animar) {
+function marcarLateral(lateral, rota, animar, remedir = false) {
     const pilula = lateral.querySelector('.lateral-pilula');
     const alvo = [...lateral.querySelectorAll('a.lateral-item')].find((a) => a.getAttribute('href') === rota) ?? null;
     for (const a of lateral.querySelectorAll('a.lateral-item')) {
@@ -92,10 +92,11 @@ function marcarLateral(lateral, rota, animar) {
     }
     lateral.querySelector('.lateral-conta')?.[rota === '#/voce' ? 'setAttribute' : 'removeAttribute']('aria-current', 'page');
     if (!alvo) { pilula.classList.remove('visivel'); lateral.dataset.rota = ''; return; }
-    if (lateral.dataset.rota === rota && pilula.classList.contains('visivel')) return;
+    if (!lateral.offsetWidth) { pilula.classList.remove('visivel'); lateral.dataset.rota = rota; return; } // escondida (celular): mede quando aparecer
+    if (!remedir && lateral.dataset.rota === rota && pilula.classList.contains('visivel')) return;
     const caixa = lateral.getBoundingClientRect();
     const r = alvo.getBoundingClientRect();
-    const antes = pilula.classList.contains('visivel') ? pilula.getBoundingClientRect() : null;
+    const antes = pilula.classList.contains('visivel') && !remedir ? pilula.getBoundingClientRect() : null;
     Object.assign(pilula.style, {
         top: `${r.top - caixa.top + lateral.scrollTop}px`, left: `${r.left - caixa.left}px`,
         width: `${r.width}px`, height: `${r.height}px`,
@@ -123,18 +124,36 @@ function aoTocarNaLateral(e) {
 // Chamado a cada troca de tela: mostra a barra (uma vez), acende o item da rota
 // e a esconde onde não cabe (sem conta, Caderno).
 export function sincronizarLateral(conta, rota) {
-    if (!conta || rota === undefined) { if (lateralViva) lateralViva.hidden = true; return; }
+    if (!conta) { lateralViva?.remove(); lateralViva = null; return; } // saiu: nada de quem saiu fica no DOM
+    if (rota === undefined) { if (lateralViva) lateralViva.hidden = true; return; }
     if (!lateralViva || lateralViva.dataset.conta !== String(conta.id ?? '') || lateralViva.contaObj !== conta) {
         lateralViva?.remove();
         lateralViva = barraLateral(conta);
         lateralViva.contaObj = conta;
         lateralViva.dataset.conta = String(conta.id ?? '');
-        document.body.append(lateralViva);
+        // Antes do conteúdo: a ordem do Tab e do leitor de tela segue a ordem visual (barra à esquerda)
+        const app = document.getElementById('app');
+        if (app) app.before(lateralViva); else document.body.prepend(lateralViva);
+        // Mudou o tamanho (tela girada, texto maior, fonte carregada): a pílula é medida de novo
+        const barra = lateralViva;
+        new ResizeObserver(() => { if (barra.isConnected && barra.offsetWidth && barra.dataset.rota) marcarLateral(barra, barra.dataset.rota, false, true); }).observe(barra);
     }
+    atualizarContaDaLateral(lateralViva, conta);
     const eraEscondida = lateralViva.hidden;
     lateralViva.hidden = false;
     // Recém-aparecida ou escondida: posiciona sem voo
     marcarLateral(lateralViva, rota, !eraEscondida && Boolean(lateralViva.offsetWidth));
+}
+
+// O perfil edita `conta.pessoa` no lugar e o contador de pedidos muda: a barra, que agora é uma só, atualiza esses dois a cada tela
+function atualizarContaDaLateral(lateral, conta) {
+    const pessoa = conta.pessoa ?? { nome: conta.nome_informado };
+    const link = lateral.querySelector('.lateral-conta');
+    link?.querySelector('.lateral-avatar')?.replaceWith(avatar(pessoa, 'pessoa-avatar lateral-avatar'));
+    const nome = link?.querySelector('.lateral-quem-nome');
+    if (nome) nome.textContent = pessoa.apelido || pessoa.nome || 'Você';
+    const pedidos = lateral.querySelector('a.lateral-item[href="#/pessoas"]');
+    if (pedidos) { pedidos.querySelector('.lateral-contador')?.remove(); contadorDePedidos(pedidos, 'lateral-contador'); }
 }
 
 function barraLateral(conta) {

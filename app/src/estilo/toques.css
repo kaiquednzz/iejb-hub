@@ -87,7 +87,7 @@ svg.desenha { animation: icPop 0.45s var(--mola); }
     animation: festaConfete 1.15s var(--atraso) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 .festa-confete.fita { width: 6px; height: 15px; margin: -7.5px 0 0 -3px; border-radius: 2px; }
-.festa-confete[style*="var(--branco)"] { box-shadow: 0 0 0 1px rgba(143, 13, 11, 0.25); }
+.festa-confete[style*="#ffffff"] { box-shadow: 0 0 0 1px rgba(143, 13, 11, 0.25); }
 .festa-titulo, .festa-texto { position: relative; } /* na frente dos confetes */
 .festa-titulo {
     margin: 0; font-family: var(--fonte-titulo); font-size: 26px; font-weight: 700; color: var(--texto-vinho); text-align: center;

@@ -44,10 +44,10 @@ for (const rota of ROTAS) for (const [tela, w, h, tema] of TELAS) {
         const m = await page.evaluate(medir);
         if (tela === 'celular' || tela === 'computador') {
             await page.evaluate(await readFile(AXE, 'utf8'));
-            // Exceções: o axe conta como texto visível a inicial do avatar ("Escreva um aviso")
-            // e o texto da capa desenhada do Caderno; os dois são decorativos e o nome está certo.
+            // Exceção: o axe conta como texto visível a inicial do avatar ("Escreva um aviso");
+            // é decorativa e o nome está certo. (O Caderno fechado saiu daqui: o nome vem do conteúdo.)
             m.axe = await page.evaluate(async () => (await axe.run(document, { resultTypes: ['violations'] })).violations
-                .map((v) => ({ ...v, nodes: v.nodes.filter((n) => !(v.id === 'label-content-name-mismatch' && ['.mural-publicar', '.caderno-fechado'].includes(n.target[0]))) }))
+                .map((v) => ({ ...v, nodes: v.nodes.filter((n) => !(v.id === 'label-content-name-mismatch' && ['.mural-publicar'].includes(n.target[0]))) }))
                 .filter((v) => v.nodes.length)
                 .map((v) => ({ id: v.id, n: v.nodes.length, ex: v.nodes[0].target.join(' ').slice(0, 80) })));
             m.foco = [];
