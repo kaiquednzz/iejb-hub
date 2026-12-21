@@ -304,17 +304,21 @@ function mostrar(tela) {
     const meu = ++pedidoDeTela;
     if (!(tela instanceof Promise)) return trocarTela(tela);
     let provisoria = null;
+    let provisoriaNaTela = null; // promessa: a provisória já entrou na página
     const espera = setTimeout(() => {
         if (meu !== pedidoDeTela) return;
         // Demorou: a tela provisória entra já, e a de verdade troca no lugar dela
         provisoria = tela.provisoria?.() ?? telaCarregando(contaPronta);
-        trocarTela(provisoria);
+        provisoriaNaTela = trocarTela(provisoria);
     }, ESPERA_DO_PEDACO_MS);
-    tela.then((pronta) => {
+    tela.then(async (pronta) => {
         clearTimeout(espera);
         if (meu !== pedidoDeTela) return; // a pessoa já foi para outra tela
-        if (!provisoria) trocarTela(pronta);
-        else if (raiz.firstElementChild === provisoria) trocarNoLugar(pronta);
+        if (!provisoria) return trocarTela(pronta);
+        // A provisória pode ainda estar entrando (View Transition): espera ela
+        // estar na página, senão a tela de verdade seria descartada
+        await provisoriaNaTela;
+        if (meu === pedidoDeTela && raiz.firstElementChild === provisoria) trocarNoLugar(pronta);
     });
 }
 
@@ -354,18 +358,22 @@ function trocarTela(tela) {
     const sentido = tipoDeTroca(rotaAnterior, para, { computador: false });
     if (sentido === 'aba' || sentido === 'volta') rolagem = rolagens.get(para) ?? 0;
     rotaAnterior = para;
+    // Devolve quando a tela já está na página: com View Transition a troca
+    // acontece um quadro depois (o navegador fotografa a tela velha antes)
     const animar = () => {
+        let pronto = Promise.resolve();
         if (document.startViewTransition && !semMovimento && raiz.firstElementChild?.matches('.tela')) {
-            document.startViewTransition(trocar);
+            pronto = document.startViewTransition(trocar).updateCallbackDone.catch(() => {});
         } else {
             trocar();
         }
         fecharAbertura(); // a primeira tela entrou: a logo pode sair (D51)
+        return pronto;
     };
     // O toque responde na hora (D180): a tela nova entra já, com o esqueleto, e
     // os dados chegam por cima. Antes a troca esperava a rede até 350 ms e o
     // toque parecia ignorado.
-    animar();
+    return animar();
 }
 
 

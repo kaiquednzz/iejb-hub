@@ -43,6 +43,17 @@ test.describe('sem service worker (o pedaço vem da rede)', () => {
         await expect(page.locator('.tela-carregando')).toHaveCount(0);
     });
 
+    test('pedaço que chega no meio da troca animada não se perde (fica no esqueleto para sempre)', async ({ page, simular }) => {
+        // Chega logo depois da espera de 100 ms: a provisória ainda está
+        // entrando pela View Transition quando a tela de verdade fica pronta
+        await page.route(/\/assets\/financeiro-[^/]+\.js$/, async (rota) => { await new Promise((ok) => setTimeout(ok, 110)); await rota.continue(); });
+        await simular.abrir('#/inicio', TESOURARIA());
+        await expect(page.locator('.inicio-ola')).toBeVisible();
+        await page.evaluate(() => { location.hash = '#/financeiro'; });
+        await expect(page.locator('.tela-financeiro')).toBeVisible();
+        await expect(page.locator('.tela-carregando')).toHaveCount(0);
+    });
+
     test('o caderno chega com o CSS dele (caderno-aberto.css vem no pedaço)', async ({ page, simular }) => {
         await simular.abrir('#/caderno', umaConta({ louvor: true }), { culto: [] });
         await expect(page.locator('.tela-caderno')).toBeVisible();
