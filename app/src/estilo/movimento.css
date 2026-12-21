@@ -50,12 +50,26 @@ html[data-troca="encolhe"]::view-transition-new(root) { animation: 0.3s 0.1s var
     z-index: 2;
 }
 ::view-transition-image-pair(cartao) { overflow: hidden; border-radius: var(--raio-3); }
-/* Sem esticar: as duas fotos ficam presas no topo, na largura do grupo */
-::view-transition-old(cartao), ::view-transition-new(cartao) { height: auto; object-fit: none; object-position: top; }
+/* As duas fotos ficam com a largura do grupo e a altura proporcional (o
+   padrão): a tela encolhe inteira para dentro do cartão, sem esticar */
 ::view-transition-old(cartao) { animation: 0.26s ease-out both mvSome; }
 ::view-transition-new(cartao) { animation: 0.34s 0.08s var(--ease-out) both mvAparece; }
 html[data-troca="encolhe"]::view-transition-old(cartao) { animation: 0.22s ease-out both mvSome; }
 html[data-troca="encolhe"]::view-transition-new(cartao) { animation: 0.3s 0.12s var(--ease-out) both mvAparece; }
+/* O título e o "Ministério de" viajam sozinhos (um texto só, que muda de
+   tamanho e de cor no caminho), por cima do cartão que cresce */
+::view-transition-group(cartao-titulo), ::view-transition-group(cartao-sobre) {
+    animation-duration: 0.52s;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    z-index: 3;
+}
+::view-transition-old(cartao-titulo), ::view-transition-new(cartao-titulo),
+::view-transition-old(cartao-sobre), ::view-transition-new(cartao-sobre) { height: 100%; object-fit: fill; animation-duration: 0.4s; }
+/* Sem par do outro lado: some rápido no lugar, sem cruzar com nada */
+::view-transition-old(cartao-titulo):only-child, ::view-transition-old(cartao-sobre):only-child { animation: 0.12s ease-out both mvSome; }
+/* A caixa do texto abraça o texto (senão a capa larga e o h1 largo
+   esticariam a palavra no caminho) */
+.capa-ministerio .capa-nome, .capa-ministerio .capa-sobre, .casa-nome, .casa-ministerio { width: fit-content; }
 @keyframes mvSome { to { opacity: 0; } }
 @keyframes mvAparece { from { opacity: 0; } }
 

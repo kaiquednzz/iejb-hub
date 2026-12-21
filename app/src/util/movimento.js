@@ -404,11 +404,12 @@ export function trocaDoCartao(de, para) {
     if (!expandido) return null;
     if (de === expandido.de && para === expandido.para && expandido.cartao?.isConnected) {
         nomear(expandido.cartao);
+        nomearTextos(expandido.cartao, 0);
         return 'expande';
     }
     if (de === expandido.para && para === expandido.de) {
         const tela = document.querySelector('#app > .tela main');
-        if (tela) nomear(tela);
+        if (tela) { nomear(tela); nomearTextos(tela, 1); }
         return 'encolhe';
     }
     expandido = null;
@@ -419,18 +420,38 @@ export function trocaDoCartao(de, para) {
 export function cartaoNaTelaNova(tela, troca) {
     if (troca === 'expande') {
         const main = tela.querySelector('main');
-        if (main) nomear(main);
+        if (main) { nomear(main); nomearTextos(main, 1, true); }
     } else if (troca === 'encolhe') {
         const href = expandido?.para;
         expandido = null;
         const cartao = href && tela.querySelector(`a[href="${CSS.escape(href)}"]:is(${EXPANDE})`);
-        if (cartao) nomear(cartao);
+        if (cartao) { nomear(cartao); nomearTextos(cartao, 0, true); }
+    }
+    textosVelhos = {};
+}
+
+// O título (e o "Ministério de") viajam como um elemento só, da capa até o
+// topo da tela e de volta: sem eles a capa e a tela cruzavam dois "Louvor"
+// no meio do caminho. O lado novo só ganha o nome se o texto for o mesmo do
+// velho (a tela de um ministério que ainda carrega o nome não tem o que casar;
+// aí o título velho só some, rápido, ver movimento.css).
+const TEXTOS = [['.capa-nome', '.casa-nome', 'cartao-titulo'], ['.capa-sobre', '.casa-ministerio', 'cartao-sobre']];
+const textoDe = (el) => el?.firstChild?.textContent?.trim() ?? '';
+let textosVelhos = {};
+function nomearTextos(raiz, lado, novo = false) {
+    for (const par of TEXTOS) {
+        const el = raiz.querySelector(par[lado]);
+        const nome = par[2];
+        if (!el || !textoDe(el)) continue;
+        if (novo && textosVelhos[nome] !== textoDe(el)) continue;
+        if (!novo) textosVelhos[nome] = textoDe(el);
+        nomear(el, nome);
     }
 }
 
 let nomeados = [];
-function nomear(el) {
-    el.style.viewTransitionName = 'cartao';
+function nomear(el, nome = 'cartao') {
+    el.style.viewTransitionName = nome;
     nomeados.push(el);
     // O nome só vale para esta troca: dois elementos com o mesmo nome na
     // próxima troca cancelariam a transição inteira
