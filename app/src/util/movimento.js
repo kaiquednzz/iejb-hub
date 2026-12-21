@@ -50,6 +50,7 @@ export function ligarMovimento() {
     ligarEsqueletoQueVira();
     ligarCartaoQueExpande();
     ligarElastico();
+    ligarIndicadorQueEscorre();
 }
 
 // --- 1. Botão líquido ---------------------------------------------------------
@@ -359,6 +360,85 @@ function elasticoInverso(esticado, tamanho) {
     const c = ELASTICO.constante;
     const v = Math.min(esticado * 2, tamanho * 0.95);
     return (v * tamanho) / (c * (tamanho - v));
+}
+
+// --- Indicador que escorre (D187) ------------------------------------------------
+// O fundo do segmentado (Lançamentos | Resumo) e o traço das abas de texto
+// (Escala · Montar · Repertórios) não deslizam mais rígidos: a ponta da frente
+// estica até a aba nova, e a de trás vem atrás e encolhe ao chegar, como uma
+// gota de tinta. Bordas = translate (posição da esquerda) + scale (largura),
+// com a origem na esquerda; tudo no compositor.
+const ESCORRER = { estica: mola(1 - 1e-6, 0.22), assenta: mola(0.74, 0.42) };
+function quadrosQueEscorrem(a, b) {
+    // a, b: posição em "larguras de aba"; devolve os 3 quadros (esquerda, largura)
+    const d = Math.abs(b - a);
+    const direita = b > a;
+    const esq = direita ? a + 0.18 * d : a - 0.88 * d;
+    const dir = direita ? a + 1 + 0.88 * d : a + 1 - 0.18 * d;
+    return [[a, 1], [esq, dir - esq], [b, 1]];
+}
+
+function ligarIndicadorQueEscorre() {
+    // Segmentado: a posição vem da variável --ativo no style (as telas mudam)
+    const observador = new MutationObserver((registros) => {
+        for (const r of registros) {
+            const el = r.target;
+            if (!el.classList?.contains('segmentos') || menosMovimento()) continue;
+            const antes = Number(/--ativo:\s*(-?[\d.]+)/.exec(r.oldValue ?? '')?.[1]);
+            const agora = Number(el.style.getPropertyValue('--ativo'));
+            if (!Number.isFinite(antes) || !Number.isFinite(agora) || antes === agora || !el.isConnected) continue;
+            escorrerSegmento(el, antes, agora);
+        }
+    });
+    observador.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'], attributeOldValue: true });
+
+    // Abas de texto: o traço é um elemento compartilhado da troca de tela;
+    // quando a transição fica pronta, troca o deslizar reto do navegador pelo escorrer
+    const original = document.startViewTransition?.bind(document);
+    if (!original) return;
+    document.startViewTransition = (...args) => {
+        const vt = original(...args);
+        vt.ready?.then(escorrerTraco, () => {});
+        return vt;
+    };
+}
+
+function escorrerSegmento(el, a, b) {
+    el.getAnimations({ subtree: false }).forEach((x) => { if (x.effect?.pseudoElement === '::before') x.cancel(); });
+    el.classList.add('mv-escorre');
+    const q = quadrosQueEscorrem(a, b);
+    const anim = el.animate([
+        { translate: `${(q[0][0] * 100).toFixed(1)}% 0`, scale: `${q[0][1]} 1`, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+        { translate: `${(q[1][0] * 100).toFixed(1)}% 0`, scale: `${q[1][1].toFixed(3)} 1`, offset: 0.36, easing: ESCORRER.assenta.easing },
+        { translate: `${(q[2][0] * 100).toFixed(1)}% 0`, scale: `${q[2][1]} 1` },
+    ], { duration: Math.round(ESCORRER.assenta.duracao / 0.64), pseudoElement: '::before' });
+    anim.finished.then(() => el.classList.remove('mv-escorre'), () => {});
+}
+
+function escorrerTraco() {
+    if (menosMovimento()) return;
+    for (const anim of document.getAnimations()) {
+        if (anim.effect?.pseudoElement !== '::view-transition-group(subnav-traco)') continue;
+        const k = anim.effect.getKeyframes();
+        if (k.length < 2) continue;
+        const de = new DOMMatrix(k[0].transform);
+        const para = new DOMMatrix(k[k.length - 1].transform);
+        const w0 = parseFloat(k[0].width);
+        const w1 = parseFloat(k[k.length - 1].width);
+        if (!w0 || !w1 || Math.abs(de.m41 - para.m41) < 2) continue;
+        // a frente chega quase lá enquanto a traseira mal saiu do lugar
+        const [x0, x1] = [de.m41, para.m41];
+        const direita = x1 > x0;
+        const esq = direita ? x0 + 0.18 * (x1 - x0) : x0 - 0.9 * (x0 - x1);
+        const dir = direita ? x0 + w0 + 0.9 * (x1 + w1 - x0 - w0) : x0 + w0 - 0.18 * (x0 + w0 - x1 - w1);
+        const meio = new DOMMatrix([1, 0, 0, 1, esq, de.m42 + (para.m42 - de.m42) * 0.4]);
+        anim.effect.setKeyframes([
+            { ...k[0], easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+            { transform: meio.toString(), width: `${Math.max(dir - esq, Math.max(w0, w1))}px`, offset: 0.38, easing: ESCORRER.assenta.easing },
+            { ...k[k.length - 1] },
+        ]);
+        anim.effect.updateTiming({ duration: 560, easing: 'linear' });
+    }
 }
 
 // --- 3. Menu que nasce do botão ----------------------------------------------

@@ -285,6 +285,13 @@ html[data-tema="escuro"] .ilha { background: #1C1817; box-shadow: 0 10px 30px rg
 .casa-nome { transform-origin: 50% 50%; will-change: transform; }
 .casa-nome.encolhendo { position: relative; z-index: 21; }
 
+/* --- Indicador que escorre: enquanto o JS estica o fundo do segmentado, a
+   transição do CSS fica de fora (ela venceria a animação) ------------------------- */
+.segmentos::before { transform-origin: 0 50%; }
+.segmentos.mv-escorre::before { transition: none; }
+/* O traço estica sem engrossar: as fotos dele ocupam o grupo inteiro */
+::view-transition-old(subnav-traco), ::view-transition-new(subnav-traco) { width: 100%; height: 100%; object-fit: fill; }
+
 /* --- Movimento reduzido: nada disso anda ---------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
     :is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,
