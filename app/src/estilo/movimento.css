@@ -312,6 +312,24 @@ html[data-tema="escuro"] .ilha { background: #1C1817; box-shadow: 0 10px 30px rg
 .leque-instrumento .icone { width: 14px; height: 14px; vertical-align: -2px; }
 .bloco-dia-rostos.leque-aberto { opacity: 0.35; transition: opacity 0.2s ease; }
 
+/* --- Capa vinho com reflexo de vidro (ligarReflexo, util/movimento.js) --------------- */
+.mv-reflexo {
+    position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit;
+    pointer-events: none; opacity: 0; transition: opacity 0.45s ease;
+}
+.mv-reflexo.aceso { opacity: 0.75; transition-duration: 0.18s; }
+.mv-reflexo.aceso.forte { opacity: 1; }
+.mv-reflexo-mancha {
+    position: absolute; left: -130px; top: -130px; width: 260px; height: 260px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 226 206 / 0.6), rgb(255 170 140 / 0.24) 45%, transparent 72%);
+    mix-blend-mode: screen; will-change: transform;
+}
+.mv-reflexo-faixa {
+    position: absolute; left: 35%; top: -40%; width: 34%; height: 180%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.1) 38%, rgb(255 255 255 / 0.22) 50%, rgb(255 255 255 / 0.1) 62%, transparent);
+    mix-blend-mode: plus-lighter; will-change: transform; transform: rotate(18deg);
+}
+
 /* --- Movimento reduzido: nada disso anda ---------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
     :is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,

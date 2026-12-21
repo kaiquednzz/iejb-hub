@@ -14,6 +14,7 @@
 //   - sem laço ocioso: o requestAnimationFrame para quando a mola assenta
 // Sem biblioteca: Web Animations API, CSS e View Transitions (com volta).
 import '../estilo/movimento.css';
+import { h } from './dom.js';
 
 export const menosMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -51,6 +52,7 @@ export function ligarMovimento() {
     ligarCartaoQueExpande();
     ligarElastico();
     ligarIndicadorQueEscorre();
+    ligarReflexo();
 }
 
 // --- 1. Botão líquido ---------------------------------------------------------
@@ -439,6 +441,72 @@ function escorrerTraco() {
         ]);
         anim.effect.updateTiming({ duration: 560, easing: 'linear' });
     }
+}
+
+// --- Capa vinho com reflexo de vidro (D187) ---------------------------------------
+// Nas capas escuras (ministérios, compromisso, saldo, nível), o dedo acende um
+// brilho que o segue, e uma faixa de reflexo anda mais devagar (parece a luz
+// batendo num vidro por cima da capa). Sem giroscópio: só o dedo, ou o mouse
+// passando. Uma camada própria dentro da capa (o ::before já é o grão), movida
+// por transform; some quando o dedo sai.
+const COM_REFLEXO = '.capa-ministerio, .inicio-compromisso:not(.vazio, .esqueleto), .fin-saldo:not(.esqueleto), .conquistas-nivel:not(.esqueleto)';
+function ligarReflexo() {
+    let atual = null;   // { capa, camada, mancha, faixa, quadro, x, y }
+    const mouseFino = matchMedia('(hover: hover) and (pointer: fine)');
+
+    const camadaDe = (capa) => {
+        let camada = capa.querySelector(':scope > .mv-reflexo');
+        if (!camada) {
+            camada = h('span', { class: 'mv-reflexo', 'aria-hidden': 'true' }, h('span', { class: 'mv-reflexo-mancha' }), h('span', { class: 'mv-reflexo-faixa' }));
+            capa.append(camada);
+        }
+        return camada;
+    };
+    const pintar = () => {
+        const a = atual;
+        if (!a) return;
+        a.quadro = 0;
+        const r = a.capa.getBoundingClientRect();
+        const x = a.x - r.left;
+        const y = a.y - r.top;
+        a.mancha.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        a.faixa.style.transform = `translateX(${((x / r.width - 0.5) * r.width * 0.45).toFixed(1)}px) rotate(18deg)`;
+    };
+    const acender = (capa, e, forte) => {
+        if (menosMovimento()) return;
+        if (atual && atual.capa !== capa) apagar();
+        if (!atual) {
+            const camada = camadaDe(capa);
+            atual = { capa, camada, mancha: camada.firstChild, faixa: camada.lastChild, quadro: 0 };
+        }
+        atual.camada.classList.toggle('forte', forte);
+        atual.camada.classList.add('aceso');
+        mover(e);
+    };
+    const mover = (e) => {
+        if (!atual) return;
+        atual.x = e.clientX;
+        atual.y = e.clientY;
+        if (!atual.quadro) atual.quadro = requestAnimationFrame(pintar);
+    };
+    const apagar = () => {
+        if (!atual) return;
+        cancelAnimationFrame(atual.quadro);
+        atual.camada.classList.remove('aceso', 'forte');
+        atual = null;
+    };
+    document.addEventListener('pointerdown', (e) => {
+        const capa = e.target.closest?.(COM_REFLEXO);
+        if (capa) acender(capa, e, true);
+    }, { passive: true });
+    document.addEventListener('pointermove', (e) => {
+        if (atual && (e.buttons || e.pointerType !== 'mouse')) { mover(e); return; }
+        if (!mouseFino.matches) return;
+        const capa = e.target.closest?.(COM_REFLEXO);
+        if (capa) acender(capa, e, false); else apagar();
+    }, { passive: true });
+    for (const fim of ['pointerup', 'pointercancel']) document.addEventListener(fim, (e) => { if (e.pointerType !== 'mouse') apagar(); else atual?.camada.classList.remove('forte'); }, { passive: true });
+    addEventListener('scroll', () => { if (atual && !mouseFino.matches) apagar(); }, { passive: true });
 }
 
 // --- 3. Menu que nasce do botão ----------------------------------------------
