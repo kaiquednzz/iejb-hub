@@ -745,6 +745,7 @@ export function trocaDoCartao(de, para) {
     if (de === expandido.de && para === expandido.para && expandido.cartao?.isConnected) {
         nomear(expandido.cartao);
         nomearTextos(expandido.cartao, 0);
+        corDoCartao(expandido.cartao);
         return 'expande';
     }
     if (de === expandido.para && para === expandido.de) {
@@ -765,7 +766,7 @@ export function cartaoNaTelaNova(tela, troca) {
         const href = expandido?.para;
         expandido = null;
         const cartao = href && tela.querySelector(`a[href="${CSS.escape(href)}"]:is(${EXPANDE})`);
-        if (cartao) { nomear(cartao); nomearTextos(cartao, 0, true); }
+        if (cartao) { nomear(cartao); nomearTextos(cartao, 0, true); corDoCartao(cartao); }
     }
     textosVelhos = {};
 }
@@ -787,6 +788,13 @@ function nomearTextos(raiz, lado, novo = false) {
         if (!novo) textosVelhos[nome] = textoDe(el);
         nomear(el, nome);
     }
+}
+
+// A cor sólida do cartão enquanto ele cresce (a foto dele some logo no começo,
+// senão o texto da capa cruzava com o da tela, D187)
+function corDoCartao(cartao) {
+    const cor = cartao.classList.contains('capa-louvor') ? 'var(--cor-marca-fundo)' : 'var(--cor-capa-vinho)';
+    document.documentElement.style.setProperty('--mv-cartao-cor', cor);
 }
 
 let nomeados = [];
