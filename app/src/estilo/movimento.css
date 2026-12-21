@@ -239,6 +239,37 @@ html[data-tema="escuro"] .previa::backdrop { background: rgb(0 0 0 / 0.5); }
 .mv-erro { background: var(--cor-perigo, #B3261E) !important; }
 @keyframes mvGira { to { rotate: 360deg; } }
 
+/* --- Aviso estilo Dynamic Island (util/ilha.js) ------------------------------------ */
+.ilha {
+    position: fixed; inset: auto; margin: 0; border: 0;
+    top: calc(env(safe-area-inset-top) + 10px); left: 50%; translate: -50% 0;
+    z-index: 70;
+    display: none; align-items: center; justify-content: center; gap: 8px;
+    min-height: 40px; max-width: min(92vw, 420px); padding: 9px 18px;
+    border-radius: 999px;
+    background: #0D0A09; color: #fff;
+    font: 600 15px/1.3 var(--fonte-texto); text-align: center;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
+    pointer-events: none;
+    will-change: clip-path, transform;
+}
+.ilha.aberta { display: flex; view-transition-name: ilha; }
+/* Troca de tela com a ilha aberta: ela fica parada por cima (sem sumir e
+   voltar junto com a tela) */
+::view-transition-group(ilha) { animation: none; z-index: 10; }
+::view-transition-old(ilha) { display: none; }
+::view-transition-new(ilha) { animation: none; }
+html[data-tema="escuro"] .ilha { background: #1C1817; box-shadow: 0 10px 30px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+.ilha-icone:empty { display: none; }
+.ilha-texto { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ilha-icone svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ilha-anel { stroke-dasharray: 0.3 1; transform-origin: 12px 12px; animation: mvGira 0.8s linear infinite; }
+.ilha[data-tipo="pronto"] .ilha-icone { color: #6FD39B; }
+.ilha[data-tipo="erro"] .ilha-icone { color: #FF8A80; }
+@media (min-width: 1024px) {
+    .ilha { left: calc(50% + (var(--largura-lateral, 0px) + var(--vao-lateral, 0px) * 2) / 2); }
+}
+
 /* --- Movimento reduzido: nada disso anda ---------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
     :is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,
