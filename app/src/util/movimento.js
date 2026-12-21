@@ -672,3 +672,28 @@ export function encolherFoto({ origem, dialogo, atual }) {
     dialogo.append(copia);
     return copia.animate([q.grande, q.pequena], { duration: 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' });
 }
+
+// --- Vibração no toque (D187) -------------------------------------------------
+// Só nos gestos que confirmam algo (responder arrastando, botão que vira
+// confirmação, caixa que bateu). Android: navigator.vibrate. iPhone (Safari
+// 18+): não tem vibrate, mas o interruptor nativo (<input type=checkbox switch>)
+// dá um toque do motor quando muda; um interruptor escondido, mudado por um
+// <label>, faz o papel. Só funciona dentro de um toque da pessoa (o Safari
+// exige o gesto), e nunca com "reduzir movimento".
+let interruptor = null;
+const temSwitch = () => typeof HTMLInputElement !== 'undefined' && 'switch' in HTMLInputElement.prototype;
+export function vibrar(ms = 10) {
+    if (menosMovimento()) return;
+    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate(ms); } catch { /* sem motor */ } return; }
+    if (!temSwitch()) return;
+    if (!interruptor) {
+        const campo = Object.assign(document.createElement('input'), { type: 'checkbox', tabIndex: -1 });
+        campo.setAttribute('switch', '');
+        campo.setAttribute('aria-hidden', 'true');
+        interruptor = Object.assign(document.createElement('label'), { className: 'mv-vibrar' });
+        interruptor.setAttribute('aria-hidden', 'true');
+        interruptor.append(campo);
+        document.body.append(interruptor);
+    }
+    interruptor.click();
+}
