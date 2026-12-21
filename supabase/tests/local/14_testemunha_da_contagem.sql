@@ -22,6 +22,7 @@ reset role;
 select teste.ok((select token_hash <> :'tok' and token_hash is not null from public.contagem where id = :'cid'), 'D61: o segredo não fica guardado, só o hash');
 
 set role anon;
+select teste.sair();
 select public.testemunha_abrir(:'tok') as aberto \gset
 select teste.ok((:'aberto'::jsonb ->> 'situacao') = 'ok', 'D61: a testemunha abre sem login');
 select teste.ok(not (:'aberto'::jsonb ?| array['dizimos', 'ofertas', 'total', 'dizimos_centavos']), 'D61: a testemunha não vê o valor de quem contou');
@@ -51,6 +52,7 @@ set role authenticated;
 select teste.entrar('g2@teste');
 select r->>'token' as tok2, r->>'contagem' as cid2 from (select public.pedir_testemunha(current_date, null, :'caixa', 5000, 0) r) x \gset
 set role anon;
+select teste.sair();
 select public.testemunha_conferir(:'tok2', 'Zé', 1, 0), public.testemunha_conferir(:'tok2', 'Zé', 2, 0), public.testemunha_conferir(:'tok2', 'Zé', 3, 0),
        public.testemunha_conferir(:'tok2', 'Zé', 4, 0), public.testemunha_conferir(:'tok2', 'Zé', 6, 0);
 select teste.ok((public.testemunha_conferir(:'tok2', 'Zé', 5000, 0) ->> 'situacao') = 'esgotado', 'D61: depois de 5 tentativas o QR trava (nem o valor certo passa)');
@@ -58,10 +60,12 @@ set role authenticated;
 select teste.entrar('g2@teste');
 select public.renovar_testemunha(:'cid2') as tok3 \gset
 set role anon;
+select teste.sair();
 select teste.ok((public.testemunha_abrir(:'tok2') ->> 'situacao') = 'invalido', 'D61: QR novo desliga o antigo');
 reset role;
 update public.contagem set token_expira_em = now() - interval '1 minute' where id = :'cid2';
 set role anon;
+select teste.sair();
 select teste.ok((public.testemunha_conferir(:'tok3', 'Zé', 5000, 0) ->> 'situacao') = 'vencido', 'D61: QR vencido (15 min) não confere');
 
 -- Quem pode pedir --------------------------------------------------------------

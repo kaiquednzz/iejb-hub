@@ -1600,3 +1600,9 @@ test('Financeiro: saídas muito acima do normal não dizem "nada fora do normal"
     await expect(page.locator('.fin-pontos')).toContainText('Saídas 200% acima do normal (R$ 200,00)');
     await expect(page.locator('.fin-pontos')).not.toContainText('Nada fora do normal');
 });
+
+test('quem contou não confere o próprio QR (D186)', async ({ page, simular }) => {
+    await simular.abrir(`#/testemunha/${'a'.repeat(64)}`, umaConta({ cargos: ['tesouraria'] }), { rpc: { testemunha_abrir: { situacao: 'mesma_pessoa' } } });
+    await expect(page.getByText('Este QR é seu')).toBeVisible();
+    await expect(page.getByText('Quem confere é outra pessoa')).toBeVisible();
+});

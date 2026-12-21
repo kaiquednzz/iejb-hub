@@ -66,3 +66,4 @@ cenario 30_sair_do_ranking.sql
 cenario 31_eventos_no_caderno.sql
 cenario 32_colecao.sql
 cenario 33_escalas_por_ministerio.sql
+cenario 34_travas_do_admin_e_do_caixa.sql

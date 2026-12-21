@@ -29,6 +29,7 @@ export function telaTestemunha(token) {
         const { data, error } = await supabase.rpc('testemunha_abrir', { p_token: token });
         if (error) return fim('Sem conexão', 'Confira a internet e leia o QR de novo.');
         if (data.situacao === 'vencido') return fim('QR vencido', 'Peça um QR novo.');
+        if (data.situacao === 'mesma_pessoa') return fim('Este QR é seu', 'Quem confere é outra pessoa. Mostre o QR para ela.');
         if (data.situacao !== 'ok') return fim('QR já usado', 'Esta contagem já foi conferida.');
         conteudo.removeAttribute('aria-busy');
         conteudo.replaceChildren(formulario(data));
@@ -65,6 +66,7 @@ export function telaTestemunha(token) {
                     return fim('Conferido', 'Obrigado! Pode fechar esta página.');
                 }
                 if (data.situacao === 'vencido') return fim('QR vencido', 'Peça um QR novo.');
+                if (data.situacao === 'mesma_pessoa') return fim('Este QR é seu', 'Quem confere é outra pessoa. Mostre o QR para ela.');
                 if (data.situacao === 'esgotado') return fim('Muitas tentativas', 'Contem de novo e peça um QR novo.');
                 if (data.situacao !== 'nao_bateu') return fim('QR já usado', 'Essa contagem já foi conferida ou cancelada.');
                 const partes = [!data.dizimos && 'nos dízimos', !data.ofertas && 'nas ofertas'].filter(Boolean).join(' e ');

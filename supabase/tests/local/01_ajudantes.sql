@@ -51,4 +51,13 @@ begin
 end;
 $$;
 
+-- Visitante sem login de verdade: sem "sub" no JWT. (Só "set role anon" mantém
+-- o login anterior nas claims, e aí auth.uid() ainda acha que é aquela pessoa.)
+create function teste.sair()
+returns void language plpgsql security definer as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, false);
+end;
+$$;
+
 grant execute on all functions in schema teste to authenticated, anon;

@@ -43,6 +43,9 @@ const TITULOS: Record<string, string> = {
     aniversario: 'Aniversário',
     lembrete_ensaio: 'Hora de ensaiar',
     acesso_pedido: 'Pedido de acesso',
+    cargo_financeiro: 'Acesso ao caixa',
+    senha_redefinida: 'Senha redefinida',
+    contagem_sem_conferencia: 'Contagem sem conferência',
 };
 
 // Escala da Mídia (D177): o mesmo aviso, com o nome dela no título
@@ -61,6 +64,9 @@ const DESTINO: Record<string, string> = {
     oracao_orada: '/#/oracao',
     aniversario: '/#/inicio',
     acesso_pedido: '/#/pessoas',
+    cargo_financeiro: '/#/inicio',
+    senha_redefinida: '/#/inicio',
+    contagem_sem_conferencia: '/#/inicio',
 };
 
 // Lê o par de chaves; se ainda não existe, cria e guarda (uma vez na vida)

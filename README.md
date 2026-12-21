@@ -28,7 +28,7 @@ Está no ar em [`app.iejb.com.br`](https://app.iejb.com.br) (acesso só para int
 | **Louvor: Equipe** | Os grupos que revezam (G1, G2...), quem toca o quê e quem lidera. |
 | **Mídia: Escala e Montar** | A mesma escala do Louvor com duas funções por culto (Foto e vídeo, Redes sociais). A liderança monta no calendário do mês e publica; quem está escalado vê o destaque, avisa que não vai e recebe os avisos. |
 | **Eventos do site** | A comunicação cadastra os eventos no Hub; o site [iejb.com.br](https://iejb.com.br) se atualiza sozinho a cada 15 min e o evento some depois que passa. |
-| **Financeiro** | Só para a Tesouraria e quem recebeu "Vê o caixa". Entradas, saídas e transferências entre Caixa e PagBank, saldo por conta, resumo do mês e planilha para baixar. A contagem do culto passa por **dupla conferência**: quem contou escolhe quem confere, e só o valor conferido entra no caixa. Nada se apaga: erro é cancelado com motivo e fica no histórico. Dízimo só por total, **sem o nome de quem deu**. |
+| **Financeiro** | Só para a Tesouraria e quem recebeu "Vê o caixa". Entradas, saídas e transferências entre Caixa e PagBank, saldo por conta, resumo do mês e planilha para baixar. A contagem do culto pode passar por **dupla conferência**: quem contou mostra um QR e outra pessoa confere sem ver o valor; contar sozinho é permitido, mas avisa os pastores. Nada se apaga: erro é cancelado com motivo e fica no histórico. Dízimo só por total, **sem o nome de quem deu**. |
 | **Avisos** | Notificação push quando a escala ou o repertório muda, quando sai post no mural, chega pedido de oração, é aniversário de alguém amanhã e, 3 dias antes do culto, um lembrete para quem vai tocar ensaiar. Mensagem pronta para o WhatsApp como reserva. |
 | **Primeiro acesso** | Tela de boas-vindas e um tour curto que aponta onde fica cada coisa, sem forçar. |
 
@@ -42,7 +42,7 @@ Instala como app (PWA) no celular e funciona no navegador do computador, com bar
 |---|---|
 | Front-end | Vite + JavaScript puro em módulos, sem framework. A única dependência do app é o `@supabase/supabase-js`. |
 | Banco e login | Supabase (PostgreSQL 17, Auth, Storage, Edge Functions), servidor em São Paulo |
-| Segurança | Toda permissão é regra do banco (RLS e funções `security definer`), não só da tela. Ser admin, por exemplo, **não** dá acesso ao caixa. |
+| Segurança | Toda permissão é regra do banco (RLS e funções `security definer`), não só da tela. Ninguém se dá acesso ao caixa nem título de pastor, e toda mudança nesses acessos avisa os pastores. |
 | Hospedagem | Cloudflare Workers; cada push na `main` publica sozinho |
 | Custo | Planos gratuitos de tudo |
 
