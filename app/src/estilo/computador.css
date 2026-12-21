@@ -51,7 +51,7 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
-        padding: 18px 12px 10px;
+        padding: 14px 12px 8px;
         border-radius: var(--raio-l);
         background:
             linear-gradient(160deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 38%),
@@ -73,20 +73,22 @@
         align-items: center;
         gap: 10px;
         min-height: 44px;
-        margin: 0 6px 14px;
+        margin: 0 6px 8px;
         text-decoration: none;
         border-radius: var(--raio-s);
     }
     .lateral-marca img { width: auto; height: 34px; filter: var(--logo-vermelho); }
 
-    .lateral-nav { display: grid; gap: 2px; }
-    .lateral-nav ul { list-style: none; display: grid; gap: 2px; }
+    /* Sem vão entre os itens: com Louvor e Mídia a lista cabe numa tela de 900 px */
+    .lateral-nav { display: grid; gap: 0; }
+    .lateral-nav ul { list-style: none; display: grid; gap: 0; }
+    /* Rótulo de seção em frase, como na barra lateral do macOS (D171: caixa
+       alta só em abreviação de data) */
     .lateral-grupo {
-        margin: 16px 12px 4px;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        margin: 10px 12px 0;
+        font-size: 13px;
+        font-weight: 650;
+        letter-spacing: -0.005em;
         color: var(--texto-2);
     }
 
@@ -157,12 +159,20 @@
         animation: surgir 0.5s 0.4s var(--mola) backwards;
     }
 
+    /* Com a Mídia a lista cresce: a conta fica presa no pé da barra, sempre à vista */
     .lateral-conta {
+        position: sticky;
+        bottom: -10px;
+        z-index: 2;
+        background: rgb(var(--fundo-rgb));
+        border-radius: var(--raio-s);
+        /* O que passa por baixo some num degradê, sem linha dura */
+        box-shadow: 0 -14px 14px -6px rgb(var(--fundo-rgb));
         margin-top: auto;
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 10px 4px 6px 8px;
+        padding: 8px 4px 4px 8px;
         border-top: 1px solid rgb(var(--tinta-rgb) / 0.08);
     }
     .lateral-avatar { width: 38px; height: 38px; flex: none; font-size: 14px; }
@@ -171,7 +181,7 @@
     .lateral-quem-papel { font-size: 13px; color: var(--texto-2); }
 
     .lateral-links { display: flex; justify-content: center; gap: 6px; font-size: 12px; color: var(--texto-2); }
-    .lateral-links a { display: inline-flex; align-items: center; min-height: 32px; color: var(--texto-2); text-underline-offset: 3px; }
+    .lateral-links a { display: inline-flex; align-items: center; min-height: 28px; color: var(--texto-2); text-underline-offset: 3px; }
     .lateral-links a:hover { color: var(--principal); }
 
     /* --- Conteúdo ---------------------------------------------------------- */
@@ -286,4 +296,78 @@
 /* --- D3: o Louvor tem as mesmas quatro partes na barra lateral; a barra de abas da página sobra --- */
 @media (min-width: 1024px) {
     .subnav[aria-label="Partes do Louvor"] { display: none; }
+    /* 4.2: a Mídia também está na lateral (para quem a lateral mostra a Mídia) */
+    body:has(.lateral:not([hidden]) a[href="#/midia/escala"]) .subnav[aria-label="Partes da Mídia"] { display: none; }
+}
+
+/* --- Fase 6 (revê a D52): lista e detalhe lado a lado --------------------------
+   Só na Escala (Louvor e Mídia) e no Cadastro, onde quem administra alterna
+   muito entre itens. A partir de 1180 px: a lista à esquerda, o item escolhido
+   numa coluna à direita que fica parada enquanto a lista rola. Abaixo disso
+   (e no celular) nada muda: o detalhe abre embaixo do dia ou numa folha. */
+.escala-lado-a-lado:not(.ativo) > .escala-detalhe,
+.cadastro-detalhe { display: none; }
+@media (min-width: 1180px) {
+    .tela-app:has(.escala-lado-a-lado.ativo) .app-conteudo,
+    .tela-app.tela-cadastro .app-conteudo { width: min(100% - 64px, 1120px); }
+    /* Pedidos (a outra aba) continua numa coluna de leitura, alinhada à esquerda */
+    .tela-cadastro .painel-equipe:not(:has(.cadastro-lado-a-lado)) { max-width: 760px; }
+    /* O convite e as abas ficam na largura da lista, e não atravessam as duas colunas */
+    .tela-cadastro .convite-abrir, .tela-cadastro .segmentos { max-width: 420px; }
+    .escala-lado-a-lado.ativo {
+        display: grid;
+        grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+        column-gap: 40px;
+        align-items: start;
+    }
+    .escala-lado-a-lado.ativo .painel-semana { display: none; }
+    .escala-lado-a-lado.ativo .bloco-dia { min-height: 96px; }
+    /* Na coluna, um dia só ocupa a linha (o detalhe já está ao lado) */
+    .escala-lado-a-lado.ativo .dias-semana > .bloco-dia:only-child { flex: 1 1 0; }
+    .escala-detalhe {
+        position: sticky;
+        top: 28px;
+        max-height: calc(100dvh - 56px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        border-radius: var(--raio-l);
+    }
+    /* Uma superfície só, calma: o quadrado da data vira o cabeçalho do detalhe */
+    .escala-detalhe > .cartao-culto { padding: 22px 24px 24px; animation: none; }
+    .escala-detalhe .cartao-topo { gap: 16px; margin-bottom: 6px; }
+    .escala-detalhe .cartao-titulos h3 { font-size: 24px; letter-spacing: -0.03em; line-height: 1.15; }
+
+    /* Cadastro: lista à esquerda, a pessoa à direita (no lugar da folha) */
+    .cadastro-lado-a-lado {
+        display: grid;
+        grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+        column-gap: 40px;
+        align-items: start;
+    }
+    .cadastro-detalhe {
+        display: block;
+        position: sticky;
+        top: 28px;
+        max-height: calc(100dvh - 56px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        padding: 22px 24px 28px;
+        border-radius: var(--raio-l);
+        background: color-mix(in srgb, var(--cor-superficie) 82%, transparent);
+        border: 1px solid var(--vidro-borda);
+        box-shadow: var(--sombra-1), var(--brilho);
+    }
+    .cadastro-detalhe-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .cadastro-detalhe-topo h2 { font: 800 24px/1.15 var(--fonte-texto); letter-spacing: -0.03em; color: var(--cor-titulo); }
+    .cadastro-detalhe-vazio { display: grid; place-items: center; gap: 10px; min-height: 260px; text-align: center; color: var(--cor-texto-3); }
+    .cadastro-detalhe-vazio .icone { width: 32px; height: 32px; opacity: 0.5; }
+    .cadastro-detalhe-conteudo { animation: detalheEntra 0.32s var(--ease-ios) backwards; }
+    @keyframes detalheEntra { from { opacity: 0; translate: 0 6px; } }
+    /* A linha aberta fica marcada, como a seleção de uma lista do macOS */
+    .cadastro-lado-a-lado .linha-tocavel[aria-current="true"] { background: rgb(var(--marca-rgb) / 0.08); box-shadow: inset 3px 0 0 var(--cor-marca); }
+}
+@media (min-width: 1180px) and (prefers-reduced-motion: reduce) {
+    .cadastro-detalhe-conteudo { animation: none; }
 }

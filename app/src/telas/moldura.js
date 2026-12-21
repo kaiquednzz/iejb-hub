@@ -3,7 +3,8 @@ import { acenderNoAvatar } from '../util/chama.js';
 import { ligarBarraLiquida, MOLA_DA_BARRA } from '../util/barra-liquida.js';
 import { h, icone } from '../util/dom.js';
 import { supabase } from '../supabase.js';
-import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, temCargo, ePastor, veEscalaDoLouvor } from '../sessao.js';
+import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, temCargo, ePastor, veEscalaDoLouvor, serveNoMinisterio, eLiderNoMinisterio } from '../sessao.js';
+import { MIDIA } from '../util/escala.js';
 import { nomeDoTitulo } from '../util/titulos.js';
 import { avatar } from '../util/foto.js';
 import { removerAparelho } from '../util/push.js';
@@ -156,6 +157,35 @@ function atualizarContaDaLateral(lateral, conta) {
     if (pedidos) { pedidos.querySelector('.lateral-contador')?.remove(); contadorDePedidos(pedidos, 'lateral-contador'); }
 }
 
+// Os ministérios com escala na barra lateral (4.2): o Louvor e a Mídia seguem
+// o mesmo padrão (Escala, Montar, Equipe), cada um conforme o que a pessoa
+// pode. O próximo ministério com escala entra aqui sem copiar código.
+// A lateral é só atalho: cada tela confere o vínculo no banco ao abrir (D177),
+// então uma cópia da sessão velha no máximo mostra um atalho a mais por instantes.
+export function gruposDeMinisterio(conta) {
+    const grupos = [{
+        nome: 'Louvor',
+        itens: [
+            veEscalaDoLouvor(conta) && { rota: '#/escala', nome: 'Escala', icone: 'calendario' },
+            eLiderDeLouvor(conta) && { rota: '#/montar', nome: 'Montar escala', icone: 'montar' },
+            { rota: '#/repertorios', nome: 'Repertórios', icone: 'musica' },
+            { rota: '#/equipe', nome: 'Equipe', icone: 'pessoas' },
+        ],
+    }];
+    // Mídia: quem serve nela e o admin (o banco também deixa o admin ver a escala)
+    if (serveNoMinisterio(conta, MIDIA) || conta.e_administrador) {
+        grupos.push({
+            nome: MIDIA,
+            itens: [
+                { rota: '#/midia/escala', nome: 'Escala', icone: 'calendario' },
+                (eLiderNoMinisterio(conta, MIDIA) || conta.e_administrador) && { rota: '#/midia/montar', nome: 'Montar escala', icone: 'montar' },
+                { rota: '#/midia/equipe', nome: 'Equipe', icone: 'pessoas' },
+            ],
+        });
+    }
+    return grupos.map((g) => ({ ...g, itens: g.itens.filter(Boolean) }));
+}
+
 function barraLateral(conta) {
     const classe = lateralJaApareceu ? 'lateral' : 'lateral chegando';
     lateralJaApareceu = true;
@@ -163,7 +193,6 @@ function barraLateral(conta) {
         return h('a', { class: 'lateral-item', href: rota },
             icone(nomeIcone), h('span', { class: 'lateral-nome' }, nome));
     };
-    const equipe = item('#/equipe', 'Equipe', 'pessoas');
     const pessoas = conta.e_administrador ? item('#/pessoas', 'Cadastro e acessos', 'chave') : null;
     if (pessoas) contadorDePedidos(pessoas, 'lateral-contador');
     const areas = [
@@ -171,6 +200,11 @@ function barraLateral(conta) {
         cuidaDosEventos(conta) ? item('#/eventos', 'Eventos do site', 'megafone') : null,
         veFinanceiro(conta) ? item('#/financeiro', 'Financeiro', 'moeda') : null,
     ].filter(Boolean);
+    // Rótulo do grupo em frase (D171), com o nome do grupo para o leitor de tela
+    const grupo = (nome, itens) => [
+        h('p', { class: 'lateral-grupo', 'aria-hidden': 'true' }, nome),
+        h('ul', { 'aria-label': nome }, itens.map((a) => h('li', null, a))),
+    ];
     const pessoa = conta.pessoa ?? { nome: conta.nome_informado };
 
     const lateral = h('aside', { class: classe },
@@ -184,14 +218,8 @@ function barraLateral(conta) {
             item('#/ministerios', 'Ministérios', 'igreja'),
             // No computador o cabeçalho some: a oração mora aqui (D69)
             item('#/oracao', 'Oração', 'maos'),
-            h('p', { class: 'lateral-grupo', 'aria-hidden': 'true' }, 'Louvor'),
-            h('ul', { 'aria-label': 'Louvor' },
-                [veEscalaDoLouvor(conta) ? item('#/escala', 'Escala', 'calendario') : null,
-                    eLiderDeLouvor(conta) ? item('#/montar', 'Montar escala', 'montar') : null,
-                    item('#/repertorios', 'Repertórios', 'musica'),
-                    equipe].filter(Boolean).map((a) => h('li', null, a))),
-            areas.length ? h('p', { class: 'lateral-grupo', 'aria-hidden': 'true' }, 'Áreas') : null,
-            areas.length ? h('ul', { 'aria-label': 'Áreas' }, areas.map((a) => h('li', null, a))) : null),
+            gruposDeMinisterio(conta).flatMap((g) => grupo(g.nome, g.itens.map((i) => item(i.rota, i.nome, i.icone)))),
+            areas.length ? grupo('Áreas', areas) : null),
         // A conta leva à tela Você (onde mora o Sair, no fim)
         h('a', { class: 'lateral-conta', href: '#/voce' },
             avatar(pessoa, 'pessoa-avatar lateral-avatar'),
@@ -289,10 +317,11 @@ export function barraAbas(conta, rota) {
 const NOME_DA_ABA = { '#/escala': 'Escala', '#/montar': 'Montar escala', '#/repertorios': 'Repertórios', '#/equipe': 'Equipe' };
 export function navLouvor(conta, atual, ...acoes) {
     const lado = (rota, nome) => h('a', { href: rota, 'aria-current': atual === rota ? 'page' : null }, nome);
-    return h('div', { class: 'casa-topo' },
+    // Só o nome, como título grande do iOS: o "Ministério de" em cima era óbvio
+    // e empurrava a escala para baixo (4.3). Fora da Escala o título é menor.
+    return h('div', { class: `casa-topo${atual === '#/escala' ? '' : ' casa-topo-parte'}` },
         h('div', { class: 'casa-linha' },
             h('div', null,
-                h('p', { class: 'casa-ministerio' }, 'Ministério de'),
                 // O h1 da tela é o nome do ministério; o leitor de tela ouve
                 // também em qual parte está ("Louvor, Repertórios")
                 h('h1', { class: 'casa-nome', tabindex: -1 }, 'Louvor', h('span', { class: 'sr-only' }, `, ${NOME_DA_ABA[atual]}`))),
@@ -314,10 +343,9 @@ export function navMidia(atual, ...acoes) {
     const montar = lado('#/midia/montar', 'Montar');
     escala.hidden = atual !== '#/midia/escala';
     montar.hidden = atual !== '#/midia/montar';
-    const topo = h('div', { class: 'casa-topo' },
+    const topo = h('div', { class: `casa-topo${atual === '#/midia/escala' ? '' : ' casa-topo-parte'}` },
         h('div', { class: 'casa-linha' },
             h('div', null,
-                h('p', { class: 'casa-ministerio' }, 'Ministério de'),
                 h('h1', { class: 'casa-nome', tabindex: -1 }, 'Mídia', h('span', { class: 'sr-only' }, `, ${NOME_DA_ABA_MIDIA[atual]}`))),
             acoes.length ? h('div', { class: 'casa-acoes' }, acoes) : null),
         h('nav', { class: 'subnav', 'aria-label': 'Partes da Mídia' }, escala, montar, lado('#/midia/equipe', 'Equipe')));
