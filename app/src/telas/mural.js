@@ -13,6 +13,7 @@
 import { h, icone, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { abrirFolha, confirmar, avisar, anunciar } from '../util/folha.js';
+import { crescerFoto, encolherFoto } from '../util/movimento.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { hojeEmBrasilia, somarDias } from '../util/datas.js';
 import { reduzirImagem, carregar } from '../util/foto.js';
@@ -689,6 +690,19 @@ export function abrirVisorDeFotos({ titulo, urls, inicio = 0, origem }) {
         let feito = false;
         const terminar = () => { if (feito) return; feito = true; dialogo.close(); dialogo.remove(); origem?.focus({ preventScroll: true }); };
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return terminar();
+        // A foto encolhe de volta na miniatura de onde saiu (D187)
+        const miniatura = origem?.parentElement?.children[atual];
+        // O post mostra a foto em que você parou (e a volta cai nela)
+        if (miniatura && origem.parentElement.scrollWidth > origem.parentElement.clientWidth) {
+            origem.parentElement.scrollTo({ left: atual * origem.parentElement.clientWidth, behavior: 'instant' });
+        }
+        const volta = miniatura?.matches?.('.mural-foto')
+            ? encolherFoto({ origem: miniatura, dialogo, atual: trilho.children[atual]?.querySelector('img') }) : null;
+        if (volta) {
+            volta.finished.then(terminar, terminar);
+            setTimeout(terminar, 500);
+            return;
+        }
         dialogo.classList.add('saindo');
         dialogo.addEventListener('animationend', terminar, { once: true });
         setTimeout(terminar, 350);
@@ -706,6 +720,8 @@ export function abrirVisorDeFotos({ titulo, urls, inicio = 0, origem }) {
     dialogo.showModal();
     ir(inicio, false);
     pintar();
+    // A miniatura tocada cresce até a foto em tela cheia (D187)
+    crescerFoto({ origem, dialogo, alvo: trilho.children[inicio]?.querySelector('img') });
     fechar.focus();
 }
 

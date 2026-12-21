@@ -6,6 +6,7 @@
 // desliza moram aqui, para as duas escalas se comportarem igual.
 import { h } from './dom.js';
 import { hojeEmBrasilia, somarDias } from './datas.js';
+import { expandirBloco } from './movimento.js';
 
 const EASE_IOS = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const reduzirMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,8 +52,9 @@ export function semanaEmBlocos({ semana, indice, blocoDoDia, cartaoDoCulto, etiq
 
     let escolhido = null;
     let ultimo = null; // continua no fluxo enquanto o painel fecha
-    function escolher(id, manter = false) {
+    function escolher(id, manter = false, tocado = null) {
         const novo = escolhido === id && !manter ? null : id;
+        const antes = escolhido;
         const alturaAntes = escolhido ? palco.offsetHeight : 0;
         escolhido = novo;
         if (novo) ultimo = novo;
@@ -68,6 +70,11 @@ export function semanaEmBlocos({ semana, indice, blocoDoDia, cartaoDoCulto, etiq
             d.inert = !on;
         }
         painel.classList.toggle('aberto', Boolean(escolhido));
+        // Tocou num dia: o bloco derrama no painel (e fechando, volta para ele) (D187)
+        if (tocado) {
+            const id = escolhido ?? antes;
+            expandirBloco({ bloco: tocado, palco, abrindo: Boolean(escolhido), cartao: detalhes.find((d) => d.dataset.culto === id) });
+        }
         // Trocar de dia com o painel aberto: a altura desliza em vez de pular
         if (alturaAntes && escolhido && !reduzirMovimento()) {
             const alturaDepois = palco.offsetHeight;
@@ -76,7 +83,7 @@ export function semanaEmBlocos({ semana, indice, blocoDoDia, cartaoDoCulto, etiq
             }
         }
     }
-    blocos.forEach((b) => b.addEventListener('click', () => escolher(b.dataset.culto)));
+    blocos.forEach((b) => b.addEventListener('click', () => escolher(b.dataset.culto, false, b)));
     if (seletores) for (const c of semana.cultos) seletores.set(c.id, () => escolher(c.id, true));
     if (abrirPrimeiro) {
         const proximo = semana.cultos.find((c) => c.estado !== 'cancelado') ?? semana.cultos[0];
