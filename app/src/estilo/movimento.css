@@ -1,0 +1,91 @@
+/* ==========================================================================
+   Sistema de movimento (D187): quem liga é util/movimento.js
+   Só transform, opacity, filter e clip-path. "Reduzir movimento" desliga tudo
+   (no fim do arquivo).
+   ========================================================================== */
+
+/* --- 1. Botão líquido --------------------------------------------------------
+   Arrastar na horizontal estica o botão; na vertical a página continua rolando
+   (pan-y). Enquanto estica, a mola do JS manda em scale/translate: a transição
+   do CSS nesses dois ficaria atrasada em relação ao dedo. */
+:where(.botao-principal, .botao-perigo, .botao-secundario) { touch-action: pan-y; }
+.esticando { transition-property: background-color, opacity, transform; will-change: scale, translate; }
+
+/* --- 2. Esqueleto que vira conteúdo -------------------------------------------
+   O fantasma: as peças do esqueleto no mesmo lugar, se dissolvendo por cima
+   do conteúdo que chegou. Não recebe toque nem existe para o leitor de tela. */
+.mv-fantasma { position: absolute; height: 0; z-index: 1; pointer-events: none; contain: layout style; }
+.mv-fantasma-peca { position: absolute; display: block; background: var(--cor-esqueleto); }
+
+/* --- 3. Menu que nasce do botão -----------------------------------------------
+   Quem anima a caixa é o JS (sai do botão e volta para ele); a animação do CSS
+   (subir de baixo ou surgir no meio) fica desligada só nessas folhas. */
+.folha.do-botao .folha-caixa { animation: none; }
+.folha.saindo-botao::backdrop { animation: fundoSai 0.3s ease forwards; }
+
+/* --- 4. Ícone que se desenha ----------------------------------------------------
+   Os momentos-chave que já nascem com o HTML: estado vazio, deu certo
+   (cadastro feito, avisos em dia, app instalado, oração atendida, resposta
+   certa do quiz). O caminho tem pathLength=1 (util/dom.js). */
+:is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,
+:is(.oracao-status.orado, .quiz-letra) svg[data-icone="certo"] path {
+    stroke-dasharray: 1 1;
+    animation: mvDesenha 0.62s 0.12s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+.estado-icone svg { animation: mvIconeAssenta 0.5s var(--ease-out) backwards; }
+@keyframes mvDesenha { from { stroke-dashoffset: 1; } }
+@keyframes mvIconeAssenta { from { opacity: 0.4; scale: 0.88; } }
+
+/* --- 5. Cartão que expande ------------------------------------------------------
+   a) Capa de ministério → tela do ministério (View Transitions). O cartão
+   cresce até o conteúdo da tela nova; o resto da tela velha só some e o da
+   nova aparece por trás (nada empurra para o lado, que brigaria com o cartão). */
+html[data-troca="expande"]::view-transition-old(root),
+html[data-troca="encolhe"]::view-transition-old(root) { animation: 0.18s ease-out both mvSome; }
+html[data-troca="expande"]::view-transition-new(root),
+html[data-troca="encolhe"]::view-transition-new(root) { animation: 0.3s 0.1s var(--ease-out) both mvAparece; }
+::view-transition-group(cartao) {
+    animation-duration: 0.52s;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    z-index: 2;
+}
+::view-transition-image-pair(cartao) { overflow: hidden; border-radius: var(--raio-3); }
+/* Sem esticar: as duas fotos ficam presas no topo, na largura do grupo */
+::view-transition-old(cartao), ::view-transition-new(cartao) { height: auto; object-fit: none; object-position: top; }
+::view-transition-old(cartao) { animation: 0.26s ease-out both mvSome; }
+::view-transition-new(cartao) { animation: 0.34s 0.08s var(--ease-out) both mvAparece; }
+html[data-troca="encolhe"]::view-transition-old(cartao) { animation: 0.22s ease-out both mvSome; }
+html[data-troca="encolhe"]::view-transition-new(cartao) { animation: 0.3s 0.12s var(--ease-out) both mvAparece; }
+@keyframes mvSome { to { opacity: 0; } }
+@keyframes mvAparece { from { opacity: 0; } }
+
+/* b) O dia da Escala que derrama no painel */
+.mv-bloco-camada {
+    position: fixed;
+    z-index: 5;
+    border-radius: var(--raio-m, 18px);
+    /* A mesma "cara" do dia escolhido: tinta clara da marca com o aro */
+    background: var(--cor-marca-sutil);
+    box-shadow: inset 0 0 0 2px rgb(var(--marca-rgb) / 0.55);
+    transform-origin: 0 0;
+    pointer-events: none;
+    opacity: 0;
+}
+
+/* c) Foto do mural crescendo até a tela cheia: durante o voo o fundo escuro
+   aparece sozinho e a foto de verdade espera escondida debaixo da cópia */
+.mv-foto-voo { position: fixed; z-index: 3; object-fit: cover; pointer-events: none; transform-origin: 50% 50%; }
+.visor.mv-crescendo { animation: none; background: transparent; }
+.visor.mv-crescendo::backdrop { animation: mvAparece 0.3s ease-out both; }
+.visor.mv-crescendo .visor-trilho { visibility: hidden; }
+.visor.mv-crescendo :is(.visor-topo, .visor-seta) { animation: mvAparece 0.3s 0.15s ease-out both; }
+.visor.mv-encolhendo { animation: none; background: transparent; }
+.visor.mv-encolhendo::backdrop { animation: mvSome 0.32s ease-in forwards; }
+.visor.mv-encolhendo :is(.visor-trilho, .visor-topo, .visor-seta) { visibility: hidden; }
+
+/* --- Movimento reduzido: nada disso anda ---------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    :is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,
+    :is(.oracao-status.orado, .quiz-letra) svg path, .estado-icone svg { animation: none; }
+    .mv-fantasma, .mv-bloco-camada, .mv-foto-voo { display: none; }
+}
