@@ -7,6 +7,8 @@
 import { h } from './dom.js';
 import { hojeEmBrasilia, somarDias } from './datas.js';
 import { expandirBloco } from './movimento.js';
+import { ligarPrevia } from './previa.js';
+import { abrirLeque } from './leque.js';
 
 const EASE_IOS = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const reduzirMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -90,6 +92,23 @@ export function semanaEmBlocos({ semana, indice, blocoDoDia, cartaoDoCulto, etiq
     blocos.forEach((b) => b.addEventListener('click', () => {
         const aoLado = Boolean(b.closest('.escala-lado-a-lado.ativo'));
         escolher(b.dataset.culto, aoLado, aoLado ? null : b);
+    }));
+    // No dia escolhido, tocar nos rostinhos abre a equipe em leque (D187)
+    blocos.forEach((b) => b.querySelector('.bloco-dia-rostos')?.addEventListener('click', (e) => {
+        if (escolhido !== b.dataset.culto) return;   // o primeiro toque escolhe o dia
+        const pessoas = [...(detalhes.find((d) => d.dataset.culto === b.dataset.culto)?.querySelectorAll('.pessoa-link') ?? [])];
+        if (!pessoas.length) return;
+        e.stopPropagation();
+        abrirLeque(e.currentTarget, pessoas);
+    }));
+    // Segurar o dia abre a prévia do culto com as ações dele (D187)
+    blocos.forEach((b) => ligarPrevia(b, () => {
+        const cartao = detalhes.find((d) => d.dataset.culto === b.dataset.culto);
+        const presenca = cartao?.querySelector('.presenca button');
+        return { conteudo: cartao?.cloneNode(true), acoes: [
+            { rotulo: 'Abrir', icone: 'seta', aoTocar: () => { if (escolhido !== b.dataset.culto) b.click(); } },
+            presenca && { rotulo: presenca.textContent, icone: presenca.classList.contains('botao-principal') ? 'certo' : 'fechar', alvo: presenca, perigo: !presenca.classList.contains('botao-principal') },
+        ] };
     }));
     if (seletores) for (const c of semana.cultos) seletores.set(c.id, () => escolher(c.id, true));
 

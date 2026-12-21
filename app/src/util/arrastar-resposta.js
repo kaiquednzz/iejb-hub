@@ -8,6 +8,7 @@
 // tela; o gesto é atalho.
 import { h, icone } from './dom.js';
 import { mola, menosMovimento, vibrar } from './movimento.js';
+import { avisoFixo } from './ilha.js';
 
 const FOLGA = 10;           // px antes de decidir se é arrasto de lado ou rolagem
 const PONTO = 0.34;         // fração da largura para valer
@@ -124,7 +125,13 @@ export function ligarRespostaArrastando({ topo, cartao, saiu, responder }) {
             faixa.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
             barra.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: ESPERA, easing: 'linear', fill: 'forwards' });
         }
-        const enviar = () => { if (!pendente) return; limpar(); responder(vai); };
+        const enviar = () => {
+            if (!pendente) return;
+            limpar();
+            // a ilha segura "Avisando…" até o banco responder (o avisar() da resposta fecha)
+            avisoFixo('Avisando os líderes…');
+            responder(vai);
+        };
         const timer = setTimeout(enviar, ESPERA);
         // fechou o app no meio da espera: manda assim mesmo
         const aoSair = () => { if (document.visibilityState === 'hidden') enviar(); };

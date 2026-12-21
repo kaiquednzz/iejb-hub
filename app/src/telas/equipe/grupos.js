@@ -10,6 +10,7 @@ import { mensagemDoBanco } from '../../util/erros.js';
 import { caixaDeAviso } from '../moldura.js';
 import { pessoasDoLouvor, sugestoesDeInstrumento } from './dados.js';
 import { seletorInstrumentos, interruptor, linhaPessoa, selo, vazio } from './pecas.js';
+import { comConfirmacao } from '../../util/movimento.js';
 
 export function secaoGrupos(dados, ctx) {
     // Admin e líder de louvor criam grupo novo (o banco já permitia; faltava o botão)
@@ -35,14 +36,16 @@ function folhaGrupo(grupo, dados, ctx) {
         evento.preventDefault();
         const nome = entrada.value.trim();
         if (!nome) return aviso.mostrar('Dê um nome ao grupo.');
-        comCarregando(salvar, async () => {
+        comConfirmacao(salvar, async () => {   // vira ✓ (D187)
             const { error } = grupo
                 ? await supabase.from('grupo').update({ nome }).eq('id', grupo.id)
                 : await supabase.from('grupo').insert({ nome, ministerio_id: dados.ministerioId });
-            if (error) return aviso.mostrar(error.code === '23505' ? 'Já existe um grupo com esse nome.' : mensagemDoBanco(error));
+            if (error) { aviso.mostrar(error.code === '23505' ? 'Já existe um grupo com esse nome.' : mensagemDoBanco(error)); return false; }
+            return true;
+        }, () => {
             folha.fechar();
             avisar(grupo ? 'Grupo salvo.' : `${nome} criado. Agora adicione as pessoas.`);
-            await ctx.recarregar();
+            ctx.recarregar();
         });
     });
 

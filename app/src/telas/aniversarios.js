@@ -8,6 +8,7 @@ import { mensagemDoBanco } from '../util/erros.js';
 import { hojeEmBrasilia, somarDias } from '../util/datas.js';
 import { avatar, caixaDeAviso } from './moldura.js';
 import { nomeCurto } from '../sessao.js';
+import { comConfirmacao } from '../util/movimento.js';
 
 export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const DIAS_NO_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -57,21 +58,20 @@ export function folhaAniversario(conta, aoSalvar) {
 
     const gravar = async (valor) => {
         const { error } = await salvarAniversario(valor);
-        if (error) return aviso.mostrar(mensagemDoBanco(error));
+        if (error) { aviso.mostrar(mensagemDoBanco(error)); return false; }
         conta.pessoa.aniversario_dia = valor?.dia ?? null;
         conta.pessoa.aniversario_mes = valor?.mes ?? null;
-        folha.fechar();
-        avisar(valor ? 'Aniversário salvo.' : 'Aniversário removido.');
-        aoSalvar?.();
+        return true;
     };
+    const depois = (valor) => () => { folha.fechar(); avisar(valor ? 'Aniversário salvo.' : 'Aniversário removido.'); aoSalvar?.(); };
     form.addEventListener('submit', (e) => {
         e.preventDefault();
         aviso.limpar();
         const valor = campos.valor();
         if (!valor) return aviso.mostrar('Escolha o dia e o mês.');
-        comCarregando(salvar, () => gravar(valor));
+        comConfirmacao(salvar, () => gravar(valor), depois(valor));   // vira ✓ (D187)
     });
-    tirar?.addEventListener('click', () => comCarregando(tirar, () => gravar(null)));
+    tirar?.addEventListener('click', () => comCarregando(tirar, async () => { if (await gravar(null)) depois(null)(); }));
 }
 
 // --- No Início: quem faz aniversário hoje e amanhã ---------------------------

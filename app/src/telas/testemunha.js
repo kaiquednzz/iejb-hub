@@ -8,8 +8,8 @@
 import { h, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { molduraEntrada, caixaDeAviso } from './moldura.js';
-import { lerReais } from './financeiro/util.js';
-import { comemorar } from '../util/comemorar.js';
+import { lerReais, reais } from './financeiro/util.js';
+import { momentoQueBateu } from '../util/movimento.js';
 
 const DATA = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
@@ -62,7 +62,8 @@ export function telaTestemunha(token) {
                 const { data, error } = await supabase.rpc('testemunha_conferir', { p_token: token, p_nome: n, p_dizimos: d, p_ofertas: o });
                 if (error) return aviso.mostrar('Não foi possível conferir agora. Confira a internet e tente de novo.');
                 if (data.situacao === 'bateu') {
-                    comemorar('Bateu!', 'Obrigado pela ajuda!');
+                    // Os dois valores se encaixam no total e o ✓ se desenha (D187): solene, sem festa
+                    await momentoQueBateu({ campos: [dizimos.entrada, ofertas.entrada], total: reais(d + o), legenda: 'Bateu. Obrigado pela ajuda!' });
                     return fim('Conferido', 'Obrigado! Pode fechar esta página.');
                 }
                 if (data.situacao === 'vencido') return fim('QR vencido', 'Peça um QR novo.');

@@ -8,6 +8,7 @@ import { cabecalhoApp, avatar } from './moldura.js';
 import { nomeCurto } from '../sessao.js';
 import { comemorar } from '../util/comemorar.js';
 import { secaoColecao } from './colecao.js';
+import { odometro } from '../util/odometro.js';
 
 // Os estágios do fogo do logo (Q29). O total nunca cai.
 export const NIVEIS = [
@@ -93,12 +94,12 @@ export function telaConquistas(conta) {
         return h('section', { class: 'conquistas-nivel', 'aria-label': `Nível ${n.nome}, ${pts(total)}` },
             h('span', { class: 'conquistas-rotulo' }, `Nível ${n.indice + 1} de ${NIVEIS.length}`),
             h('span', { class: 'conquistas-nome' }, n.nome),
-            h('span', { class: 'conquistas-total' }, pts(total)),
+            h('span', { class: 'conquistas-total' }, odometro(String(total), { chave: 'pontos-total' }), total === 1 ? ' ponto' : ' pontos'),   // rola (D187)
             h('span', { class: 'conquistas-barra', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100,
                 'aria-valuenow': Math.round(n.progresso * 100), 'aria-label': n.proximo ? `Caminho até ${n.proximo.nome}` : 'Nível máximo' }, barra),
             h('span', { class: 'conquistas-falta' },
                 n.proximo ? `Faltam ${pts(n.proximo.faltam)} para ${n.proximo.nome}` : 'Você chegou no nível mais alto'),
-            h('span', { class: 'conquistas-mes' }, `Este mês: ${pts(mes)}`));
+            h('span', { class: 'conquistas-mes' }, 'Este mês: ', odometro(String(mes), { chave: 'pontos-mes' }), mes === 1 ? ' ponto' : ' pontos'));
     }
 
     function secaoRanking(linhas) {

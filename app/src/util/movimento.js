@@ -14,6 +14,7 @@
 //   - sem laço ocioso: o requestAnimationFrame para quando a mola assenta
 // Sem biblioteca: Web Animations API, CSS e View Transitions (com volta).
 import '../estilo/movimento.css';
+import { h } from './dom.js';
 
 export const menosMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -50,6 +51,8 @@ export function ligarMovimento() {
     ligarEsqueletoQueVira();
     ligarCartaoQueExpande();
     ligarElastico();
+    ligarIndicadorQueEscorre();
+    ligarReflexo();
 }
 
 // --- 1. Botão líquido ---------------------------------------------------------
@@ -361,6 +364,151 @@ function elasticoInverso(esticado, tamanho) {
     return (v * tamanho) / (c * (tamanho - v));
 }
 
+// --- Indicador que escorre (D187) ------------------------------------------------
+// O fundo do segmentado (Lançamentos | Resumo) e o traço das abas de texto
+// (Escala · Montar · Repertórios) não deslizam mais rígidos: a ponta da frente
+// estica até a aba nova, e a de trás vem atrás e encolhe ao chegar, como uma
+// gota de tinta. Bordas = translate (posição da esquerda) + scale (largura),
+// com a origem na esquerda; tudo no compositor.
+const ESCORRER = { estica: mola(1 - 1e-6, 0.22), assenta: mola(0.74, 0.42) };
+function quadrosQueEscorrem(a, b) {
+    // a, b: posição em "larguras de aba"; devolve os 3 quadros (esquerda, largura)
+    const d = Math.abs(b - a);
+    const direita = b > a;
+    const esq = direita ? a + 0.18 * d : a - 0.88 * d;
+    const dir = direita ? a + 1 + 0.88 * d : a + 1 - 0.18 * d;
+    return [[a, 1], [esq, dir - esq], [b, 1]];
+}
+
+function ligarIndicadorQueEscorre() {
+    // Segmentado: a posição vem da variável --ativo no style (as telas mudam)
+    const observador = new MutationObserver((registros) => {
+        for (const r of registros) {
+            const el = r.target;
+            if (!el.classList?.contains('segmentos') || menosMovimento()) continue;
+            const antes = Number(/--ativo:\s*(-?[\d.]+)/.exec(r.oldValue ?? '')?.[1]);
+            const agora = Number(el.style.getPropertyValue('--ativo'));
+            if (!Number.isFinite(antes) || !Number.isFinite(agora) || antes === agora || !el.isConnected) continue;
+            escorrerSegmento(el, antes, agora);
+        }
+    });
+    observador.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'], attributeOldValue: true });
+
+    // Abas de texto: o traço é um elemento compartilhado da troca de tela;
+    // quando a transição fica pronta, troca o deslizar reto do navegador pelo escorrer
+    const original = document.startViewTransition?.bind(document);
+    if (!original) return;
+    document.startViewTransition = (...args) => {
+        const vt = original(...args);
+        vt.ready?.then(escorrerTraco, () => {});
+        return vt;
+    };
+}
+
+function escorrerSegmento(el, a, b) {
+    el.getAnimations({ subtree: false }).forEach((x) => { if (x.effect?.pseudoElement === '::before') x.cancel(); });
+    el.classList.add('mv-escorre');
+    const q = quadrosQueEscorrem(a, b);
+    const anim = el.animate([
+        { translate: `${(q[0][0] * 100).toFixed(1)}% 0`, scale: `${q[0][1]} 1`, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+        { translate: `${(q[1][0] * 100).toFixed(1)}% 0`, scale: `${q[1][1].toFixed(3)} 1`, offset: 0.36, easing: ESCORRER.assenta.easing },
+        { translate: `${(q[2][0] * 100).toFixed(1)}% 0`, scale: `${q[2][1]} 1` },
+    ], { duration: Math.round(ESCORRER.assenta.duracao / 0.64), pseudoElement: '::before' });
+    anim.finished.then(() => el.classList.remove('mv-escorre'), () => {});
+}
+
+function escorrerTraco() {
+    if (menosMovimento()) return;
+    for (const anim of document.getAnimations()) {
+        if (anim.effect?.pseudoElement !== '::view-transition-group(subnav-traco)') continue;
+        const k = anim.effect.getKeyframes();
+        if (k.length < 2) continue;
+        const de = new DOMMatrix(k[0].transform);
+        const para = new DOMMatrix(k[k.length - 1].transform);
+        const w0 = parseFloat(k[0].width);
+        const w1 = parseFloat(k[k.length - 1].width);
+        if (!w0 || !w1 || Math.abs(de.m41 - para.m41) < 2) continue;
+        // a frente chega quase lá enquanto a traseira mal saiu do lugar
+        const [x0, x1] = [de.m41, para.m41];
+        const direita = x1 > x0;
+        const esq = direita ? x0 + 0.18 * (x1 - x0) : x0 - 0.9 * (x0 - x1);
+        const dir = direita ? x0 + w0 + 0.9 * (x1 + w1 - x0 - w0) : x0 + w0 - 0.18 * (x0 + w0 - x1 - w1);
+        const meio = new DOMMatrix([1, 0, 0, 1, esq, de.m42 + (para.m42 - de.m42) * 0.4]);
+        anim.effect.setKeyframes([
+            { ...k[0], easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+            { transform: meio.toString(), width: `${Math.max(dir - esq, Math.max(w0, w1))}px`, offset: 0.38, easing: ESCORRER.assenta.easing },
+            { ...k[k.length - 1] },
+        ]);
+        anim.effect.updateTiming({ duration: 560, easing: 'linear' });
+    }
+}
+
+// --- Capa vinho com reflexo de vidro (D187) ---------------------------------------
+// Nas capas escuras (ministérios, compromisso, saldo, nível), o dedo acende um
+// brilho que o segue, e uma faixa de reflexo anda mais devagar (parece a luz
+// batendo num vidro por cima da capa). Sem giroscópio: só o dedo, ou o mouse
+// passando. Uma camada própria dentro da capa (o ::before já é o grão), movida
+// por transform; some quando o dedo sai.
+const COM_REFLEXO = '.capa-ministerio, .inicio-compromisso:not(.vazio, .esqueleto), .fin-saldo:not(.esqueleto), .conquistas-nivel:not(.esqueleto)';
+function ligarReflexo() {
+    let atual = null;   // { capa, camada, mancha, faixa, quadro, x, y }
+    const mouseFino = matchMedia('(hover: hover) and (pointer: fine)');
+
+    const camadaDe = (capa) => {
+        let camada = capa.querySelector(':scope > .mv-reflexo');
+        if (!camada) {
+            camada = h('span', { class: 'mv-reflexo', 'aria-hidden': 'true' }, h('span', { class: 'mv-reflexo-mancha' }), h('span', { class: 'mv-reflexo-faixa' }));
+            capa.append(camada);
+        }
+        return camada;
+    };
+    const pintar = () => {
+        const a = atual;
+        if (!a) return;
+        a.quadro = 0;
+        const r = a.capa.getBoundingClientRect();
+        const x = a.x - r.left;
+        const y = a.y - r.top;
+        a.mancha.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        a.faixa.style.transform = `translateX(${((x / r.width - 0.5) * r.width * 0.45).toFixed(1)}px) rotate(18deg)`;
+    };
+    const acender = (capa, e, forte) => {
+        if (menosMovimento()) return;
+        if (atual && atual.capa !== capa) apagar();
+        if (!atual) {
+            const camada = camadaDe(capa);
+            atual = { capa, camada, mancha: camada.firstChild, faixa: camada.lastChild, quadro: 0 };
+        }
+        atual.camada.classList.toggle('forte', forte);
+        atual.camada.classList.add('aceso');
+        mover(e);
+    };
+    const mover = (e) => {
+        if (!atual) return;
+        atual.x = e.clientX;
+        atual.y = e.clientY;
+        if (!atual.quadro) atual.quadro = requestAnimationFrame(pintar);
+    };
+    const apagar = () => {
+        if (!atual) return;
+        cancelAnimationFrame(atual.quadro);
+        atual.camada.classList.remove('aceso', 'forte');
+        atual = null;
+    };
+    document.addEventListener('pointerdown', (e) => {
+        const capa = e.target.closest?.(COM_REFLEXO);
+        if (capa) acender(capa, e, true);
+    }, { passive: true });
+    document.addEventListener('pointermove', (e) => {
+        if (atual && (e.buttons || e.pointerType !== 'mouse')) { mover(e); return; }
+        if (!mouseFino.matches) return;
+        const capa = e.target.closest?.(COM_REFLEXO);
+        if (capa) acender(capa, e, false); else apagar();
+    }, { passive: true });
+    for (const fim of ['pointerup', 'pointercancel']) document.addEventListener(fim, (e) => { if (e.pointerType !== 'mouse') apagar(); else atual?.camada.classList.remove('forte'); }, { passive: true });
+    addEventListener('scroll', () => { if (atual && !mouseFino.matches) apagar(); }, { passive: true });
+}
+
 // --- 3. Menu que nasce do botão ----------------------------------------------
 // Quem abriu a folha? O último elemento tocado (até 1 s antes). No iPhone o
 // botão nem ganha foco ao ser tocado, então activeElement não serve.
@@ -597,6 +745,7 @@ export function trocaDoCartao(de, para) {
     if (de === expandido.de && para === expandido.para && expandido.cartao?.isConnected) {
         nomear(expandido.cartao);
         nomearTextos(expandido.cartao, 0);
+        corDoCartao(expandido.cartao);
         return 'expande';
     }
     if (de === expandido.para && para === expandido.de) {
@@ -617,7 +766,7 @@ export function cartaoNaTelaNova(tela, troca) {
         const href = expandido?.para;
         expandido = null;
         const cartao = href && tela.querySelector(`a[href="${CSS.escape(href)}"]:is(${EXPANDE})`);
-        if (cartao) { nomear(cartao); nomearTextos(cartao, 0, true); }
+        if (cartao) { nomear(cartao); nomearTextos(cartao, 0, true); corDoCartao(cartao); }
     }
     textosVelhos = {};
 }
@@ -639,6 +788,13 @@ function nomearTextos(raiz, lado, novo = false) {
         if (!novo) textosVelhos[nome] = textoDe(el);
         nomear(el, nome);
     }
+}
+
+// A cor sólida do cartão enquanto ele cresce (a foto dele some logo no começo,
+// senão o texto da capa cruzava com o da tela, D187)
+function corDoCartao(cartao) {
+    const cor = cartao.classList.contains('capa-louvor') ? 'var(--cor-marca-fundo)' : 'var(--cor-capa-vinho)';
+    document.documentElement.style.setProperty('--mv-cartao-cor', cor);
 }
 
 let nomeados = [];
@@ -771,4 +927,166 @@ export function vibrar(ms = 10) {
         document.body.append(interruptor);
     }
     interruptor.click();
+}
+
+// --- Botão que vira confirmação (D187) ------------------------------------------
+// Para os "Salvar" e "Publicar" dos formulários: ao tocar, o botão encolhe até
+// um círculo (recorte, sem mexer no layout), gira enquanto o banco pensa e,
+// quando dá certo, desenha o ✓ e vibra; só então a folha fecha (depois). Se
+// der errado, treme e volta a ser botão (a mensagem de erro fica no aviso do
+// formulário, como sempre).
+//   comConfirmacao(botao, async () => { ...; return true /* deu certo */ }, () => folha.fechar())
+// acao devolve true quando deu certo; false, nada ou erro lançado = não deu.
+export async function comConfirmacao(botao, acao, depois = null) {
+    botao.disabled = true;
+    botao.setAttribute('aria-busy', 'true');
+    const animar = !menosMovimento() && botao.isConnected;
+    let camada = null;
+    let recorte = null;
+    if (animar) {
+        const w = botao.offsetWidth;
+        const h = botao.offsetHeight;
+        const lado = (w - h) / 2;
+        camada = criarCamadaDeEnvio();
+        botao.classList.add('mv-enviando');
+        botao.append(camada);
+        recorte = botao.animate(
+            [{ clipPath: `inset(0px 0px round ${h / 2}px)` }, { clipPath: `inset(0px ${lado}px round ${h / 2}px)` }],
+            { duration: 360, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' });
+    } else botao.classList.add('carregando');
+    let ok = false;
+    try { ok = Boolean(await acao()); } catch (erro) { console.error(erro); ok = false; }
+    const fim = () => {
+        botao.disabled = false;
+        botao.removeAttribute('aria-busy');
+        botao.classList.remove('carregando', 'mv-enviando', 'mv-deu-certo');
+        camada?.remove();
+        recorte?.cancel();
+    };
+    if (!animar) { fim(); if (ok) depois?.(); return ok; }
+    // espera o círculo fechar antes de mostrar o resultado (resposta rápida demais piscaria)
+    await recorte.finished.catch(() => {});
+    if (ok) {
+        botao.classList.add('mv-deu-certo');
+        vibrar(14);
+        await desenharIcone(camada.querySelector('.mv-envio-certo'), { duracao: 380 })?.finished.catch(() => {});
+        await new Promise((r) => setTimeout(r, 260));
+        depois?.();
+        // se o botão continua na tela (não estava numa folha), volta a ser botão
+        if (botao.isConnected) await voltarABotao(botao, recorte);
+        fim();
+        return true;
+    }
+    vibrar([8, 40, 8]);
+    botao.classList.add('mv-erro');
+    await botao.animate([{ translate: '0' }, { translate: '-7px 0' }, { translate: '6px 0' }, { translate: '-4px 0' }, { translate: '2px 0' }, { translate: '0' }],
+        { duration: 380, easing: 'ease-out' }).finished.catch(() => {});
+    botao.classList.remove('mv-erro');
+    botao.disabled = false;              // já volta tocável (e sem o "apagado" do desativado)
+    botao.removeAttribute('aria-busy');
+    await voltarABotao(botao, recorte);
+    fim();
+    return false;
+}
+
+function criarCamadaDeEnvio() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'mv-envio');
+    svg.setAttribute('aria-hidden', 'true');
+    const anel = document.createElementNS(ns, 'circle');
+    Object.entries({ cx: 12, cy: 12, r: 9, pathLength: 1, class: 'mv-envio-anel' }).forEach(([k, v]) => anel.setAttribute(k, v));
+    const certo = document.createElementNS(ns, 'g');
+    certo.setAttribute('class', 'mv-envio-certo');
+    const caminho = document.createElementNS(ns, 'path');
+    caminho.setAttribute('d', 'M6.5 12.5l3.6 3.6L17.5 8.6');
+    caminho.setAttribute('pathLength', '1');
+    certo.append(caminho);
+    svg.append(anel, certo);
+    return svg;
+}
+
+function voltarABotao(botao, recorte) {
+    const h = botao.offsetHeight;
+    const lado = (botao.offsetWidth - h) / 2;
+    recorte?.cancel();
+    const volta = mola(0.7, 0.42);
+    botao.classList.remove('mv-enviando', 'mv-deu-certo');
+    botao.querySelector('.mv-envio')?.remove();
+    return botao.animate([{ clipPath: `inset(0px ${lado}px round ${h / 2}px)` }, { clipPath: `inset(0px 0px round ${h / 2}px)` }],
+        { duration: volta.duracao, easing: volta.easing }).finished.catch(() => {});
+}
+
+// --- A conferência que bateu (D187) ------------------------------------------------
+// Na tela da testemunha, quando o banco diz "bateu": os dois valores que a
+// pessoa digitou saem dos campos, vão para o meio e se encaixam num só (o
+// total); um anel se fecha em volta e o ✓ se desenha. Um momento calmo, de
+// confiança (sem confete): depois a camada se dissolve e fica a tela de fim.
+// campos: os <input> de onde os valores saem; total: o texto do total.
+export function momentoQueBateu({ campos, total, legenda = 'Conferido' }) {
+    vibrar(18);
+    const reduzido = menosMovimento();
+    const ns = 'http://www.w3.org/2000/svg';
+    const selo = document.createElementNS(ns, 'svg');
+    selo.setAttribute('viewBox', '0 0 64 64');
+    selo.setAttribute('class', 'mv-bateu-selo');
+    selo.setAttribute('aria-hidden', 'true');
+    const anel = document.createElementNS(ns, 'circle');
+    Object.entries({ cx: 32, cy: 32, r: 29, pathLength: 1 }).forEach(([k, v]) => anel.setAttribute(k, v));
+    const certo = document.createElementNS(ns, 'path');
+    certo.setAttribute('d', 'M20 33l8.5 8.5L45 24');
+    certo.setAttribute('pathLength', '1');
+    selo.append(anel, certo);
+    const valor = h('p', { class: 'mv-bateu-total' }, total);
+    const texto = h('p', { class: 'mv-bateu-legenda' }, legenda);
+    const camada = h('div', { class: 'mv-bateu', role: 'status' }, selo, valor, texto);
+    document.body.append(camada);
+    if (reduzido) return new Promise((ok) => setTimeout(() => { camada.remove(); ok(); }, 1200));
+
+    // As duas fichas saem dos campos, param lado a lado acima do total e
+    // escorregam uma para a outra até virar o total
+    const centro = valor.getBoundingClientRect();
+    const cx = centro.left + centro.width / 2;
+    const cy = centro.top + centro.height / 2;
+    const DUR = 1300;
+    const voos = campos.filter((c) => c?.value).map((c, i, todos) => {
+        const r = c.getBoundingClientRect();
+        const ficha = h('span', { class: 'mv-bateu-ficha' }, `R$ ${c.value}`);
+        camada.append(ficha);
+        const f = ficha.getBoundingClientRect();
+        const deX = r.left + 8 - f.left;
+        const deY = r.top + r.height / 2 - f.top - f.height / 2;
+        const sozinha = todos.length === 1;
+        const meioX = sozinha ? cx - f.width / 2 : (i === 0 ? cx - 8 - f.width : cx + 8);   // lado a lado, um vão no meio
+        const paradoX = meioX - f.left;
+        const paradoY = cy - 58 - f.top - f.height / 2;
+        const juntoX = cx - f.width / 2 - f.left;
+        const juntoY = cy - f.top - f.height / 2;
+        return ficha.animate([
+            { transform: `translate(${deX}px, ${deY}px)`, opacity: 0, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+            { transform: `translate(${paradoX}px, ${paradoY}px)`, opacity: 1, offset: 0.42 },
+            { transform: `translate(${paradoX}px, ${paradoY}px)`, opacity: 1, offset: 0.58, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
+            { transform: `translate(${juntoX}px, ${juntoY}px) scale(0.82)`, opacity: 0 },
+        ], { duration: DUR, delay: i * 60, fill: 'both' });
+    });
+    camada.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+    const encaixe = mola(0.7, 0.4);
+    valor.animate([{ opacity: 0, transform: 'scale(0.88)' }, { opacity: 1, transform: 'none' }], { duration: encaixe.duracao, delay: DUR * 0.86, easing: encaixe.easing, fill: 'backwards' });
+    anel.animate([{ strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: 0.97, opacity: 1, offset: 0.04 }, { strokeDashoffset: 0, opacity: 1 }], { duration: 700, delay: DUR * 0.9, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
+    certo.animate([{ strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: 0.95, opacity: 1, offset: 0.05 }, { strokeDashoffset: 0, opacity: 1 }], { duration: 420, delay: DUR * 0.9 + 560, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
+    texto.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: DUR * 0.9 + 800, easing: 'ease-out', fill: 'backwards' });
+    setTimeout(() => vibrar(12), DUR * 0.9 + 600);
+    void voos;
+    return new Promise((ok) => {
+        let feito = false;
+        const sair = () => {
+            if (feito) return;
+            feito = true;
+            camada.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => camada.remove(), () => camada.remove());
+            ok();
+        };
+        camada.addEventListener('click', sair);
+        setTimeout(sair, 3700);
+    });
 }

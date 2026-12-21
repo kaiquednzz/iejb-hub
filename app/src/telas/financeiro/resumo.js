@@ -14,6 +14,7 @@ import { h, icone } from '../../util/dom.js';
 import { supabase } from '../../supabase.js';
 import { hojeEmBrasilia } from '../../util/datas.js';
 import { reais, MESES, nomeDoMes, primeiroDoMes, somarMeses } from './util.js';
+import { odometro } from '../../util/odometro.js';
 import { botaoRelatorio } from './relatorio.js';
 import { carregarFechamento, blocoFechamento } from './fechamento.js';
 
@@ -153,7 +154,9 @@ function montar(r, dados, irParaMes) {
         return [h('p', { class: 'fin-vazio' }, `Nada lançado em ${nomeMes(r.mes)}. O resumo aparece assim que houver lançamentos.`)];
     }
     const quando = r.emAndamento ? `Até agora em ${nomeMes(r.mes)}` : `Em ${nomeMes(r.mes)}`;
-    const frase = resultado >= 0 ? `sobrou ${reais(resultado)}` : `faltou ${reais(-resultado)}`;
+    // Os valores rolam como odômetro ao trocar de mês, no sentido da troca (D187)
+    const rola = (v, chave) => odometro(reais(v), { chave, ordem: r.mes });
+    const frase = [resultado >= 0 ? 'sobrou ' : 'faltou ', rola(Math.abs(resultado), 'fin-resultado')];
 
     const vSai = variacao(saidas, r.mediaSaidas);
     // Saídas bem acima do normal viram ponto de atenção: aqui não repete
@@ -165,7 +168,7 @@ function montar(r, dados, irParaMes) {
     return [
         h('section', { class: `fin-an-topo ${resultado >= 0 ? 'positivo' : 'negativo'}`, 'aria-label': 'Resultado do mês' },
             h('p', { class: 'fin-an-frase' }, `${quando}, `, h('strong', null, frase), '.'),
-            h('p', { class: 'fin-an-detalhe' }, `Entrou ${reais(entradas)} e saiu ${reais(saidas)}.`),
+            h('p', { class: 'fin-an-detalhe' }, 'Entrou ', rola(entradas, 'fin-entrou'), ' e saiu ', rola(saidas, 'fin-saiu'), '.'),
             comparacao && h('p', { class: 'fin-an-detalhe' }, comparacao)),
         r.fechamento && blocoFechamento(r.fechamento, dados),
         graficoMeses(r, irParaMes),

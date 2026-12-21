@@ -6,6 +6,7 @@
 // para o botão que abriu quando fecha.
 import { h, icone } from './dom.js';
 import { origemDoToque, nascerDoBotao, voltarAoBotao } from './movimento.js';
+import { avisarNaIlha, avisoFixo } from './ilha.js';
 
 let contador = 0;
 
@@ -155,31 +156,11 @@ export function confirmar({ titulo, texto, botao = 'Confirmar', perigo = false }
 }
 
 // Mensagem curta que aparece e some sozinha ("Salvo", "Pedido aprovado").
-// role=status: o leitor de tela lê sem roubar o foco.
-// É um popover para ir à "camada de cima" do navegador: sem isso, com uma
-// folha aberta (o <dialog> também mora lá), o aviso ficaria escondido atrás.
-let caixaToast;
+// Desde a D187 é a pílula do topo, estilo Dynamic Island (util/ilha.js).
 export function avisar(texto) {
-    const comPopover = typeof HTMLElement.prototype.showPopover === 'function';
-    if (!caixaToast) {
-        caixaToast = h('div', { class: 'toast', role: 'status', popover: comPopover ? 'manual' : null });
-        document.body.append(caixaToast);
-    }
-    caixaToast.textContent = texto;
-    caixaToast.classList.remove('visivel');
-    if (comPopover) {
-        // Esconder e mostrar de novo põe o aviso acima da folha aberta mais recente
-        if (caixaToast.matches(':popover-open')) caixaToast.hidePopover();
-        caixaToast.showPopover();
-    }
-    void caixaToast.offsetWidth; // reinicia a animação se dois avisos vierem seguidos
-    caixaToast.classList.add('visivel');
-    clearTimeout(caixaToast.timer);
-    caixaToast.timer = setTimeout(() => {
-        caixaToast.classList.remove('visivel');
-        if (comPopover) setTimeout(() => caixaToast.matches(':popover-open') && caixaToast.hidePopover(), 400);
-    }, 2600);
+    avisarNaIlha(texto);
 }
+export { avisoFixo };
 
 // Fala algo só para o leitor de tela (sem aviso na tela).
 let caixaAnuncio;
