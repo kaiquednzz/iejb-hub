@@ -17,6 +17,7 @@ import { cabecalhoApp } from '../moldura.js';
 import { reais, nomeDoMes, primeiroDoMes, somarMeses, dataCurta, FORMAS, nomeDe, NATUREZA, nomeConta } from './util.js';
 import { blocoResumo } from './resumo.js';
 import { folhaLancar, folhaDetalhe, folhaAjustes, folhaCancelarContagem, folhaQR } from './lancar.js';
+import { odometro } from '../../util/odometro.js';
 
 const DIA_SEMANA = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const rotuloDia = (iso) => {
@@ -90,7 +91,7 @@ export function telaFinanceiro(conta) {
         if (!dados) return;
         conteudoMes.replaceChildren(...(vista === 'resumo'
             ? [blocoResumo(dados, mes, irParaMes)]
-            : [blocoMes(dados), blocoLancamentos(dados, (l) => folhaDetalhe(l, dados, conta, carregar))]).filter(Boolean));
+            : [blocoMes(dados, mes), blocoLancamentos(dados, (l) => folhaDetalhe(l, dados, conta, carregar))]).filter(Boolean));
     }
 
     // O gráfico do resumo leva direto a um mês
@@ -234,14 +235,16 @@ function blocoContagens(dados, recarregar, conta) {
 // --- Mês --------------------------------------------------------------------
 // Na lista do mês, só os três números (D182): para onde foi e de onde veio,
 // com a comparação com os meses anteriores, ficam no Resumo, sem repetir.
-function blocoMes(dados) {
+function blocoMes(dados, mes) {
     const { entradas, saidas, por_categoria: cats } = dados.resumo;
     const resultado = entradas - saidas;
+    // Os números rolam como odômetro ao trocar de mês, no sentido da troca (D187)
+    const rola = (texto, chave) => odometro(texto, { chave, ordem: mes });
     return h('section', { class: 'fin-resumo', 'aria-label': 'Resumo do mês' },
         h('dl', { class: 'fin-numeros' },
-            h('div', { class: 'entrada' }, h('dt', null, 'Entrou'), h('dd', null, `+ ${reais(entradas)}`)),
-            h('div', { class: 'saida' }, h('dt', null, 'Saiu'), h('dd', null, `− ${reais(saidas)}`)),
-            h('div', { class: resultado >= 0 ? 'positivo' : 'negativo' }, h('dt', null, resultado >= 0 ? 'Sobrou' : 'Faltou'), h('dd', null, reais(Math.abs(resultado))))),
+            h('div', { class: 'entrada' }, h('dt', null, 'Entrou'), h('dd', null, rola(`+ ${reais(entradas)}`, 'fin-mes-entrou'))),
+            h('div', { class: 'saida' }, h('dt', null, 'Saiu'), h('dd', null, rola(`− ${reais(saidas)}`, 'fin-mes-saiu'))),
+            h('div', { class: resultado >= 0 ? 'positivo' : 'negativo' }, h('dt', null, resultado >= 0 ? 'Sobrou' : 'Faltou'), h('dd', null, rola(reais(Math.abs(resultado)), 'fin-mes-sobrou')))),
         !cats.length && h('p', { class: 'fin-vazio' }, 'Nada lançado neste mês.'),
     );
 }
