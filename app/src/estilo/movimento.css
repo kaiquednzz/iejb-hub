@@ -173,6 +173,10 @@ html[data-troca="encolhe"]::view-transition-new(cartao) { animation: 0.3s 0.12s 
 .resposta-desfazer-botao { color: inherit; font-weight: 700; }
 .resposta-tempo { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: currentColor; opacity: 0.45; transform-origin: 0 50%; }
 
+/* --- Elástico nas bordas (fora do iPhone, que já tem o nativo) ------------------ */
+html.mv-elastico-pagina, html.mv-elastico-pagina body { overscroll-behavior-y: none; }
+html.mv-elastico .folha-caixa { overscroll-behavior: none; }
+
 /* --- Movimento reduzido: nada disso anda ---------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
     :is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,

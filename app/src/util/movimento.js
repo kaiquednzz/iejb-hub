@@ -49,6 +49,7 @@ export function ligarMovimento() {
     ligarBotaoLiquido();
     ligarEsqueletoQueVira();
     ligarCartaoQueExpande();
+    ligarElastico();
 }
 
 // --- 1. Botão líquido ---------------------------------------------------------
@@ -284,6 +285,80 @@ function tirarGota(botao) {
     botao.style.transition = 'none';
     botao.classList.remove('com-gota');
     requestAnimationFrame(() => botao.style.removeProperty('transition'));
+}
+
+// --- Elástico nas bordas (D187) ------------------------------------------------
+// Puxar além do fim (o fim da página, ou o fim de uma folha, ou uma folha que
+// nem rola) estica o conteúdo com resistência, e soltar volta com mola. O
+// iPhone já faz isso sozinho em toda rolagem: lá fica o nativo (fazer por cima
+// brigaria com ele). No resto (Android, que só tem o brilho/esticar do
+// sistema) quem faz é aqui, com overscroll-behavior desligado no contêiner.
+// O topo da página é do puxar para atualizar; o topo da folha, do arrastar
+// para fechar: aqui só a borda de baixo.
+export const iPhone = () => /iP(hone|ad|od)/.test(navigator.platform ?? '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ELASTICO = { volta: mola(0.78, 0.4), constante: 0.42 };
+
+function ligarElastico() {
+    if (!('ontouchstart' in window) || iPhone()) return;
+    // A página só no app instalado: no navegador o puxar e o esticar nativos ficam
+    const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    document.documentElement.classList.add('mv-elastico');
+    if (instalado) document.documentElement.classList.add('mv-elastico-pagina');
+    let puxada = null;   // { rolador, alvo, y0, ativo, desloc, altura }
+
+    const noFim = (r) => (r === document.scrollingElement
+        ? innerHeight + scrollY >= r.scrollHeight - 1
+        : r.scrollTop + r.clientHeight >= r.scrollHeight - 1);
+
+    addEventListener('touchstart', (e) => {
+        puxada = null;
+        if (e.touches.length !== 1 || menosMovimento()) return;
+        const caixa = e.target.closest?.('.folha-caixa');
+        const dialogoAberto = document.querySelector('dialog[open]');
+        if (!caixa && (dialogoAberto || !instalado)) return;
+        if (e.target.closest?.('input, textarea, select, [data-sem-puxar], .montar-area, .visor')) return;
+        const rolador = caixa ?? document.scrollingElement;
+        const alvo = caixa ? caixa.querySelector('.folha-conteudo') : document.querySelector('#app > .tela main');
+        if (!alvo) return;
+        // pega do meio: uma volta em andamento para onde está
+        const atual = new DOMMatrix(getComputedStyle(alvo).transform).m42 || 0;
+        alvo.getAnimations().forEach((a) => a.cancel());
+        if (atual) alvo.style.transform = `translateY(${atual}px)`;
+        puxada = { rolador, alvo, y0: null, desloc: atual, altura: caixa ? caixa.clientHeight : innerHeight };
+    }, { passive: true });
+
+    addEventListener('touchmove', (e) => {
+        const p = puxada;
+        if (!p) return;
+        const y = e.touches[0].clientY;
+        if (p.y0 === null) {
+            if (!noFim(p.rolador)) return;
+            p.y0 = y + (p.desloc ? elasticoInverso(-p.desloc, p.altura) : 0);
+            if (!p.desloc) return;
+        }
+        const dy = y - p.y0;            // negativo = puxando para cima, além do fim
+        if (dy >= 0) { p.y0 = null; if (p.desloc) { p.desloc = 0; p.alvo.style.transform = ''; } return; }
+        p.desloc = -elastico(-dy, p.altura, ELASTICO.constante) * 0.5;
+        p.alvo.style.transform = `translateY(${p.desloc.toFixed(1)}px)`;
+    }, { passive: true });
+
+    const soltar = () => {
+        const p = puxada;
+        puxada = null;
+        if (!p?.desloc) return;
+        p.alvo.style.transform = '';
+        p.alvo.animate([{ transform: `translateY(${p.desloc}px)` }, { transform: 'translateY(0px)' }],
+            { duration: ELASTICO.volta.duracao, easing: ELASTICO.volta.easing });
+    };
+    addEventListener('touchend', soltar, { passive: true });
+    addEventListener('touchcancel', soltar, { passive: true });
+}
+// Quanto de dedo dá esse tanto de esticado (para retomar sem salto):
+// o inverso de elastico() (com o * 0.5 desfeito)
+function elasticoInverso(esticado, tamanho) {
+    const c = ELASTICO.constante;
+    const v = Math.min(esticado * 2, tamanho * 0.95);
+    return (v * tamanho) / (c * (tamanho - v));
 }
 
 // --- 3. Menu que nasce do botão ----------------------------------------------
