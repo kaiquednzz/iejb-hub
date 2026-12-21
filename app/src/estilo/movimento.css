@@ -280,6 +280,11 @@ html[data-tema="escuro"] .ilha { background: #1C1817; box-shadow: 0 10px 30px rg
 .odo-fita { position: absolute; left: 0; top: 0; display: block; width: 100%; will-change: transform; }
 .odo-fita > span { display: block; height: 1lh; margin-bottom: 0.7em; text-align: center; }  /* o vão esconde o vizinho */
 
+/* --- Título grande que encolhe (util/rolagem.js) -------------------------------------
+   Enquanto viaja até o cabeçalho, passa por cima dele (senão sumiria atrás). */
+.casa-nome { transform-origin: 50% 50%; will-change: transform; }
+.casa-nome.encolhendo { position: relative; z-index: 21; }
+
 /* --- Movimento reduzido: nada disso anda ---------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
     :is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,
