@@ -585,9 +585,12 @@ html:has(.tela-caderno), html:has(.tela-caderno) body { overscroll-behavior: non
     color: var(--tinta-caneta);
 }
 .musica-textos { display: flex; flex-direction: column; min-width: 0; }
-/* Uma linha por coisa (título, artista): a música inteira em duas linhas da pauta */
-.musica-titulo { font: 600 16px/var(--linha) var(--fonte-texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.musica-artista { font: 400 13px/var(--linha) var(--fonte-texto); color: var(--papel-tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Uma linha por coisa (título, artista): a música inteira em duas linhas da pauta.
+   Só no caderno: a Escala usa as mesmas classes (repertorio.js). Antes de o
+   caderno virar pedaço estas regras valiam em todo o app e, sem a --linha
+   fora do caderno, anulavam o negrito do título no repertório da Escala. */
+.tela-caderno .musica-titulo { font: 600 16px/var(--linha) var(--fonte-texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tela-caderno .musica-artista { font: 400 13px/var(--linha) var(--fonte-texto); color: var(--papel-tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .musica-nota { font-size: 19px; line-height: var(--linha); rotate: -1deg; transform-origin: left; }
 /* O tom circulado à caneta */
 .musica-tom-circulo {
