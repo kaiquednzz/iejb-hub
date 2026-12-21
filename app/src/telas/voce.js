@@ -14,6 +14,7 @@ import { abrirFolha, avisar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { supabase } from '../supabase.js';
 import { carregarColecao, vestirCarteirinha, faixaDeSelos } from '../util/colecao.js';
+import { comConfirmacao } from '../util/movimento.js';
 
 // Linha de lista: ícone, nome, texto de apoio e seta. Toda a linha é o link.
 export function linhaLista({ href, nome, texto, nomeIcone }) {
@@ -117,15 +118,15 @@ export function folhaPerfil(conta) {
         e.preventDefault();
         aviso.limpar();
         if (nome.value.trim().length < 3) return aviso.mostrar('Escreva seu nome completo.');
-        comCarregando(salvar, async () => {
+        // O botão vira ✓ quando salva; só então a folha fecha (D187)
+        comConfirmacao(salvar, async () => {
             const { error } = await supabase.rpc('atualizar_meu_nome', { p_nome: nome.value, p_apelido: apelido.value || null });
-            if (error) return aviso.mostrar(mensagemDoBanco(error));
+            if (error) { aviso.mostrar(mensagemDoBanco(error)); return false; }
             pessoa.nome = nome.value.trim().replace(/\s+/g, ' ');
             pessoa.apelido = apelido.value.trim().replace(/\s+/g, ' ') || null;
             mudou = true;
-            folha.fechar();
-            avisar('Perfil salvo.');
-        });
+            return true;
+        }, () => { folha.fechar(); avisar('Perfil salvo.'); });
     });
 }
 

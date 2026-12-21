@@ -13,7 +13,7 @@
 import { h, icone, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { abrirFolha, confirmar, avisar, anunciar } from '../util/folha.js';
-import { crescerFoto, encolherFoto } from '../util/movimento.js';
+import { crescerFoto, encolherFoto, comConfirmacao } from '../util/movimento.js';
 import { ligarPrevia } from '../util/previa.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { hojeEmBrasilia, somarDias } from '../util/datas.js';
@@ -574,9 +574,7 @@ export function blocoMural(conta, { aoCarregar } = {}) {
             };
             if (p.tipo === 'aviso' && !valores.titulo) return aviso.mostrar('O aviso precisa de título.');
             if (p.tipo === 'palavra' && !valores.texto) return aviso.mostrar('Escreva a palavra.');
-            comCarregando(salvar, async () => {
-                if (await gravar(p, valores, aviso)) { folha.fechar(); avisar('Publicação atualizada.'); }
-            });
+            comConfirmacao(salvar, () => gravar(p, valores, aviso), () => { folha.fechar(); avisar('Publicação atualizada.'); });
         });
     }
 

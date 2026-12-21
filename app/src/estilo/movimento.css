@@ -221,6 +221,24 @@ html[data-tema="escuro"] .previa::backdrop { background: rgb(0 0 0 / 0.5); }
 .previa-acao .icone { width: 20px; height: 20px; }
 .previa-acao.perigo { color: var(--cor-marca); }
 
+/* --- Botão que vira confirmação (comConfirmacao, util/movimento.js) ----------------
+   O texto some (fica no lugar, sem mexer no layout), o círculo gira, o ✓ se
+   desenha. Em erro, o botão fica da cor de perigo enquanto treme. */
+.mv-enviando { position: relative; color: transparent !important; }
+.mv-enviando:disabled, .mv-enviando[aria-busy] { opacity: 1; cursor: progress; }
+.mv-enviando > :not(.mv-envio) { opacity: 0; }
+.mv-envio {
+    position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px;
+    fill: none; stroke: var(--cor-sobre-marca, #fff); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+}
+.mv-envio-anel { stroke-dasharray: 0.28 1; opacity: 0.9; transform-origin: 12px 12px; animation: mvGira 0.75s linear infinite; }
+.mv-envio-certo path { stroke-dasharray: 1 1; stroke-dashoffset: 1; stroke-width: 2.8; }
+.mv-deu-certo .mv-envio-anel { animation: none; opacity: 0; transition: opacity 0.15s ease; }
+.mv-deu-certo .mv-envio-certo path { stroke-dashoffset: 0; }
+.mv-deu-certo { background: var(--cor-sucesso) !important; transition: background-color 0.2s ease; }
+.mv-erro { background: var(--cor-perigo, #B3261E) !important; }
+@keyframes mvGira { to { rotate: 360deg; } }
+
 /* --- Movimento reduzido: nada disso anda ---------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
     :is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,

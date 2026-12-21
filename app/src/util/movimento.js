@@ -772,3 +772,92 @@ export function vibrar(ms = 10) {
     }
     interruptor.click();
 }
+
+// --- Botão que vira confirmação (D187) ------------------------------------------
+// Para os "Salvar" e "Publicar" dos formulários: ao tocar, o botão encolhe até
+// um círculo (recorte, sem mexer no layout), gira enquanto o banco pensa e,
+// quando dá certo, desenha o ✓ e vibra; só então a folha fecha (depois). Se
+// der errado, treme e volta a ser botão (a mensagem de erro fica no aviso do
+// formulário, como sempre).
+//   comConfirmacao(botao, async () => { ...; return true /* deu certo */ }, () => folha.fechar())
+// acao devolve true quando deu certo; false, nada ou erro lançado = não deu.
+export async function comConfirmacao(botao, acao, depois = null) {
+    botao.disabled = true;
+    botao.setAttribute('aria-busy', 'true');
+    const animar = !menosMovimento() && botao.isConnected;
+    let camada = null;
+    let recorte = null;
+    if (animar) {
+        const w = botao.offsetWidth;
+        const h = botao.offsetHeight;
+        const lado = (w - h) / 2;
+        camada = criarCamadaDeEnvio();
+        botao.classList.add('mv-enviando');
+        botao.append(camada);
+        recorte = botao.animate(
+            [{ clipPath: `inset(0px 0px round ${h / 2}px)` }, { clipPath: `inset(0px ${lado}px round ${h / 2}px)` }],
+            { duration: 360, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' });
+    } else botao.classList.add('carregando');
+    let ok = false;
+    try { ok = Boolean(await acao()); } catch (erro) { console.error(erro); ok = false; }
+    const fim = () => {
+        botao.disabled = false;
+        botao.removeAttribute('aria-busy');
+        botao.classList.remove('carregando', 'mv-enviando', 'mv-deu-certo');
+        camada?.remove();
+        recorte?.cancel();
+    };
+    if (!animar) { fim(); if (ok) depois?.(); return ok; }
+    // espera o círculo fechar antes de mostrar o resultado (resposta rápida demais piscaria)
+    await recorte.finished.catch(() => {});
+    if (ok) {
+        botao.classList.add('mv-deu-certo');
+        vibrar(14);
+        await desenharIcone(camada.querySelector('.mv-envio-certo'), { duracao: 380 })?.finished.catch(() => {});
+        await new Promise((r) => setTimeout(r, 260));
+        depois?.();
+        // se o botão continua na tela (não estava numa folha), volta a ser botão
+        if (botao.isConnected) await voltarABotao(botao, recorte);
+        fim();
+        return true;
+    }
+    vibrar([8, 40, 8]);
+    botao.classList.add('mv-erro');
+    await botao.animate([{ translate: '0' }, { translate: '-7px 0' }, { translate: '6px 0' }, { translate: '-4px 0' }, { translate: '2px 0' }, { translate: '0' }],
+        { duration: 380, easing: 'ease-out' }).finished.catch(() => {});
+    botao.classList.remove('mv-erro');
+    botao.disabled = false;              // já volta tocável (e sem o "apagado" do desativado)
+    botao.removeAttribute('aria-busy');
+    await voltarABotao(botao, recorte);
+    fim();
+    return false;
+}
+
+function criarCamadaDeEnvio() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'mv-envio');
+    svg.setAttribute('aria-hidden', 'true');
+    const anel = document.createElementNS(ns, 'circle');
+    Object.entries({ cx: 12, cy: 12, r: 9, pathLength: 1, class: 'mv-envio-anel' }).forEach(([k, v]) => anel.setAttribute(k, v));
+    const certo = document.createElementNS(ns, 'g');
+    certo.setAttribute('class', 'mv-envio-certo');
+    const caminho = document.createElementNS(ns, 'path');
+    caminho.setAttribute('d', 'M6.5 12.5l3.6 3.6L17.5 8.6');
+    caminho.setAttribute('pathLength', '1');
+    certo.append(caminho);
+    svg.append(anel, certo);
+    return svg;
+}
+
+function voltarABotao(botao, recorte) {
+    const h = botao.offsetHeight;
+    const lado = (botao.offsetWidth - h) / 2;
+    recorte?.cancel();
+    const volta = mola(0.7, 0.42);
+    botao.classList.remove('mv-enviando', 'mv-deu-certo');
+    botao.querySelector('.mv-envio')?.remove();
+    return botao.animate([{ clipPath: `inset(0px ${lado}px round ${h / 2}px)` }, { clipPath: `inset(0px 0px round ${h / 2}px)` }],
+        { duration: volta.duracao, easing: volta.easing }).finished.catch(() => {});
+}
