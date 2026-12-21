@@ -1,6 +1,7 @@
 // Testes de fumaça: cada um abre uma tela como uma pessoa de verdade usaria
 // e confere o essencial. Supabase simulado (simulador.js).
 import { test, expect, umaConta, MINISTERIOS, LOUVOR, KIDS, MIDIA } from './simulador.js';
+import { PESSOAS, CONQUISTAS, RANKING, COLECAO, PERFIL_BIA, DADOS_MONTAR, DADOS_FIN, lanc } from './fixtures.js';
 
 // Nenhuma tela pode estourar erro no console
 test.beforeEach(async ({ page }, info) => {
@@ -269,14 +270,6 @@ test('botões de WhatsApp são só o logo, com nome para leitor de tela', async 
 });
 
 // --- Cadastro da igreja toda (D71) ------------------------------------------
-const PESSOAS = [
-    { id: 'p-1', nome: 'Gabi Rocha', apelido: 'Gabi', instrumentos: ['Voz'], ativa: true, foto: null, titulo: 'membro',
-        membro_ministerio: [{ ministerio_id: LOUVOR, e_lider: false, ativo: true }], cargo_pessoa: [], conta: null },
-    { id: 'p-2', nome: 'Bia Lima', apelido: 'Tia Bia', instrumentos: [], ativa: true, foto: null, titulo: 'diaconisa',
-        membro_ministerio: [{ ministerio_id: KIDS, e_lider: true, ativo: true }], cargo_pessoa: [], conta: null },
-    { id: 'p-3', nome: 'Seu Antônio', apelido: null, instrumentos: [], ativa: true, foto: null, titulo: 'presbitero',
-        membro_ministerio: [], cargo_pessoa: [], conta: null },
-];
 
 test('Louvor mostra só quem é do Louvor; Pessoas mostra a igreja toda', async ({ page, simular }) => {
     await simular.abrir('#/equipe', umaConta({ admin: true, louvor: true, lider: true }), { pessoa: PESSOAS, ministerio: MINISTERIOS });
@@ -426,19 +419,6 @@ test('Início: quem não está escalado vê só o cartão do culto', async ({ pa
     await expect(page.getByText('Seu compromisso')).toHaveCount(0);
 });
 
-const CONQUISTAS = {
-    total: 180, mes: 55, em_ministerio: false,
-    extrato: [
-        { motivo: 'servir', dia: '2026-11-22', pontos: 10, descricao: 'Serviu no Culto da Família, 22/11' },
-        { motivo: 'servir', dia: '2026-11-15', pontos: 0, descricao: 'Serviu no Culto da Família, 15/11 (já conta nos 40 do mês)' },
-        { motivo: 'acesso', dia: '2026-11-14', pontos: 1, descricao: 'Entrou no app' },
-    ],
-};
-const RANKING = [
-    { posicao: 1, pessoa_id: 'p-a', nome: 'Bia Lima', apelido: 'Bia', foto: null, pontos: 90, eu: false },
-    { posicao: 2, pessoa_id: 'p-b', nome: 'João Pedro', apelido: null, foto: null, pontos: 70, eu: false },
-    { posicao: 12, pessoa_id: 'p-eu', nome: 'Ana Souza', apelido: null, foto: null, pontos: 55, eu: true },
-];
 
 test('Conquistas: nível, ranking do mês com a minha posição e extrato (D156)', async ({ page, simular }) => {
     await simular.abrir('#/voce', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING } });
@@ -456,25 +436,6 @@ test('Conquistas: nível, ranking do mês com a minha posição e extrato (D156)
     await expect(page.getByRole('link', { name: 'Voltar para Você' })).toBeVisible();
 });
 
-// A coleção de selos (D174): Servir em Chama, Palavra em Faísca, um secreto achado
-const COLECAO = {
-    oculto: false, eu: true, fundador_aberto: false,
-    escolha: { card: 'iejb', destaque: ['servir'] },
-    cards: ['iejb'],
-    selos: [
-        { id: 'servir', tipo: 'fases', pisos: [1, 10, 50, 100], fase: 3, valor: 64, presente: false },
-        { id: 'constancia', tipo: 'fases', pisos: [4, 12, 26, 52], fase: 0, valor: 2, presente: false },
-        { id: 'palavra', tipo: 'fases', pisos: [10, 50, 150, 250], fase: 1, valor: 12, presente: false },
-        { id: 'mural', tipo: 'fases', pisos: [1, 10, 25, 52], fase: 0, valor: 0, presente: false },
-        { id: 'ministerio', tipo: 'fases', pisos: [3, 12, 24, 48], fase: 0, valor: 1, presente: false },
-        { id: 'casa', tipo: 'fases', pisos: [1, 12, 24, 36], fase: 1, valor: 4, presente: false },
-        { id: 'fundador', tipo: 'unico', pisos: [1], fase: 0, valor: null, presente: false },
-    ],
-    secretos: [{ n: 1, tem: false, quantos: 2 }, { id: 'trinta-dias', tem: true, presente: false, quantos: 1 }, { n: 3, tem: false, quantos: 0 }],
-    anos: [{ id: 'ano-2026', presente: false, quantos: 40 }],
-    quantos: { 'servir:3': 21, 'servir:4': 3, 'trinta-dias:1': 1, 'ano-2026:1': 40 },
-    quem: { servir: [{ id: 'p-bia', nome: 'Bia Lima', apelido: 'Bia', foto: null }] },
-};
 const jaViuColecao = () => localStorage.setItem('iejb-colecao-vista', JSON.stringify({ servir: 3, palavra: 1, casa: 1, 'trinta-dias': 1, 'ano-2026': 1 }));
 
 test('Conquistas: a coleção mostra selos, fases, secretos e carteirinhas (D174)', async ({ page, simular }) => {
@@ -510,7 +471,7 @@ test('Conquistas: a coleção mostra selos, fases, secretos e carteirinhas (D174
     await page.locator('dialog .folha-fechar').click();
     await expect(page.locator('dialog')).toHaveCount(0);
     // Carteirinha travada diz como liberar e não deixa usar
-    await page.getByRole('button', { name: /^Altar, travada/ }).click();
+    await page.getByRole('button', { name: /^Altar travada:/ }).click();
     await expect(page.locator('dialog')).toContainText('Para liberar: Servir em Fogo.');
     await expect(page.locator('dialog').getByRole('button', { name: 'Usar esta' })).toHaveCount(0);
 });
@@ -684,8 +645,6 @@ test('Conquistas: quem está em ministério não vê o aviso (nem "false" solto)
     await expect(page.locator('.conquistas')).not.toContainText('false');
 });
 
-const PERFIL_BIA = { id: 'p-bia', nome: 'Bia Lima', apelido: 'Bia', foto: null, titulo: 'membro', oculto: false, eu: false, perfil_oculto: false,
-    instrumentos: ['Violão'], membro_desde: '2026-03-10', total: 180, ministerios: [{ nome: 'Louvor', e_lider: true }, { nome: 'Kids', e_lider: false }] };
 
 test('Perfil: tocar no nome de quem postou abre o perfil, com nível, onde serve e os posts (D157)', async ({ page, simular }) => {
     const post = { ...PUBLICACAO, id: 'pub-b', criado_por: 'p-bia', autor: { nome: 'Bia Lima', apelido: 'Bia', foto: null }, titulo: 'Ensaio sábado', texto: null };
@@ -746,22 +705,6 @@ test('Aparência: escolher Escuro vale na hora e fica salvo', async ({ page, sim
 });
 
 // --- Montar escala em calendário (D81) ----------------------------------------
-const cultoDoMes = (id, data, horario, nome, escala = null) => ({
-    id, nome, rotulo: null, data, horario, estado: 'ativo', tipo_culto_id: 't1', tipo: { gerar_sozinho: true, grupo_padrao_id: null }, escala: escala ? [escala] : [],
-});
-const DADOS_MONTAR = {
-    culto: [
-        cultoDoMes('c1', '2026-12-06', '18:00:00', 'Culto da Família', { id: 'e1', estado: 'publicada', escala_item: [{ id: 'i1', pessoa_id: 'p-eu', instrumento_exibido: ['Violão'], origem_grupo_id: 'g2', saiu_em: null }], escala_grupo: [{ grupo_id: 'g2' }] }),
-        cultoDoMes('c2', '2026-12-08', '19:30:00', 'Culto de Oração', { id: 'e2', estado: 'publicada', escala_item: [{ id: 'i2', pessoa_id: 'p-eu', instrumento_exibido: ['Violão'], origem_grupo_id: 'g2', saiu_em: null }], escala_grupo: [{ grupo_id: 'g2' }] }),
-        cultoDoMes('c3', '2026-12-13', '18:00:00', 'Culto da Família'),
-        cultoDoMes('c4', '2026-12-15', '19:30:00', 'Culto de Oração'),
-    ],
-    grupo: [{ id: 'g2', nome: 'G2', grupo_membro: [{ pessoa_id: 'p-eu' }] }, { id: 'g3', nome: 'G3', grupo_membro: [{ pessoa_id: 'p-eu' }] }],
-    pessoa: [{ id: 'p-eu', nome: 'Ana Souza', apelido: null, instrumentos: ['Violão'], foto: null, ativa: true, membro_ministerio: [{ ministerio_id: LOUVOR, ativo: true }] }],
-    ministerio: [{ id: LOUVOR }],
-    tipo_culto: [],
-    rpc: { gerar_cultos: null, definir_grupos_do_culto: null, eventos_do_site: [] },
-};
 
 test('Montar: o mês é um calendário com o grupo de cada semana', async ({ page, simular }) => {
     await simular.abrir('#/montar', umaConta({ louvor: true, lider: true }), DADOS_MONTAR);
@@ -1524,34 +1467,6 @@ test('a espera mostra em que etapa o pedido está', async ({ page, simular }) =>
 });
 
 // --- Financeiro: fechamento do mês (D182) e em espécie / digital (D183) ------------
-const CONTAS_FIN = [
-    { id: 'cx', nome: 'Caixa', tipo: 'dinheiro', ordem: 1, ativa: true, saldo_inicial_centavos: 0, saldo_inicial_em: '2026-10-01' },
-    { id: 'pb', nome: 'PagBank', tipo: 'banco', ordem: 2, ativa: true, saldo_inicial_centavos: 100000, saldo_inicial_em: '2026-10-01' },
-];
-const lanc = (id, tipo, data, valor, conta, extra = {}) => ({ id, tipo, data, valor_centavos: valor, conta_id: conta, conta_destino_id: null,
-    categoria_id: tipo === 'entrada' ? 'diz' : tipo === 'saida' ? 'agu' : null, descricao: null, forma: conta === 'cx' ? 'dinheiro' : 'pix',
-    contagem_id: null, culto_id: null, cancelado_em: null, motivo_cancelamento: null, criado_em: `${data}T20:00:00Z`,
-    criado: { nome: 'Marta', apelido: null }, contagem: null, ...extra });
-// Hoje é 23/11. Caixa: 500 em outubro, +300 em novembro (contagem conferida), −100 levados ao PagBank.
-// PagBank: 1.000 de saldo inicial, −200 da luz, +100 do depósito. Fim de novembro: 700 + 900.
-const DADOS_FIN = {
-    conta_financeira: CONTAS_FIN,
-    categoria_financeira: [{ id: 'diz', nome: 'Dízimos', tipo: 'entrada', papel: 'dizimos', ativa: true }, { id: 'agu', nome: 'Água e luz', tipo: 'saida', papel: null, ativa: true }],
-    lancamento: [
-        lanc('l1', 'entrada', '2026-10-10', 50000, 'cx'),
-        lanc('l2', 'entrada', '2026-11-08', 30000, 'cx', { contagem_id: 'k1', culto_id: 'cu-8', contagem: { modo: 'conferente', testemunha_nome: null, conferente: { nome: 'Rui', apelido: null } } }),
-        lanc('l3', 'saida', '2026-11-10', 20000, 'pb'),
-        lanc('l4', 'transferencia', '2026-11-12', 10000, 'cx', { conta_destino_id: 'pb', forma: null, categoria_id: null }),
-        lanc('l5', 'saida', '2026-11-13', 5000, 'pb', { cancelado_em: '2026-11-13T21:00:00Z', motivo_cancelamento: 'Duplicado' }),
-    ],
-    contagem: [{ id: 'k2', data: '2026-11-22', culto_id: 'cu-22', dizimos_centavos: 10000, ofertas_centavos: 2000, observacao: null, estado: 'aguardando', motivo: null,
-        decidido_em: null, criado_em: '2026-11-22T22:00:00Z', modo: 'conferente', tentativas: 0, testemunha_nome: null, conferente: { nome: 'Rui Alves', apelido: 'Rui' } }],
-    culto: [{ id: 'cu-8', nome: 'Culto da Família', data: '2026-11-08', horario: '18:00:00', estado: 'ativo' },
-        { id: 'cu-15', nome: 'Culto da Família', data: '2026-11-15', horario: '18:00:00', estado: 'ativo' },
-        { id: 'cu-22', nome: 'Culto da Família', data: '2026-11-22', horario: '18:00:00', estado: 'ativo' }],
-    rpc: { resumo_financeiro: { contas: [{ id: 'cx', nome: 'Caixa', tipo: 'dinheiro', saldo: 70000 }, { id: 'pb', nome: 'PagBank', tipo: 'banco', saldo: 90000 }],
-        entradas: 30000, saidas: 20000, por_categoria: [{ categoria_id: 'diz', nome: 'Dízimos', tipo: 'entrada', total: 30000 }, { categoria_id: 'agu', nome: 'Água e luz', tipo: 'saida', total: 20000 }] } },
-};
 
 test('Financeiro: o saldo mostra em espécie e digital, não o nome das contas (D183)', async ({ page, simular }) => {
     await simular.abrir('#/financeiro', umaConta({ cargos: ['tesouraria'] }), DADOS_FIN);
@@ -1605,4 +1520,101 @@ test('quem contou não confere o próprio QR (D186)', async ({ page, simular }) 
     await simular.abrir(`#/testemunha/${'a'.repeat(64)}`, umaConta({ cargos: ['tesouraria'] }), { rpc: { testemunha_abrir: { situacao: 'mesma_pessoa' } } });
     await expect(page.getByText('Este QR é seu')).toBeVisible();
     await expect(page.getByText('Quem confere é outra pessoa')).toBeVisible();
+});
+
+// --- Erros e esperas que não enganam (plano do front, Fase 1) ----------------------
+test('Financeiro em erro mostra só o aviso e "Tentar de novo", sem Lançar, mês nem Baixar', async ({ page, simular }) => {
+    await simular.abrir('#/financeiro', umaConta({ cargos: ['tesouraria'] }), {
+        ...DADOS_FIN, erros: { 'rpc/resumo_financeiro': { code: 'XX000', message: 'Falha simulada no resumo.' } } });
+    const aviso = page.locator('.estado.erro');
+    await expect(aviso).toContainText('Não foi possível carregar o financeiro');
+    // O problema foi do servidor: não manda conferir a internet
+    await expect(aviso).toContainText('O servidor não conseguiu responder agora');
+    await expect(aviso).not.toContainText('internet');
+    await expect(page.getByRole('button', { name: 'Lançar' })).toBeHidden();
+    await expect(page.getByRole('button', { name: /Baixar o mês/ })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Mês anterior' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Contas e categorias' })).toBeHidden();
+    await expect(page.getByRole('tab', { name: 'Resumo' })).toBeHidden();
+    // O banco volta: tentar de novo traz tudo
+    simular.trocar({ erros: {} });
+    await aviso.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.locator('.fin-saldo-rotulo')).toHaveText('Saldo da igreja hoje');
+    await expect(page.getByRole('button', { name: 'Lançar' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: /Baixar o mês/ })).toBeEnabled();
+    await expect(page.locator('.estado.erro')).toHaveCount(0);
+});
+
+test('Financeiro: resposta atrasada de outro mês é descartada e a planilha sai do mês da tela', async ({ page, simular }) => {
+    // O resumo de outubro fica preso até o teste soltar
+    let soltarOutubro;
+    const outubroPreso = new Promise((ok) => { soltarOutubro = ok; });
+    await page.route('**/rest/v1/rpc/resumo_financeiro', async (rota) => {
+        if (rota.request().postDataJSON()?.p_mes === '2026-10-01') await outubroPreso;
+        await rota.fallback();
+    });
+    const resumo = DADOS_FIN.rpc.resumo_financeiro;
+    await simular.abrir('#/financeiro', umaConta({ cargos: ['tesouraria'] }), { ...DADOS_FIN, rpc: {
+        resumo_financeiro: ({ p_mes }) => (p_mes === '2026-11-01' ? resumo : { ...resumo, entradas: 0, saidas: 0, por_categoria: [] }) } });
+    await expect(page.locator('.fin-mes-nome')).toHaveText('Novembro de 2026');
+    await expect(page.locator('.fin-linha').first()).toBeVisible();
+    const baixar = page.getByRole('button', { name: /Baixar o mês/ });
+    await page.getByRole('button', { name: 'Mês anterior' }).click();
+    // Outubro pedido e ainda sem resposta: nada de novembro na tela, e sem baixar
+    await expect(page.locator('.fin-mes-nome')).toHaveText('Outubro de 2026');
+    await expect(page.locator('.fin-mes-conteudo .fin-linha')).toHaveCount(0);
+    await expect(baixar).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Lançar' })).toBeDisabled();
+    // Toca de novo antes de outubro chegar: setembro chega primeiro
+    await page.getByRole('button', { name: 'Mês anterior' }).click();
+    await expect(page.locator('.fin-mes-nome')).toHaveText('Setembro de 2026');
+    await expect(page.locator('.fin-vazio')).toHaveText('Nada lançado neste mês.');
+    await expect(baixar).toBeEnabled();
+    // Outubro chega atrasado e não pode tomar o lugar de setembro
+    soltarOutubro();
+    await expect.poll(() => simular.chamadas.filter((c) => c.rpc === 'resumo_financeiro').length).toBe(3);
+    await page.waitForTimeout(300);
+    await expect(page.locator('.fin-mes-nome')).toHaveText('Setembro de 2026');
+    await expect(page.locator('.fin-mes-conteudo .fin-linha')).toHaveCount(0);
+    const [arquivo] = await Promise.all([page.waitForEvent('download'), baixar.click()]);
+    expect(arquivo.suggestedFilename()).toBe('financeiro-iejb-2026-09.csv');
+    const csv = await (await import('node:fs/promises')).readFile(await arquivo.path(), 'utf8');
+    expect(csv.trim().split('\r\n')).toHaveLength(1); // só o cabeçalho: setembro não tem lançamento
+});
+
+test('Conquistas: resposta vazia do banco vira erro com "Tentar de novo", não esqueleto eterno', async ({ page, simular }) => {
+    await simular.abrir('#/conquistas', umaConta(), { rpc: { ranking_do_mes: RANKING } }); // minhas_conquistas volta null
+    await expect(page.locator('.estado.erro')).toContainText('Não foi possível carregar');
+    await expect(page.locator('.conquistas .esqueleto')).toHaveCount(0);
+    simular.trocar({ rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING } });
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.locator('.conquistas-nome')).toHaveText('Brasa');
+});
+
+test('pedido ao banco pendurado vira erro em 12 s, dizendo que a internet está lenta', async ({ page, simular }) => {
+    let vezes = 0;
+    await page.route('**/rest/v1/rpc/minhas_conquistas', async (rota) => {
+        if (++vezes === 1) return; // a primeira nunca responde
+        await rota.fallback();
+    });
+    await simular.abrir('#/conquistas', umaConta(), { rpc: { minhas_conquistas: CONQUISTAS, ranking_do_mes: RANKING } });
+    await expect.poll(() => vezes).toBe(1);
+    await page.clock.runFor(11_000);
+    await expect(page.locator('.conquistas-nivel.esqueleto')).toBeAttached(); // ainda esperando
+    await page.clock.runFor(2_000);
+    const aviso = page.locator('.estado.erro');
+    await expect(aviso).toContainText('A internet está lenta');
+    await aviso.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.locator('.conquistas-nome')).toHaveText('Brasa');
+});
+
+test('o erro diz "Sem conexão" quando a rede cai e o texto do banco quando o servidor falha', async ({ page, simular }) => {
+    await page.route('**/rest/v1/rpc/minhas_conquistas', (rota) => rota.abort('internetdisconnected'));
+    await simular.abrir('#/conquistas', umaConta(), { rpc: { ranking_do_mes: RANKING } });
+    await expect(page.locator('.estado.erro')).toContainText('Sem conexão');
+    await page.unroute('**/rest/v1/rpc/minhas_conquistas');
+    simular.trocar({ erros: { 'rpc/minhas_conquistas': { code: 'P0001', message: 'Só contas ativas têm conquistas.' } } });
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.locator('.estado.erro')).toContainText('Só contas ativas têm conquistas.');
+    await expect(page.locator('.estado.erro')).not.toContainText('Sem conexão');
 });

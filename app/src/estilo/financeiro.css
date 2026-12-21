@@ -107,6 +107,10 @@
 .fin-mes-conteudo.entra-esq { animation: deslizarEsq 0.5s var(--ease-ios); }
 @keyframes deslizarDir { from { opacity: 0; translate: 28px 0; } }
 @keyframes deslizarEsq { from { opacity: 0; translate: -28px 0; } }
+/* Trocando de mês: o mês velho sai na hora e estas caixas seguram o lugar */
+.fin-mes-esqueleto { display: grid; gap: 10px; margin-top: 16px; }
+.fin-mes-esq-numeros { height: 120px; border-radius: var(--raio-s); }
+.fin-mes-esq-linha { height: 56px; }
 
 .fin-resumo {
     padding: 16px;

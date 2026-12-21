@@ -11,6 +11,7 @@ import { h, icone, comCarregando } from '../../util/dom.js';
 import { supabase } from '../../supabase.js';
 import { avisar } from '../../util/folha.js';
 import { mensagemDoBanco } from '../../util/erros.js';
+import { estado } from '../../util/estado.js';
 import { hojeEmBrasilia } from '../../util/datas.js';
 import { temCargo } from '../../sessao.js';
 import { cabecalhoApp } from '../moldura.js';
@@ -27,7 +28,11 @@ const rotuloDia = (iso) => {
 export function telaFinanceiro(conta) {
     const edita = temCargo(conta, 'tesouraria');
     let mes = primeiroDoMes(hojeEmBrasilia());
+    // Os dados SÃO de um mês (dados.mes). Enquanto o mês novo não chega, dados
+    // fica null e os botões que dependem dele ficam desligados: nunca uma
+    // planilha com o nome de dezembro e os números de novembro.
     let dados = null;
+    let rodada = 0;       // cada carregar() é uma rodada; resposta de rodada velha é descartada
     let jaContou = false; // o saldo conta até o valor só na 1ª vez que aparece
 
     const area = h('div', { class: 'fin-area', 'aria-busy': 'true' }, esqueleto());
@@ -40,7 +45,7 @@ export function telaFinanceiro(conta) {
     const ajustes = edita ? h('button', { type: 'button', class: 'botao-secundario botao-pequeno' }, 'Contas e categorias') : null;
     ajustes?.addEventListener('click', () => dados && folhaAjustes(dados, carregar));
     const exportar = h('button', { type: 'button', class: 'botao-texto' }, icone('baixar', 'icone icone-p'), 'Baixar o mês (planilha)');
-    exportar.addEventListener('click', () => dados && baixarCSV(dados, mes));
+    exportar.addEventListener('click', () => dados && baixarCSV(dados));
 
     // Lançamentos | Resumo (D55). Lembra a escolha enquanto o app está aberto.
     // Quem só lê (pastor) começa pelo Resumo: é ele que responde "como foi o
@@ -82,6 +87,10 @@ export function telaFinanceiro(conta) {
         lancar && h('div', { class: 'fin-barra' }, lancar),
     );
     const conteudoMes = tela.querySelector('.fin-mes-conteudo');
+    // O que só faz sentido com o mês carregado: some quando dá erro
+    const doMes = [...tela.querySelectorAll('.fin-mes, .fin-mes-area, .fin-rodape, .fin-barra')];
+    const dependemDosDados = [exportar, ajustes, lancar].filter(Boolean);
+    esperando();
 
     carregar();
     return tela;
@@ -89,7 +98,7 @@ export function telaFinanceiro(conta) {
     function desenharMes() {
         if (!dados) return;
         conteudoMes.replaceChildren(...(vista === 'resumo'
-            ? [blocoResumo(dados, mes, irParaMes)]
+            ? [blocoResumo(dados, dados.mes, irParaMes)]
             : [blocoMes(dados), blocoLancamentos(dados, (l) => folhaDetalhe(l, dados, conta, carregar))]).filter(Boolean));
     }
 
@@ -102,22 +111,34 @@ export function telaFinanceiro(conta) {
     function trocarMes(n) {
         mes = somarMeses(mes, n);
         tituloMes.textContent = nomeDoMes(mes);
+        // O mês velho sai na hora: embaixo do título novo, só o mês novo
+        dados = null;
+        esperando();
+        conteudoMes.replaceChildren(esqueletoMes());
+        conteudoMes.setAttribute('aria-busy', 'true');
         conteudoMes.classList.remove('entra-esq', 'entra-dir');
         void conteudoMes.offsetWidth;
         conteudoMes.classList.add(n > 0 ? 'entra-dir' : 'entra-esq');
         carregar();
     }
 
+    // Enquanto não há dados do mês na tela, o que depende deles não responde
+    function esperando() {
+        for (const b of dependemDosDados) b.disabled = true;
+    }
+
     async function carregar() {
-        const fim = somarMeses(mes, 1);
+        const minha = ++rodada;
+        const mesPedido = mes;
+        const fim = somarMeses(mesPedido, 1);
         const [resumo, lancamentos, contas, categorias, contagens] = await Promise.all([
-            supabase.rpc('resumo_financeiro', { p_mes: mes }),
+            supabase.rpc('resumo_financeiro', { p_mes: mesPedido }),
             supabase.from('lancamento')
                 .select(`id, tipo, valor_centavos, data, descricao, forma, conta_id, conta_destino_id, categoria_id,
                          contagem_id, culto_id, cancelado_em, motivo_cancelamento, criado_em,
                          criado:pessoa!lancamento_criado_por_fkey ( nome, apelido ),
                          contagem:contagem!lancamento_contagem_id_fkey ( modo, testemunha_nome, conferente:pessoa!contagem_conferente_id_fkey ( nome, apelido ) )`)
-                .gte('data', mes).lt('data', fim)
+                .gte('data', mesPedido).lt('data', fim)
                 .order('data', { ascending: false }).order('criado_em', { ascending: false }),
             supabase.from('conta_financeira').select('*').order('ordem').order('nome'),
             supabase.from('categoria_financeira').select('*').order('nome'),
@@ -127,21 +148,28 @@ export function telaFinanceiro(conta) {
                 .in('estado', ['aguardando', 'recusada'])
                 .order('data', { ascending: false }).limit(10),
         ]);
+        // Tocou na seta de novo (ou salvou algo) no meio do caminho: esta
+        // resposta é velha e a da rodada nova é que vale
+        if (minha !== rodada) return;
         area.removeAttribute('aria-busy');
+        conteudoMes.removeAttribute('aria-busy');
         const erro = resumo.error || lancamentos.error || contas.error || categorias.error || contagens.error;
         // Sem erro do banco mas sem dados (resposta vazia): o mesmo aviso, em vez de quebrar ao ler `contas`
         const semDados = !erro && !(resumo.data?.contas && lancamentos.data && contas.data && categorias.data && contagens.data);
         if (erro || semDados) {
             console.error(erro ?? 'Financeiro: resposta sem dados');
-            const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
-            botao.addEventListener('click', () => comCarregando(botao, carregar));
-            area.replaceChildren(h('div', { class: 'estado-vazio' },
-                h('p', { class: 'estado-vazio-titulo' }, 'Não foi possível carregar o financeiro.'),
-                h('p', { class: 'estado-vazio-texto' }, erro ? mensagemDoBanco(erro) : 'O servidor não devolveu os dados.'), botao));
+            // Só o aviso e "Tentar de novo": mês, Lançar e Baixar sem dados
+            // seriam botões que não fazem nada
+            dados = null;
+            for (const el of doMes) el.hidden = true;
             conteudoMes.replaceChildren();
+            area.replaceChildren(estado({ erro: erro ?? true, titulo: 'Não foi possível carregar o financeiro', aoTentar: carregar }));
             return;
         }
+        for (const el of doMes) el.hidden = false;
+        for (const b of dependemDosDados) b.disabled = false;
         dados = {
+            mes: mesPedido,
             resumo: resumo.data,
             lancamentos: lancamentos.data,
             contas: contas.data,
@@ -288,7 +316,9 @@ function blocoLancamentos(dados, abrir) {
 }
 
 // --- Planilha do mês (CSV que abre no Excel e no Google Planilhas) ----------
-function baixarCSV(dados, mes) {
+// O nome do arquivo vem do mês dos próprios dados, não do título da tela
+function baixarCSV(dados) {
+    const { mes } = dados;
     const campo = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const linhas = [['Data', 'Tipo', 'Categoria', 'Conta', 'Destino', 'Valor', 'Forma', 'Descrição', 'Situação']];
     for (const l of [...dados.lancamentos].reverse()) {
@@ -311,4 +341,11 @@ function baixarCSV(dados, mes) {
 
 function esqueleto() {
     return h('div', { class: 'fin-saldo esqueleto', 'aria-hidden': 'true' });
+}
+
+// O mês trocando: os três números e umas linhas, no lugar do mês velho
+function esqueletoMes() {
+    return h('div', { class: 'fin-mes-esqueleto esqueleto', 'aria-hidden': 'true' },
+        h('span', { class: 'esq fin-mes-esq-numeros' }),
+        [0, 1, 2].map(() => h('span', { class: 'esq fin-mes-esq-linha' })));
 }

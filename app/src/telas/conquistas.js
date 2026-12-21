@@ -52,9 +52,11 @@ export function telaConquistas(conta) {
         oculto = Boolean(eu.data?.perfil_oculto);
         fora = Boolean(escolha.data?.fora_do_ranking);
         corpo.removeAttribute('aria-busy');
-        if (conq.error) {
-            console.error(conq.error);
-            corpo.replaceChildren(estado({ erro: true, aoTentar: carregar }));
+        // Sem erro e sem dado (resposta vazia) também é erro: ler c.total de
+        // null quebrava a tela e o esqueleto ficava para sempre
+        if (conq.error || !conq.data) {
+            console.error(conq.error ?? 'Conquistas: resposta sem dados');
+            corpo.replaceChildren(estado({ erro: conq.error ?? true, aoTentar: carregar }));
             return;
         }
         const c = conq.data;
