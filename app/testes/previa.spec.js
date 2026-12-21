@@ -34,3 +34,22 @@ for (const [nome, tela] of [['celular', { width: 390, height: 844 }], ['computad
         if (process.env.CAPTURA) await page.screenshot({ path: `/tmp/rep/previa-${nome}.png` });
     });
 }
+
+test('passar as fotos do post não abre a prévia nem mexe no cartão', async ({ page, simular }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await simular.abrir('#/inicio', umaConta(), { mural_publicacao: [POST] });
+    const post = page.locator('#mural-pub-f');
+    await post.scrollIntoViewIfNeeded();
+    const foto = post.locator('.mural-foto').first();
+    const caixa = await foto.boundingBox();
+    // Encosta o dedo e, logo em seguida, as fotos rolam de lado
+    await foto.dispatchEvent('pointerdown', { button: 0, pointerType: 'touch', clientX: caixa.x + 50, clientY: caixa.y + 50 });
+    const trilho = post.locator('.mural-trilho');
+    await page.waitForTimeout(60);
+    // No começo do gesto o cartão continua parado (nada de animação nele)
+    expect(await post.evaluate((a) => a.getAnimations().length)).toBe(0);
+    await trilho.evaluate((t) => { t.scrollLeft = t.clientWidth; });
+    await page.waitForTimeout(700);
+    await expect(page.locator('dialog.segurar')).toHaveCount(0);
+    await expect(post.locator('.mural-contador')).toHaveText('2/3');
+});

@@ -10,6 +10,7 @@ import { mola, menosMovimento, vibrar } from './movimento.js';
 
 const SEGURAR = 450;      // ms até abrir
 const FOLGA = 8;          // px: mexeu mais que isso, é rolagem
+const AFUNDAR = 160;      // ms parado antes de o cartão começar a afundar
 const SUBIR = mola(0.82, 0.42);
 let aberta = null;
 
@@ -18,13 +19,16 @@ let aberta = null;
 export function ligarPrevia(el, opcoes) {
     el.dataset.previa = '';
     let espera = null;
+    let aviso = null;
     let carga = null;
     let inicio = null;
     let abriu = false;
 
     const cancelar = () => {
         clearTimeout(espera);
+        clearTimeout(aviso);
         espera = null;
+        aviso = null;
         carga?.cancel();
         carga = null;
         inicio = null;
@@ -33,10 +37,18 @@ export function ligarPrevia(el, opcoes) {
     el.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 || aberta) return;
         inicio = [e.clientX, e.clientY];
-        // o cartão afunda devagar enquanto segura: o aviso de que vai abrir
-        if (!menosMovimento()) carga = el.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.965)' }], { duration: SEGURAR, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'forwards' });
+        // O cartão afunda devagar enquanto segura: o aviso de que vai abrir.
+        // Só começa depois de AFUNDAR ms parado: animar o cartão no instante do
+        // toque pode tirar do carrossel de fotos o gesto de passar para o lado
+        // (no iPhone, arrastar parou de passar as fotos depois da prévia).
+        aviso = setTimeout(() => {
+            aviso = null;
+            if (inicio && !menosMovimento()) carga = el.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.965)' }], { duration: SEGURAR - AFUNDAR, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'forwards' });
+        }, AFUNDAR);
         espera = setTimeout(() => { abriu = performance.now(); cancelar(); abrir(el, opcoes(), false); }, SEGURAR);
     });
+    // Rolou alguma coisa dentro do cartão (as fotos, por exemplo): não é segurar
+    el.addEventListener('scroll', () => { if (espera) cancelar(); }, { capture: true, passive: true });
     el.addEventListener('pointermove', (e) => {
         if (inicio && Math.hypot(e.clientX - inicio[0], e.clientY - inicio[1]) > FOLGA) cancelar();
     });
