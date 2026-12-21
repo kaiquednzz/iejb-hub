@@ -37,7 +37,7 @@ export function tituloDaSemana(semana) {
 // semana: { domingo, cultos }. blocoDoDia(culto, painelId) devolve o botão do
 // dia; cartaoDoCulto(culto, j) o cartão que abre. etiqueta: o texto à direita
 // do título ("G2" no Louvor). seletores: culto.id → abre o bloco dele.
-export function semanaEmBlocos({ semana, indice, blocoDoDia, cartaoDoCulto, etiqueta = null, seletores = null, abrirPrimeiro = false }) {
+export function semanaEmBlocos({ semana, indice, blocoDoDia, cartaoDoCulto, etiqueta = null, seletores = null, abrirPrimeiro = false, aoEscolher = null }) {
     const painelId = `painel-semana-${semana.domingo}`;
     const blocos = semana.cultos.map((culto) => blocoDoDia(culto, painelId));
     const detalhes = semana.cultos.map((culto, j) => {
@@ -68,6 +68,7 @@ export function semanaEmBlocos({ semana, indice, blocoDoDia, cartaoDoCulto, etiq
             d.inert = !on;
         }
         painel.classList.toggle('aberto', Boolean(escolhido));
+        aoEscolher?.(secao, escolhido && detalhes.find((d) => d.dataset.culto === escolhido));
         // Trocar de dia com o painel aberto: a altura desliza em vez de pular
         if (alturaAntes && escolhido && !reduzirMovimento()) {
             const alturaDepois = palco.offsetHeight;
@@ -76,20 +77,79 @@ export function semanaEmBlocos({ semana, indice, blocoDoDia, cartaoDoCulto, etiq
             }
         }
     }
-    blocos.forEach((b) => b.addEventListener('click', () => escolher(b.dataset.culto)));
+    // Lado a lado (computador, Fase 6): tocar no dia já aberto não fecha, o
+    // painel da direita nunca fica vazio por um toque a mais
+    blocos.forEach((b) => b.addEventListener('click', () => escolher(b.dataset.culto, Boolean(b.closest('.escala-lado-a-lado.ativo')))));
     if (seletores) for (const c of semana.cultos) seletores.set(c.id, () => escolher(c.id, true));
-    if (abrirPrimeiro) {
-        const proximo = semana.cultos.find((c) => c.estado !== 'cancelado') ?? semana.cultos[0];
-        if (proximo) escolher(proximo.id);
-    }
 
-    return h('section', { class: 'semana-escala', style: { '--i': Math.min(indice, 6) } }, // sem aria-label: o h2 já nomeia, e duas semanas podem ter o mesmo título
+    const secao = h('section', { class: 'semana-escala', style: { '--i': Math.min(indice, 6) } }, // sem aria-label: o h2 já nomeia, e duas semanas podem ter o mesmo título
         h('header', { class: 'semana-escala-topo' },
             h('h2', { class: 'semana-escala-titulo' }, tituloDaSemana(semana)),
             etiqueta && h('span', { class: 'semana-escala-grupo' }, etiqueta)),
         h('div', { class: 'dias-semana' }, blocos),
         painel,
     );
+    secao.fechar = () => { if (escolhido) escolher(null); };
+    if (abrirPrimeiro) {
+        const proximo = semana.cultos.find((c) => c.estado !== 'cancelado') ?? semana.cultos[0];
+        if (proximo) escolher(proximo.id);
+    }
+    return secao;
+}
+
+// Lista e detalhe lado a lado no computador (Fase 6, revê a D52): as semanas
+// ficam à esquerda e o culto escolhido aparece numa coluna à direita, parada
+// enquanto a lista rola. No celular nada muda: o cartão abre embaixo da semana.
+//
+// O cartão é o MESMO elemento (com os botões e o repertório já ligados): ele só
+// muda de lugar, do palco da semana para a coluna, e volta quando a tela
+// estreita. Um culto aberto por vez (abrir outro fecha o da outra semana).
+// Devolve aoEscolher, para passar a cada semanaEmBlocos.
+export function detalheAoLado(caixa, coluna, consulta = '(min-width: 1180px)') {
+    const largo = matchMedia(consulta);
+    let atual = null; // { secao, cartao, casa }: o cartão na coluna e de onde ele veio
+
+    function devolver() {
+        if (!atual) return;
+        if (atual.casa.isConnected) atual.casa.append(atual.cartao);
+        atual = null;
+    }
+    function mostrar(secao, cartao) {
+        if (atual?.cartao === cartao) return;
+        const anterior = atual;
+        devolver();
+        // Outra semana com dia aberto: fecha (o detalhe é um só)
+        if (anterior && anterior.secao !== secao) anterior.secao.fechar();
+        atual = { secao, cartao, casa: cartao.parentElement };
+        coluna.replaceChildren(cartao);
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            cartao.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+                { duration: 320, easing: EASE_IOS });
+        }
+    }
+    function aoEscolher(secao, cartao) {
+        if (!largo.matches) return;
+        if (cartao) mostrar(secao, cartao);
+        else if (atual?.secao === secao) { devolver(); coluna.replaceChildren(); }
+    }
+    // A tela muda de largura: liga ou desliga, levando o cartão junto
+    function ajustar() {
+        caixa.classList.toggle('ativo', largo.matches);
+        if (!largo.matches) { devolver(); coluna.replaceChildren(); return; }
+        const aberto = caixa.querySelector('.palco-semana > .vis');
+        if (aberto) mostrar(aberto.closest('.semana-escala'), aberto);
+    }
+    largo.addEventListener('change', () => { if (caixa.isConnected) ajustar(); });
+    caixa.classList.toggle('ativo', largo.matches);
+    return {
+        aoEscolher,
+        // Depois de redesenhar a lista: a coluna recebe o culto aberto de novo
+        // (o culto aberto pela primeira semana já pode ter vindo para cá: fica)
+        redesenhou() {
+            if (atual && !caixa.contains(atual.secao)) { atual = null; coluna.replaceChildren(); }
+            ajustar();
+        },
+    };
 }
 
 // Esqueleto com a forma da tela pronta (D121): semanas com os blocos dos

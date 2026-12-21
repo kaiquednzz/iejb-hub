@@ -21,7 +21,7 @@ import { blocoAjustar } from './ajustar-escala.js';
 import { estadoDoPush, ativarPush } from '../util/push.js';
 import { guardarEscala, escalaGuardada, eErroDeRede } from '../offline.js';
 import { lembrado, lembrar } from '../util/memoria.js';
-import { semanasDe, semanaEmBlocos, esqueletoDasSemanas } from '../util/semanas.js';
+import { semanasDe, semanaEmBlocos, esqueletoDasSemanas, detalheAoLado } from '../util/semanas.js';
 
 const SEMANAS_A_MOSTRAR = 6;
 const SEMANAS_PARA_GERAR = 8;
@@ -40,6 +40,13 @@ export function telaEscala(conta) {
     const lista = h('div', { class: 'lista-cultos', 'aria-busy': 'true' }, esqueletoDasSemanas());
     const destaque = h('div', { class: 'destaque-area' });
     const faixaOffline = h('div', { class: 'faixa-offline-area', role: 'status' });
+    // Computador (Fase 6): as semanas à esquerda, o culto escolhido à direita
+    const coluna = h('div', { class: 'escala-detalhe' });
+    const ladoALado = h('div', { class: 'escala-lado-a-lado' },
+        h('div', { class: 'escala-coluna-lista' }, destaque, // "Próximos cultos" era óbvio na Escala (4.3): fica só para o leitor de tela
+            h('h2', { class: 'sr-only' }, 'Próximos cultos'), lista),
+        coluna);
+    const aoLado = detalheAoLado(ladoALado, coluna);
 
     const tela = h('div', { class: 'tela tela-app' },
         cabecalhoApp(conta, { modulo: 'Louvor' }),
@@ -47,9 +54,7 @@ export function telaEscala(conta) {
             navLouvor(conta, '#/escala', botaoAgenda()),
             faixaOffline,
             cartaoAvisos(),
-            destaque,
-            h('h2', { class: 'titulo-secao' }, 'Próximos cultos'),
-            lista,
+            ladoALado,
         ),
     );
 
@@ -91,6 +96,7 @@ export function telaEscala(conta) {
             faixaOffline.replaceChildren();
             lista.replaceChildren(estadoVazio('Não foi possível carregar a escala.', 'Confira sua internet e tente de novo.',
                 botaoAcao('Tentar de novo', carregar)));
+            aoLado.redesenhou();
             return;
         }
         guardarEscala(conta.id, cultos);
@@ -116,6 +122,7 @@ export function telaEscala(conta) {
                     ? 'Os cultos fixos (domingo e terça) são gerados a partir dos tipos de culto cadastrados.'
                     : 'Assim que a liderança montar o calendário, ele aparece aqui.',
                 acao));
+            aoLado.redesenhou();
             return;
         }
         // Repertório: quem pode monta ali mesmo; ao fechar o editor, recarrega
@@ -127,10 +134,11 @@ export function telaEscala(conta) {
         let i = 0;
         lista.replaceChildren(...semanasDe(cultos).map((semana, s) => semanaEmBlocos({
             semana, indice: s, seletores, abrirPrimeiro: s === 0,
-            etiqueta: grupoDaSemana(semana),
+            etiqueta: grupoDaSemana(semana), aoEscolher: aoLado.aoEscolher,
             blocoDoDia: (culto, painelId) => blocoDoDia(culto, meuId, painelId),
             cartaoDoCulto: (culto, j) => cartaoCulto(culto, meuId, i++, { ...extras, anterior: semana.cultos[j - 1] }),
         })));
+        aoLado.redesenhou();
         // O cartão "Seu próximo culto" e links #culto-... abrem o bloco certo
         destaque.querySelector('a.destaque')?.addEventListener('click', (evento) => {
             evento.preventDefault();
@@ -153,7 +161,9 @@ export function telaEscala(conta) {
         const bloco = lista.querySelector(`[data-culto="${CSS.escape(id)}"]`);
         // O cartão do culto fica no palco da semana (o primeiro [data-culto]
         // é o botão do dia, que não tem repertório)
-        const cartao = lista.querySelector(`.palco-semana [data-culto="${CSS.escape(id)}"]`);
+        // (no computador ele está na coluna da direita)
+        const cartao = lista.querySelector(`.palco-semana [data-culto="${CSS.escape(id)}"]`)
+            ?? coluna.querySelector(`.cartao-culto[data-culto="${CSS.escape(id)}"]`);
         const repertorio = comRepertorio && cartao?.querySelector('details.repertorio');
         if (repertorio) repertorio.open = true;
         // Pelo link do repertório, rola até as músicas; senão, até a semana
