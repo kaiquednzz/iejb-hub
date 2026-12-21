@@ -22,6 +22,7 @@ import { estadoDoPush, ativarPush } from '../util/push.js';
 import { guardarEscala, escalaGuardada, eErroDeRede } from '../offline.js';
 import { lembrado, lembrar } from '../util/memoria.js';
 import { semanasDe, semanaEmBlocos, esqueletoDasSemanas, detalheAoLado } from '../util/semanas.js';
+import { ligarRespostaArrastando } from '../util/arrastar-resposta.js';
 
 const SEMANAS_A_MOSTRAR = 6;
 const SEMANAS_PARA_GERAR = 8;
@@ -227,7 +228,7 @@ function cartaoCulto(culto, meuId, indice, extras) {
     else if (estouNela) selo = h('span', { class: 'selo selo-voce' }, 'Você toca');
     else if (meuItem) selo = h('span', { class: 'selo selo-cancelado' }, 'Você não vai');
 
-    return h('article', {
+    const cartao = h('article', {
         class: `cartao-culto${cancelado ? ' cancelado' : ''}${estouNela && !cancelado ? ' comigo' : ''}`,
         id: `culto-${culto.id}`,
         style: { '--i': Math.min(indice, 8) },
@@ -254,6 +255,10 @@ function cartaoCulto(culto, meuId, indice, extras) {
         !cancelado && !extras.offline && blocoPresenca(culto, escala, meuItem, extras.recarregar),
         !cancelado && !extras.offline && blocoAjustar(culto, extras.conta, extras.recarregar),
     );
+    // Arrastar o topo do culto para responder (D187), a mesma resposta dos botões
+    const presenca = cartao.querySelector('.presenca');
+    if (presenca?.responder) ligarRespostaArrastando({ topo: cartao.querySelector('.cartao-topo'), cartao, saiu: naoVai(meuItem), responder: presenca.responder });
+    return cartao;
 }
 
 function corpoDaEscala(escala, meuId, anterior) {
@@ -362,6 +367,13 @@ function blocoPresenca(culto, escala, meuItem, recarregar) {
     const saiu = naoVai(meuItem);
     const botao = h('button', { type: 'button', class: saiu ? 'botao-principal botao-pequeno' : 'botao-secundario botao-pequeno' },
         saiu ? 'Vou poder ir sim' : 'Não vou poder ir');
+    // vai: true = "vou", false = "não vou" (botão e gesto de arrastar, D187)
+    const responder = (vai, alvo = botao) => comCarregando(alvo, async () => {
+        const { error } = await supabase.rpc('marcar_presenca', { p_escala: escala.id, p_vai: vai });
+        if (error) return avisar(mensagemDoBanco(error));
+        avisar('Os líderes foram avisados.');
+        await recarregar();
+    });
     botao.addEventListener('click', async () => {
         if (!saiu) {
             const ok = await confirmar({
@@ -372,16 +384,13 @@ function blocoPresenca(culto, escala, meuItem, recarregar) {
             });
             if (!ok) return;
         }
-        await comCarregando(botao, async () => {
-            const { error } = await supabase.rpc('marcar_presenca', { p_escala: escala.id, p_vai: saiu });
-            if (error) return avisar(mensagemDoBanco(error));
-            avisar(saiu ? 'Os líderes foram avisados.' : 'Os líderes foram avisados.');
-            await recarregar();
-        });
+        await responder(saiu);
     });
-    return h('div', { class: `presenca${saiu ? ' presenca-saiu' : ''}` },
+    const bloco = h('div', { class: `presenca${saiu ? ' presenca-saiu' : ''}` },
         saiu && h('p', { class: 'presenca-texto' }, 'Você avisou que não vai.'),
         botao);
+    bloco.responder = (vai) => responder(vai);
+    return bloco;
 }
 
 function faixaSemConexao(salvaEm, tentarDeNovo) {

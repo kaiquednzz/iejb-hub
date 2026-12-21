@@ -16,28 +16,23 @@
 // fica guardado aqui (`voo`) e a barra nova continua a mesma animação no mesmo
 // relógio (startTime), então não há salto quando a tela troca no meio do voo.
 
+import { mola, desenharIcone } from './movimento.js';
+
 const FOLGA_DO_TOQUE = 8;      // px até virar arrasto (menos é toque)
 const CRESCER_AO_APERTAR = 1.025;
 const LENTE = { x: 1.18, y: 1.14 };   // tamanho da lente sob o dedo
 const ESTICAR_MAX = 0.32;      // quanto a pílula estica no voo (por aba percorrida, com teto)
 const ELASTICO = 0.55;         // constante do rubber band (iOS)
 const DESACELERAR = 0.99;      // projeção do gesto (0.998 = rolagem; 0.99 = mais curto)
+// D187: a lente estica com a velocidade do dedo (líquido em movimento) e,
+// com o dedo parado, volta a ser redonda numa mola
+const ESTICA = { max: 0.2, velocidade: 2600, k: 520, z: 0.62, parado: 60 };
+const DESENHO = 460;           // ms do ícone da aba que acende se desenhando
 
 const menosMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// Mola amortecida (resposta em s, amortecimento < 1 tem sobra) → curva linear() do CSS
-function mola(amortecimento, resposta) {
-    const w = (2 * Math.PI) / resposta;
-    const wd = w * Math.sqrt(1 - amortecimento ** 2);
-    const x = (t) => 1 - Math.exp(-amortecimento * w * t) * (Math.cos(wd * t) + (amortecimento * w / wd) * Math.sin(wd * t));
-    let fim = resposta;
-    while (fim < 3 && Math.abs(1 - x(fim)) + Math.abs(x(fim + 0.016) - x(fim)) > 0.001) fim += 0.01;
-    const pontos = [];
-    for (let i = 0; i <= 48; i++) pontos.push(+x((fim * i) / 48).toFixed(4));
-    pontos[48] = 1;
-    return { easing: `linear(${pontos.join(', ')})`, duracao: Math.round(fim * 1000) };
-}
+// A mola (amortecimento, resposta → curva linear() do CSS) mora em util/movimento.js
 const VOO = mola(0.78, 0.36);      // pílula entre abas: rápida, uma sobra pequena
 const ASSENTAR = mola(0.72, 0.42); // lente que encolhe e assenta ao largar
 const VOLTAR_BARRA = mola(0.6, 0.34); // a barra que volta ao tamanho
@@ -50,6 +45,9 @@ const projetar = (v) => ((v / 1000) * DESACELERAR) / (1 - DESACELERAR);
 
 // Voo em andamento (sobrevive à troca de tela)
 let voo = null;
+// Ícone da aba que acabou de acender se desenhando (D187); também sobrevive
+// à troca de tela: a barra nova continua o desenho no mesmo relógio
+let desenho = null;
 
 export function ligarBarraLiquida(nav) {
     const abas = [...nav.querySelectorAll('.aba')];
@@ -61,6 +59,9 @@ export function ligarBarraLiquida(nav) {
 
     // Barra nova no meio de um voo: continua do mesmo ponto, no mesmo relógio
     if (voo && voo.para === indiceAtual() && document.timeline.currentTime - voo.inicio < voo.duracao) animarPilula(voo);
+    if (desenho && desenho.i === indiceAtual() && document.timeline.currentTime - desenho.inicio < DESENHO) {
+        desenharIcone(abas[desenho.i].querySelector('svg'), { duracao: DESENHO, inicio: desenho.inicio });
+    }
 
     let toque = null;      // { id, x0, t0, aba, arrastando, amostras, x }
     let ignorarClique = false;
@@ -76,6 +77,7 @@ export function ligarBarraLiquida(nav) {
 
     nav.addEventListener('pointermove', (e) => {
         if (!toque || e.pointerId !== toque.id) return;
+        if (toque.arrastando) medirEstica(e.clientX - toque.x, e.timeStamp - toque.amostras[toque.amostras.length - 1][0]);
         toque.x = e.clientX;
         toque.amostras.push([e.timeStamp, e.clientX]);
         if (toque.amostras.length > 6) toque.amostras.shift();
@@ -135,6 +137,10 @@ export function ligarBarraLiquida(nav) {
 
     // --- Movimentos -----------------------------------------------------------
     function marcar(i) {
+        if (i !== indiceAtual() || nav.hasAttribute('data-sem-aba')) {
+            desenho = { i, inicio: document.timeline.currentTime };
+            desenharIcone(abas[i].querySelector('svg'), { duracao: DESENHO, inicio: desenho.inicio });
+        }
         nav.style.setProperty('--i', i);
         abas.forEach((a, k) => a.toggleAttribute('data-escolhida', k === i));
         // a aba de antes apaga quando a pílula sai, como no Instagram
@@ -145,9 +151,9 @@ export function ligarBarraLiquida(nav) {
         if (de === para && !nav.hasAttribute('data-sem-aba')) return;
         // Vindo de uma tela fora das abas não há de onde voar: a pílula surge no lugar
         const surgir = nav.hasAttribute('data-sem-aba');
-        nav.removeAttribute('data-sem-aba');
         const desloc = surgir ? 0 : (de - para) * larguraDaAba();
         marcar(para);
+        nav.removeAttribute('data-sem-aba');
         if (surgir) {
             voo = { para, desloc: 0, escala: [0.6, 0.6], esticar: 0, inicio: document.timeline.currentTime, ...VOO };
             animarPilula(voo);
@@ -163,6 +169,7 @@ export function ligarBarraLiquida(nav) {
 
     // A lente (no ponto em que o dedo a deixou) encolhe e vai para a aba
     function assentar(para) {
+        pararEstica();
         nav.removeAttribute('data-sem-aba');
         const atual = pilula.style.translate ? parseFloat(pilula.style.translate) : 0;
         const desloc = atual + (indiceAtual() - para) * larguraDaAba();
@@ -208,10 +215,49 @@ export function ligarBarraLiquida(nav) {
         alvo = limitar(alvo, min, max) + alem;
         const achata = Math.min(0.14, (Math.abs(alem) / w) * 0.9);
         pilula.style.translate = `${alvo - base}px 0`;
-        pilula.style.scale = menosMovimento() ? '' : `${LENTE.x - achata} ${LENTE.y + achata * 0.4}`;
+        lente = [LENTE.x - achata, LENTE.y + achata * 0.4];
+        aplicarLente();
         const folga = Math.abs(alem) + (w * (LENTE.x - achata - 1)) / 2;   // quanto a lente passa da aba
         nav.style.setProperty('--alem-esq', alem < 0 ? folga.toFixed(1) : 0);
         nav.style.setProperty('--alem-dir', alem > 0 ? folga.toFixed(1) : 0);
+    }
+
+    // --- Lente que estica com a velocidade (D187) -----------------------------
+    // Uma mola só (a quantidade de esticar), puxada pela velocidade do dedo; o
+    // laço roda só enquanto ela não assenta e para ao largar.
+    let lente = [LENTE.x, LENTE.y];
+    const estica = { x: 0, v: 0, alvo: 0, quadro: 0, antes: 0, ultimo: 0 };
+    function aplicarLente() {
+        if (menosMovimento()) { pilula.style.scale = ''; return; }
+        const s = estica.x;
+        pilula.style.scale = `${(lente[0] + s).toFixed(4)} ${(lente[1] - s * 0.45).toFixed(4)}`;
+    }
+    function medirEstica(dx, dt) {
+        if (menosMovimento() || dt <= 0) return;
+        const v = Math.abs(dx / dt) * 1000;
+        estica.alvo = Math.min(ESTICA.max, (v / ESTICA.velocidade) * ESTICA.max);
+        estica.ultimo = performance.now();
+        if (!estica.quadro) { estica.antes = performance.now(); estica.quadro = requestAnimationFrame(passoEstica); }
+    }
+    function passoEstica(agora) {
+        let dt = Math.min((agora - estica.antes) / 1000, 1 / 20);
+        estica.antes = agora;
+        if (agora - estica.ultimo > ESTICA.parado) estica.alvo = 0;   // dedo parado: arredonda
+        const c = 2 * ESTICA.z * Math.sqrt(ESTICA.k);
+        while (dt > 0) {
+            const h = Math.min(dt, 1 / 120);
+            estica.v += (-ESTICA.k * (estica.x - estica.alvo) - c * estica.v) * h;
+            estica.x += estica.v * h;
+            dt -= h;
+        }
+        aplicarLente();
+        const assentou = estica.alvo === 0 && Math.abs(estica.x) < 0.001 && Math.abs(estica.v) < 0.01;
+        if (assentou) { estica.x = 0; estica.v = 0; aplicarLente(); }
+        estica.quadro = assentou ? 0 : requestAnimationFrame(passoEstica);
+    }
+    function pararEstica() {
+        cancelAnimationFrame(estica.quadro);
+        Object.assign(estica, { quadro: 0, alvo: 0, x: 0, v: 0 });
     }
 
     function soltarBarra() {

@@ -57,6 +57,7 @@ import { telaInstalar, telaAbrirNoApp } from './telas/instalar.js';
 import { precisaInstalar, registrarServiceWorker, recarregarSeFaltarPedaco } from './pwa.js';
 import { apagarCopiasLocais } from './offline.js';
 import { ligarToques } from './util/toques.js';
+import { ligarMovimento, trocaDoCartao, cartaoNaTelaNova } from './util/movimento.js';
 import { ligarDetalhes } from './util/detalhes.js';
 import { vigiarConexao } from './util/conexao.js';
 import { ligarMonitor } from './util/monitor.js';
@@ -67,6 +68,7 @@ import { pedaco, telaCarregando } from './pedacos.js';
 ligarToques();
 ligarDetalhes();
 recarregarSeFaltarPedaco(); // antes de qualquer tela em pedaço ser pedida
+ligarMovimento();
 
 const raiz = document.getElementById('app');
 let rodada = 0;          // descarta resultados de decisões antigas que chegarem atrasadas
@@ -340,6 +342,7 @@ function trocarTela(tela) {
         raiz.replaceChildren(tela);
         sincronizarLateral(contaPronta, tela.dataset.lateral);
         if (jaTinhaTela) pularEntradas(tela);
+        cartaoNaTelaNova(tela, troca); // D187: o cartão tocado cresce até a tela (e volta)
         ligarTituloCompacto(tela);
         // Leitor de tela: anuncia a tela nova lendo o título dela
         tela.querySelector('h1')?.focus({ preventScroll: true });
@@ -352,7 +355,7 @@ function trocarTela(tela) {
     delete document.documentElement.dataset.semTransicao;
     const semMovimento = depoisDoGesto || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const para = location.hash;
-    const troca = tipoDeTroca(rotaAnterior, para);
+    const troca = (!semMovimento && trocaDoCartao(rotaAnterior, para)) || tipoDeTroca(rotaAnterior, para);
     document.documentElement.dataset.troca = troca;
     // O sentido (voltar a uma aba/tela devolve a rolagem) vale também no computador, onde a animação é outra
     const sentido = tipoDeTroca(rotaAnterior, para, { computador: false });

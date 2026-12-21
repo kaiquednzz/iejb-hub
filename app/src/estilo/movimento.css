@@ -1,0 +1,188 @@
+/* ==========================================================================
+   Sistema de movimento (D187): quem liga é util/movimento.js
+   Só transform, opacity, filter e clip-path. "Reduzir movimento" desliga tudo
+   (no fim do arquivo).
+   ========================================================================== */
+
+/* --- 1. Botão líquido --------------------------------------------------------
+   Arrastar na horizontal estica o botão; na vertical a página continua rolando
+   (pan-y). Enquanto estica, a mola do JS manda em scale/translate: a transição
+   do CSS nesses dois ficaria atrasada em relação ao dedo. */
+:where(.botao-principal, .botao-perigo, .botao-secundario) { touch-action: pan-y; }
+.esticando { transition-property: background-color, opacity, transform; will-change: scale, translate; }
+/* Botão principal com o contorno de gota: o fundo passa a ser o caminho SVG
+   (atrás do texto, que segue por cima); fora dele nada muda */
+.com-gota { position: relative; isolation: isolate; background: transparent !important; box-shadow: none !important; transition: none; }
+.mv-gota { position: absolute; inset: 0; z-index: -1; overflow: visible; pointer-events: none; }
+
+/* --- 2. Esqueleto que vira conteúdo -------------------------------------------
+   O fantasma: as peças do esqueleto no mesmo lugar, se dissolvendo por cima
+   do conteúdo que chegou. Não recebe toque nem existe para o leitor de tela. */
+.mv-fantasma { position: absolute; height: 0; z-index: 1; pointer-events: none; contain: layout style; }
+.mv-fantasma-peca { position: absolute; display: block; background: var(--cor-esqueleto); }
+
+/* --- 3. Menu que nasce do botão -----------------------------------------------
+   Quem anima a caixa é o JS (sai do botão e volta para ele); a animação do CSS
+   (subir de baixo ou surgir no meio) fica desligada só nessas folhas. */
+.folha.do-botao .folha-caixa { animation: none; }
+.folha.saindo-botao::backdrop { animation: fundoSai 0.3s ease forwards; }
+
+/* --- 4. Ícone que se desenha ----------------------------------------------------
+   Os momentos-chave que já nascem com o HTML: estado vazio, deu certo
+   (cadastro feito, avisos em dia, app instalado, oração atendida, resposta
+   certa do quiz). O caminho tem pathLength=1 (util/dom.js). */
+:is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,
+:is(.oracao-status.orado, .quiz-letra) svg[data-icone="certo"] path {
+    stroke-dasharray: 1 1;
+    animation: mvDesenha 0.62s 0.12s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+.estado-icone svg { animation: mvIconeAssenta 0.5s var(--ease-out) backwards; }
+@keyframes mvDesenha { from { stroke-dashoffset: 1; } }
+@keyframes mvIconeAssenta { from { opacity: 0.4; scale: 0.88; } }
+
+/* --- 5. Cartão que expande ------------------------------------------------------
+   a) Capa de ministério → tela do ministério (View Transitions). O cartão
+   cresce até o conteúdo da tela nova; o resto da tela velha só some e o da
+   nova aparece por trás (nada empurra para o lado, que brigaria com o cartão). */
+html[data-troca="expande"]::view-transition-old(root),
+html[data-troca="encolhe"]::view-transition-old(root) { animation: 0.18s ease-out both mvSome; }
+html[data-troca="expande"]::view-transition-new(root),
+html[data-troca="encolhe"]::view-transition-new(root) { animation: 0.3s 0.1s var(--ease-out) both mvAparece; }
+::view-transition-group(cartao) {
+    animation-duration: 0.52s;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    z-index: 2;
+}
+::view-transition-image-pair(cartao) { overflow: hidden; border-radius: var(--raio-3); }
+/* As duas fotos ficam com a largura do grupo e a altura proporcional (o
+   padrão): a tela encolhe inteira para dentro do cartão, sem esticar */
+::view-transition-old(cartao) { animation: 0.26s ease-out both mvSome; }
+::view-transition-new(cartao) { animation: 0.34s 0.08s var(--ease-out) both mvAparece; }
+html[data-troca="encolhe"]::view-transition-old(cartao) { animation: 0.22s ease-out both mvSome; }
+html[data-troca="encolhe"]::view-transition-new(cartao) { animation: 0.3s 0.12s var(--ease-out) both mvAparece; }
+/* O título e o "Ministério de" viajam sozinhos (um texto só, que muda de
+   tamanho e de cor no caminho), por cima do cartão que cresce */
+::view-transition-group(cartao-titulo), ::view-transition-group(cartao-sobre) {
+    animation-duration: 0.52s;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    z-index: 3;
+}
+::view-transition-old(cartao-titulo), ::view-transition-new(cartao-titulo),
+::view-transition-old(cartao-sobre), ::view-transition-new(cartao-sobre) { height: 100%; object-fit: fill; animation-duration: 0.4s; }
+/* Sem par do outro lado: some rápido no lugar, sem cruzar com nada */
+::view-transition-old(cartao-titulo):only-child, ::view-transition-old(cartao-sobre):only-child { animation: 0.12s ease-out both mvSome; }
+/* A caixa do texto abraça o texto (senão a capa larga e o h1 largo
+   esticariam a palavra no caminho) */
+.capa-ministerio .capa-nome, .capa-ministerio .capa-sobre, .casa-nome, .casa-ministerio { width: fit-content; }
+@keyframes mvSome { to { opacity: 0; } }
+@keyframes mvAparece { from { opacity: 0; } }
+
+/* b) O dia da Escala que derrama no painel */
+.mv-bloco-camada {
+    position: fixed;
+    z-index: 5;
+    border-radius: var(--raio-m, 18px);
+    /* A mesma "cara" do dia escolhido: tinta clara da marca com o aro */
+    background: var(--cor-marca-sutil);
+    box-shadow: inset 0 0 0 2px rgb(var(--marca-rgb) / 0.55);
+    transform-origin: 0 0;
+    pointer-events: none;
+    opacity: 0;
+}
+
+/* c) Foto do mural crescendo até a tela cheia: durante o voo o fundo escuro
+   aparece sozinho e a foto de verdade espera escondida debaixo da cópia */
+.mv-foto-voo { position: fixed; z-index: 3; object-fit: cover; pointer-events: none; transform-origin: 50% 50%; }
+.visor.mv-crescendo { animation: none; background: transparent; }
+.visor.mv-crescendo::backdrop { animation: mvAparece 0.3s ease-out both; }
+.visor.mv-crescendo .visor-trilho { visibility: hidden; }
+.visor.mv-crescendo :is(.visor-topo, .visor-seta) { animation: mvAparece 0.3s 0.15s ease-out both; }
+.visor.mv-encolhendo { animation: none; background: transparent; }
+.visor.mv-encolhendo::backdrop { animation: mvSome 0.32s ease-in forwards; }
+.visor.mv-encolhendo :is(.visor-trilho, .visor-topo, .visor-seta) { visibility: hidden; }
+
+/* --- Puxar para atualizar com gota (util/rolagem.js) ---------------------------
+   Pendurada embaixo do cabeçalho: o pescoço (SVG) e a bola (transform) têm a
+   mesma cor, então viram uma gota só. A chama branca acende ao passar do ponto. */
+.puxar {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    z-index: 30;
+    width: 80px;
+    height: 170px;
+    margin-left: -40px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+.puxar.visivel, .puxar.carregando { opacity: 1; }
+.puxar-pescoco { position: absolute; inset: 0; overflow: visible; fill: var(--cor-marca-fundo); }
+.puxar-bola, .puxar-onda {
+    position: absolute;
+    top: -17px;
+    left: 23px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    will-change: transform;
+}
+.puxar-bola { display: grid; place-items: center; background: var(--cor-marca-fundo); box-shadow: 0 6px 16px rgb(var(--marca-rgb) / 0.28); }
+.puxar-onda { box-shadow: inset 0 0 0 2px var(--cor-marca-fundo); opacity: 0; }
+.puxar .chama { width: 18px; height: 18px; fill: var(--branco); opacity: calc(var(--progresso, 0) * 0.9); transition: opacity 0.15s ease, scale 0.3s var(--mola); scale: 0.7; }
+.puxar.pronto .chama, .puxar.carregando .chama { opacity: 1; scale: 1; }
+.puxar .chama-fora { fill: var(--branco); }
+.puxar .chama-dentro { fill: #FFC98F; }
+
+/* --- Responder arrastando (util/arrastar-resposta.js) ---------------------------
+   O topo do culto anda por cima de um fundo com as duas respostas; a cor e o
+   ícone acendem conforme --p (0 a 1) e ficam cheios quando armado. */
+.resposta { position: relative; isolation: isolate; border-radius: var(--raio-2); }
+.resposta-topo { position: relative; z-index: 1; touch-action: pan-y; background: var(--cor-fundo); border-radius: inherit; }
+.resposta.arrastando .resposta-topo { cursor: grabbing; user-select: none; }
+.resposta-fundo { position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; opacity: 0; transition: opacity 0.15s ease; }
+.resposta.arrastando .resposta-fundo { opacity: 1; }
+.resposta-lado {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; gap: 8px; padding: 0 18px;
+    font: 700 15px/1 var(--fonte-texto); color: var(--branco);
+    opacity: calc(0.35 + var(--p, 0) * 0.65);
+    visibility: hidden;
+}
+.resposta-lado .icone { width: 26px; height: 26px; stroke-width: 2.6; transition: scale 0.35s var(--mola); }
+.resposta-lado path { stroke-dasharray: 1 1; }
+.resposta-vou { justify-content: flex-start; background: var(--cor-sucesso); }
+.resposta-nao { justify-content: flex-end; background: var(--cor-marca-fundo); }
+.resposta[data-lado="vou"] .resposta-vou, .resposta[data-lado="nao"] .resposta-nao { visibility: visible; }
+.resposta.armado .resposta-lado { opacity: 1; }
+.resposta.armado .resposta-lado .icone { scale: 1.22; }
+/* A direção que não muda nada (já vai e puxa para "vou"): cinza, sem convite */
+.resposta.sem-efeito .resposta-lado { background: var(--cor-esqueleto); color: var(--cor-texto-2); }
+.resposta.sem-efeito .resposta-lado :is(b, .icone) { display: none; }
+
+.resposta-desfazer {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 8px;
+    margin: 8px 0 0; padding: 10px 12px 12px;
+    border-radius: var(--raio-2);
+    font: 600 14px/1.3 var(--fonte-texto);
+}
+.resposta-desfazer.vou { background: color-mix(in srgb, var(--cor-sucesso) 12%, transparent); color: var(--cor-sucesso); }
+.resposta-desfazer.nao { background: var(--cor-marca-sutil); color: var(--cor-marca); }
+.resposta-desfazer > span:first-of-type { flex: 1; }
+.resposta-desfazer-botao { color: inherit; font-weight: 700; }
+.resposta-tempo { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: currentColor; opacity: 0.45; transform-origin: 0 50%; }
+
+/* --- Elástico nas bordas (fora do iPhone, que já tem o nativo) ------------------ */
+html.mv-elastico-pagina, html.mv-elastico-pagina body { overscroll-behavior-y: none; }
+html.mv-elastico .folha-caixa { overscroll-behavior: none; }
+
+/* --- Movimento reduzido: nada disso anda ---------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    :is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,
+    :is(.oracao-status.orado, .quiz-letra) svg path, .estado-icone svg { animation: none; }
+    .mv-fantasma, .mv-bloco-camada, .mv-foto-voo { display: none; }
+}
+
+/* O interruptor escondido que faz o iPhone vibrar (vibrar(), util/movimento.js) */
+.mv-vibrar { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; left: 0; top: 0; }
