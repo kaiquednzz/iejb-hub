@@ -15,7 +15,7 @@ import { confirmar, avisar } from '../../util/folha.js';
 import { mensagemDoBanco } from '../../util/erros.js';
 import { chama } from '../../util/chama.js';
 import { lembrado, lembrar } from '../../util/memoria.js';
-import { semanasDe, semanaEmBlocos, esqueletoDasSemanas } from '../../util/semanas.js';
+import { semanasDe, semanaEmBlocos, esqueletoDasSemanas, detalheAoLado } from '../../util/semanas.js';
 import { cartaoAvisos } from '../escala.js';
 import { carregarMidia } from './dados.js';
 
@@ -25,14 +25,19 @@ export function telaEscalaMidia(conta) {
     const nav = navMidia('#/midia/escala', botaoAgenda());
     const lista = h('div', { class: 'lista-cultos', 'aria-busy': 'true' }, esqueletoDasSemanas());
     const destaque = h('div', { class: 'destaque-area' });
+    // Computador (Fase 6): igual ao Louvor, as semanas à esquerda e o culto à direita
+    const coluna = h('div', { class: 'escala-detalhe' });
+    const ladoALado = h('div', { class: 'escala-lado-a-lado' },
+        h('div', { class: 'escala-coluna-lista' }, destaque, // "Próximos cultos" era óbvio na Escala (4.3): fica só para o leitor de tela
+            h('h2', { class: 'sr-only' }, 'Próximos cultos'), lista),
+        coluna);
+    const aoLado = detalheAoLado(ladoALado, coluna);
     const tela = h('div', { class: 'tela tela-app tela-midia' },
         cabecalhoApp(conta, { modulo: 'Mídia' }),
         h('main', { id: 'conteudo', class: 'app-conteudo' },
             nav,
             cartaoAvisos(),
-            destaque,
-            h('h2', { class: 'titulo-secao' }, 'Próximos cultos'),
-            lista,
+            ladoALado,
         ),
     );
 
@@ -75,15 +80,17 @@ export function telaEscalaMidia(conta) {
         destaque.replaceChildren(...cartaoDestaque(cultos, meuId));
         if (cultos.length === 0) {
             lista.replaceChildren(estadoVazio('Nenhum culto nas próximas semanas.', 'Quando o calendário de cultos for atualizado, ele aparece aqui.'));
+            aoLado.redesenhou();
             return;
         }
         const extras = { dados, meuId, recarregar: carregar };
         let i = 0;
         lista.replaceChildren(...semanasDe(cultos).map((semana, s) => semanaEmBlocos({
-            semana, indice: s, abrirPrimeiro: s === 0,
+            semana, indice: s, abrirPrimeiro: s === 0, aoEscolher: aoLado.aoEscolher,
             blocoDoDia: (culto, painelId) => blocoDoDia(culto, meuId, painelId),
             cartaoDoCulto: (culto) => cartaoCulto(culto, i++, extras),
         })));
+        aoLado.redesenhou();
     }
 }
 

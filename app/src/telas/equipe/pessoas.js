@@ -38,22 +38,31 @@ export function secaoPessoas(dados, ctx) {
         || (filtro === 'sem' && !p.membro_ministerio.some((m) => m.ativo))
         || p.membro_ministerio.some((m) => m.ativo && m.ministerio_id === filtro);
 
-    const linha = (pessoa) => linhaPessoa({
-        pessoa,
-        sou: pessoa.id === dados.minhaPessoa,
-        detalhe: daIgreja ? resumoNaIgreja(pessoa, dados) : pessoa.instrumentos.join(', '),
-        selos: selosDaPessoa(pessoa, dados),
-        aoTocar: () => {
-            if (papeis.gerePessoas) folhaPessoa(pessoa, dados, ctx);
-            else if (pessoa.id === dados.minhaPessoa) folhaMeuPerfil(pessoa, ctx);
-            else folhaContato(pessoa);
-        },
-    });
+    // Cadastro no computador (Fase 6): a pessoa abre na coluna da direita, no
+    // lugar da folha no meio da tela. No celular (e abaixo de 1180 px), a folha.
+    const detalhe = daIgreja && papeis.gerePessoas ? painelDoCadastro(ctx) : null;
+    const abrirPessoa = (pessoa) => (detalhe?.cabe() ? folhaPessoa(pessoa, dados, ctx, detalhe.abrir(pessoa?.id ?? null)) : folhaPessoa(pessoa, dados, ctx));
+
+    const linha = (pessoa) => {
+        const li = linhaPessoa({
+            pessoa,
+            sou: pessoa.id === dados.minhaPessoa,
+            detalhe: daIgreja ? resumoNaIgreja(pessoa, dados) : pessoa.instrumentos.join(', '),
+            selos: selosDaPessoa(pessoa, dados),
+            aoTocar: () => {
+                if (papeis.gerePessoas) abrirPessoa(pessoa);
+                else if (pessoa.id === dados.minhaPessoa) folhaMeuPerfil(pessoa, ctx);
+                else folhaContato(pessoa);
+            },
+        });
+        li.querySelector('.linha-tocavel')?.setAttribute('data-pessoa', pessoa.id);
+        return li;
+    };
 
     const novo = papeis.gerePessoas
         ? h('button', { type: 'button', class: 'botao-secundario botao-largo botao-novo' }, icone('mais'), daIgreja ? 'Cadastrar pessoa' : 'Cadastrar no Louvor')
         : null;
-    novo?.addEventListener('click', () => folhaPessoa(null, dados, ctx));
+    novo?.addEventListener('click', () => abrirPessoa(null));
 
     const lista = h('div', { class: 'pessoas-lista' });
     const desenharLista = () => {
@@ -73,6 +82,7 @@ export function secaoPessoas(dados, ctx) {
                 h('ul', { class: 'lista-linhas' }, inativas.map(linha)),
             ),
         ].filter(Boolean));
+        detalhe?.remarcar(); // o filtro redesenha a lista: a pessoa aberta continua marcada
     };
     desenharLista();
 
@@ -89,7 +99,54 @@ export function secaoPessoas(dados, ctx) {
             return b;
         }));
 
-    return h('div', { class: 'secao' }, novo, filtros, lista);
+    const secao = h('div', { class: 'secao' }, novo, filtros, lista);
+    if (!detalhe) return secao;
+    // Voltando de um salvar (a lista é redesenhada): a mesma pessoa reabre com o dado novo
+    const aberta = dados.pessoas.find((p) => p.id === ctx.pessoaAberta);
+    if (aberta && detalhe.cabe()) abrirPessoa(aberta); else detalhe.vazio();
+    return h('div', { class: 'cadastro-lado-a-lado' }, secao, detalhe.elemento);
+}
+
+// A coluna da direita do Cadastro. abrir(id) devolve um "abrirFolha" que
+// desenha na coluna, com o mesmo jeito de usar (titulo, conteudo, fechar),
+// para a ficha da pessoa ser a MESMA nos dois lugares.
+function painelDoCadastro(ctx) {
+    const elemento = h('aside', { class: 'cadastro-detalhe', 'aria-label': 'Pessoa escolhida' });
+    // A linha da pessoa aberta fica marcada (o leitor de tela ouve "atual")
+    const marcar = (id) => elemento.parentElement?.querySelectorAll('.linha-tocavel[data-pessoa]').forEach((b) => {
+        if (b.dataset.pessoa === id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+    function vazio() {
+        ctx.pessoaAberta = null;
+        marcar(null);
+        elemento.replaceChildren(h('div', { class: 'cadastro-detalhe-vazio' },
+            icone('pessoas'), h('p', null, 'Escolha alguém na lista.')));
+    }
+    return {
+        elemento,
+        vazio,
+        cabe: () => matchMedia('(min-width: 1180px)').matches,
+        remarcar: () => marcar(ctx.pessoaAberta),
+        abrir: (id) => ({ titulo, conteudo }) => {
+            ctx.pessoaAberta = id;
+            const fechar = h('button', { type: 'button', class: 'folha-fechar', 'aria-label': 'Fechar' }, icone('fechar'));
+            fechar.addEventListener('click', vazio);
+            const corpo = h('div', { class: 'cadastro-detalhe-conteudo' },
+                h('header', { class: 'cadastro-detalhe-topo' }, h('h2', null, titulo), fechar),
+                conteudo);
+            elemento.replaceChildren(corpo);
+            elemento.scrollTop = 0;
+            // A linha marcada só existe depois que a lista entra na tela
+            requestAnimationFrame(() => marcar(id));
+            return {
+                // Depois de salvar uma pessoa que já existe, a ficha fica aberta
+                // (a lista recarrega e ela reabre com o dado novo); depois de
+                // cadastrar uma nova, a coluna volta a ficar vazia
+                fechar() { if (!id) vazio(); },
+                trocarConteudo(novo) { corpo.replaceChildren(novo); },
+            };
+        },
+    };
 }
 
 function cartaoMural(pessoa, i, dados, ctx) {
@@ -146,7 +203,8 @@ function folhaContato(pessoa) {
 // Cadastro e edição. pessoa = null para cadastrar uma nova.
 // O admin vê tudo (título, ministérios, Gmail de convite); o líder de louvor
 // cadastra no Louvor (nome, apelido, contato e instrumentos).
-function folhaPessoa(pessoa, dados, ctx) {
+// abrir: onde a ficha aparece (a folha, ou a coluna do Cadastro no computador)
+function folhaPessoa(pessoa, dados, ctx, abrir = abrirFolha) {
     const nova = !pessoa;
     const admin = dados.papeis.admin;
     const aviso = caixaDeAviso();
@@ -251,7 +309,7 @@ function folhaPessoa(pessoa, dados, ctx) {
         pessoa.id !== dados.minhaPessoa && blocoAtivar(pessoa, ctx, () => folha),
     ];
 
-    const folha = abrirFolha({
+    const folha = abrir({
         titulo: nova ? 'Cadastrar pessoa' : (pessoa.apelido || pessoa.nome),
         conteudo: h('div', { class: 'folha-pilha' },
             !nova && blocoFoto(pessoa, () => ctx.recarregar()),

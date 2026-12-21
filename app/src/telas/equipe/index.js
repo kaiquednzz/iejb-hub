@@ -26,7 +26,7 @@ export function telaEquipe(conta, { area = 'louvor' } = {}) {
     let dados = null;
     let atual = sessionStorage.getItem(LEMBRAR);
 
-    const tela = h('div', { class: 'tela tela-app' },
+    const tela = h('div', { class: `tela tela-app${ePessoas ? ' tela-cadastro' : ''}` },
         cabecalhoApp(conta, { modulo: ePessoas ? 'Cadastro e acessos' : 'Louvor' }),
         h('main', { id: 'conteudo', class: 'app-conteudo' },
             ePessoas ? h('h1', { tabindex: -1, class: 'titulo-tela' }, 'Cadastro e acessos') : navLouvor(conta, '#/equipe'),
