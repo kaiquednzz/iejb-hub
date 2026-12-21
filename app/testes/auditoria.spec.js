@@ -1,21 +1,27 @@
 // Auditoria visual e de acessibilidade (L0): percorre as telas em 3 larguras
-// e 2 temas, tira captura (test-results/auditoria/) e mede o que dá para medir
+// e 2 temas, tira captura (auditoria-saida/) e mede o que dá para medir
 // sem olho humano: rolagem lateral, alvos de toque < 44 px, botões sem nome,
-// foco visível por teclado e violações do axe.
+// foco visível por teclado, violações do axe e tela em erro ou presa no
+// esqueleto (tela em erro tem pouco botão e passaria nas outras medidas sem
+// ter sido auditada de verdade).
 //   npm run auditoria            (ou: npx playwright test auditoria)
 // Falha quando passa dos limites de LIMITES; as capturas são para olhar.
 import { test, expect, umaConta } from './simulador.js';
-import { contaDemo, dadosDemo } from './dados-demo.js';
+import { dadosDemo, COLECAO_VISTA } from './dados-demo.js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
-const SAIDA = 'test-results/auditoria';
+// Fora de test-results: o Playwright limpa aquela pasta a cada execução e as
+// capturas das primeiras rotas sumiam antes de alguém olhar (ignorada no git)
+const SAIDA = 'auditoria-saida';
 const conta = umaConta({ nome: 'Ana Martins', apelido: 'Ana', admin: true, louvor: true, lider: true, midia: true, liderMidia: true, cargos: ['tesouraria', 'comunicacao', 've_financeiro'] });
 const ROTAS = ['inicio', 'agenda', 'escala', 'repertorios', 'montar', 'equipe', 'pessoas', 'ministerios', 'voce', 'oracao', 'conquistas', 'igreja', 'eventos', 'financeiro', 'midia/escala', 'midia/montar', 'midia/equipe', 'caderno', 'privacidade', 'termos', 'ministerio/min-louvor', 'pessoa/p-lucas'];
 const TELAS = [['celular', 390, 844, 'claro'], ['celular-escuro', 390, 844, 'escuro'], ['tablet', 820, 1180, 'claro'], ['computador', 1440, 900, 'claro'], ['computador-escuro', 1440, 900, 'escuro']];
-// Alvos pequenos tolerados por tela (links de texto corrido, desktop). Baixar com o tempo.
-const LIMITES = { pequenos: 3 };
+// Alvos pequenos tolerados por tela. Baixar com o tempo. Hoje sobram dois que
+// têm 44 px de toque por fora do desenho e a medida não enxerga: o interruptor
+// de Você (o rótulo inteiro é o alvo) e o "?" da coleção (::after de 44 px).
+const LIMITES = { pequenos: 2 };
 
 const medir = () => {
     const visivel = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
@@ -27,14 +33,24 @@ const medir = () => {
     const semNome = alvos.filter((e) => e.getAttribute('aria-hidden') !== 'true').filter((e) => !e.matches('input,select,textarea') && !(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.getAttribute('title') || e.textContent.trim() || e.querySelector('img[alt]:not([alt=""])')))
         .map((e) => e.outerHTML.slice(0, 80));
     const de = document.documentElement;
-    return { rolagemLateral: de.scrollWidth - de.clientWidth, pequenos, semNome, h1: document.querySelectorAll('h1').length };
+    // A tela tem que ter carregado: nada de aviso de erro nem esqueleto esperando
+    const travada = [
+        ...[...document.querySelectorAll('.estado.erro, .estado-vazio-titulo')].filter((e) => e.matches('.estado.erro') || /Não foi possível/.test(e.textContent))
+            .map((e) => `erro: ${e.textContent.trim().slice(0, 60)}`),
+        // aria-busy esquecido ligado, ou o esqueleto que ficou porque a tela quebrou no meio
+        ...[...document.querySelectorAll('[aria-busy="true"], .esqueleto')].filter(visivel).map((e) => `esqueleto: ${e.tagName.toLowerCase()}.${String(e.className).replace(/ /g, '.')}`),
+    ];
+    return { rolagemLateral: de.scrollWidth - de.clientWidth, pequenos, semNome, travada, h1: document.querySelectorAll('h1').length };
 };
 
 for (const rota of ROTAS) for (const [tela, w, h, tema] of TELAS) {
     test(`auditoria ${rota} ${tela}`, async ({ page, simular }) => {
         await mkdir(SAIDA, { recursive: true });
         await page.setViewportSize({ width: w, height: h });
-        await page.addInitScript((t) => localStorage.setItem('iejb-aparencia', t), tema);
+        await page.addInitScript(([t, vista]) => {
+            localStorage.setItem('iejb-aparencia', t);
+            localStorage.setItem('iejb-colecao-vista', vista);
+        }, [tema, JSON.stringify(COLECAO_VISTA)]);
         await simular.abrir(`#/${rota}`, conta, dadosDemo);
         await page.clock.runFor(3500);
         await page.locator('#abertura').waitFor({ state: 'detached', timeout: 9000 }).catch(() => {});
@@ -62,6 +78,7 @@ for (const rota of ROTAS) for (const [tela, w, h, tema] of TELAS) {
             }
         }
         await writeFile(`${SAIDA}/${id}.json`, JSON.stringify(m, null, 1));
+        expect(m.travada, 'tela em erro ou presa no esqueleto').toEqual([]);
         expect(m.rolagemLateral, 'rolagem lateral').toBeLessThanOrEqual(0);
         expect(m.semNome, 'controles sem nome').toEqual([]);
         expect(m.pequenos.length, `alvos < 44px: ${m.pequenos.join('; ')}`).toBeLessThanOrEqual(LIMITES.pequenos);

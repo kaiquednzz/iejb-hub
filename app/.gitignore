@@ -6,3 +6,4 @@ dist/
 # Testes do front (Playwright)
 test-results/
 playwright-report/
+auditoria-saida/

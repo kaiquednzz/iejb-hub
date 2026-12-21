@@ -1,7 +1,8 @@
 import { test, expect, umaConta } from './simulador.js';
-import { dadosDemo } from './dados-demo.js';
+import { dadosDemo, COLECAO_VISTA } from './dados-demo.js';
 
 test('os círculos de eventos abrem as histórias: avança, volta, fecha e leva aos detalhes (I3)', async ({ page, simular }) => {
+    await page.addInitScript((vista) => localStorage.setItem('iejb-colecao-vista', vista), JSON.stringify(COLECAO_VISTA)); // sem a revelação por cima
     await simular.abrir('#/inicio', umaConta({ nome: 'Ana Martins', apelido: 'Ana' }), dadosDemo);
     await page.getByRole('button', { name: /Encontro de Famílias/ }).first().click();
     const historia = page.getByRole('dialog', { name: /Evento 1 de/ });

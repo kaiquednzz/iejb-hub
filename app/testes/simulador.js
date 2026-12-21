@@ -109,10 +109,28 @@ export const test = base.extend({
                 const igual = (x) => String(x?.[col]) === m[2];
                 lista = lista.filter((x) => !(col in x) || (m[1] === 'eq' ? igual(x) : !igual(x)));
             }
-            if (rest === 'mural_publicacao') {
-                if (url.searchParams.get('order')?.startsWith('criado_em.desc')) lista = [...lista].sort((a, b) => b.criado_em.localeCompare(a.criado_em));
-                if (url.searchParams.has('limit')) lista = lista.slice(0, Number(url.searchParams.get('limit')));
+            // order=col.asc|desc,col2...: o app confia na ordem do banco (ex.: as
+            // semanas da Escala), então o simulador ordena como o PostgREST.
+            // Nulos como no Postgres: no fim em asc, no começo em desc.
+            const ordem = (url.searchParams.get('order') ?? '').split(',').filter(Boolean).map((o) => {
+                const [col, dir] = o.split('.');
+                return { col, desc: dir === 'desc' };
+            });
+            if (ordem.length) {
+                const cmp = (a, b) => (typeof a === 'string' && typeof b === 'string' ? a.localeCompare(b, 'pt-BR') : a < b ? -1 : a > b ? 1 : 0);
+                lista = [...lista].sort((x, y) => {
+                    for (const { col, desc } of ordem) {
+                        const a = x?.[col] ?? null, b = y?.[col] ?? null;
+                        if (a === b) continue;
+                        if (a === null) return desc ? -1 : 1;
+                        if (b === null) return desc ? 1 : -1;
+                        const r = cmp(a, b);
+                        if (r) return desc ? -r : r;
+                    }
+                    return 0;
+                });
             }
+            if (url.searchParams.has('limit')) lista = lista.slice(0, Number(url.searchParams.get('limit')));
             const umSo = (req.headers().accept ?? '').includes('vnd.pgrst.object');
             if (metodo === 'HEAD') return rota.fulfill({ status: 200, headers: { 'content-range': `0-0/${lista.length}` }, body: '' });
             return responder(rota, umSo ? (lista[0] ?? null) : lista);
@@ -120,6 +138,8 @@ export const test = base.extend({
 
         await usar({
             chamadas,
+            // Muda os dados no meio do teste (ex.: o banco volta depois de um erro)
+            trocar(parcial) { dados = { ...dados, ...parcial }; },
             // Abre o app já logado com essa conta e esses dados
             async abrir(hash, conta, outros = {}, { primeiraVez = false } = {}) {
                 dados = { conta, ...outros };
