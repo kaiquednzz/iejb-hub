@@ -89,8 +89,7 @@ export function telaEscala(conta) {
                 return;
             }
             faixaOffline.replaceChildren();
-            lista.replaceChildren(estadoVazio('Não foi possível carregar a escala.', 'Confira sua internet e tente de novo.',
-                botaoAcao('Tentar de novo', carregar)));
+            lista.replaceChildren(estado({ erro: error, titulo: 'Não foi possível carregar a escala.', aoTentar: carregar }));
             return;
         }
         guardarEscala(conta.id, cultos);

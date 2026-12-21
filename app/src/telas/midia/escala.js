@@ -55,8 +55,7 @@ export function telaEscalaMidia(conta) {
         if (resultado.erro) {
             console.error(resultado.erro);
             if (vista) return; // falhou: fica o que já estava na tela
-            lista.replaceChildren(estadoVazio('Não foi possível carregar a escala.', 'Confira sua internet e tente de novo.',
-                botaoAcao('Tentar de novo', carregar)));
+            lista.replaceChildren(estado({ erro: resultado.erro, titulo: 'Não foi possível carregar a escala.', aoTentar: carregar }));
             return;
         }
         const { dados } = resultado;
@@ -225,10 +224,4 @@ function estadoVazio(titulo, texto, acao) {
         h('p', { class: 'estado-vazio-titulo' }, titulo),
         h('p', { class: 'estado-vazio-texto' }, texto),
         acao);
-}
-
-function botaoAcao(texto, acao) {
-    const botao = h('button', { type: 'button', class: 'botao-principal' }, texto);
-    botao.addEventListener('click', () => comCarregando(botao, acao));
-    return botao;
 }

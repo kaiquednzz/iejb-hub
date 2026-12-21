@@ -6,7 +6,6 @@ import { estado } from '../../util/estado.js';
 import { supabase } from '../../supabase.js';
 import { cabecalhoApp, navMidia } from '../moldura.js';
 import { MIDIA } from '../../util/escala.js';
-import { mensagemDoBanco } from '../../util/erros.js';
 import { equipeDoMinisterio } from '../ministerios.js';
 
 export function telaEquipeMidia(conta) {
@@ -25,7 +24,7 @@ export function telaEquipeMidia(conta) {
         lugar.removeAttribute('aria-busy');
         if (error || !m) {
             lugar.replaceChildren(error
-                ? estado({ erro: true, titulo: 'Não foi possível carregar a equipe', texto: mensagemDoBanco(error), aoTentar: carregar })
+                ? estado({ erro: error, titulo: 'Não foi possível carregar a equipe', aoTentar: carregar })
                 : estado({ icone: 'pessoas', titulo: 'A Mídia não está ativa', texto: 'Quando o ministério for aberto, a equipe aparece aqui.' }));
             return;
         }

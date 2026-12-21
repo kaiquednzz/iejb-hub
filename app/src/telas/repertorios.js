@@ -96,7 +96,7 @@ export function telaRepertorios(conta) {
             if (doComeco && vista) return; // falhou: fica o que já estava na tela
             // "Ver mais antigos" que falhou não apaga o que já está na tela
             if (!doComeco) { avisar('Não foi possível carregar os mais antigos. Tente de novo.'); return; }
-            lista.replaceChildren(estado({ erro: true, titulo: 'Não foi possível carregar os repertórios', texto: mensagemDoBanco(error), aoTentar: () => carregar(true) }));
+            lista.replaceChildren(estado({ erro: error, titulo: 'Não foi possível carregar os repertórios', aoTentar: () => carregar(true) }));
             return;
         }
         // Culto de hoje que ainda não começou não é histórico

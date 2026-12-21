@@ -9,8 +9,7 @@ import { carregarEquipe } from './dados.js';
 import { secaoPedidos } from './pedidos.js';
 import { secaoPessoas } from './pessoas.js';
 import { secaoGrupos } from './grupos.js';
-import { mensagemDoBanco } from '../../util/erros.js';
-import { vazio } from './pecas.js';
+import { estado } from '../../util/estado.js';
 import { botaoConvite } from '../convite.js';
 import { lembrado, lembrar } from '../../util/memoria.js';
 import { eLiderDeLouvor } from '../../sessao.js';
@@ -52,9 +51,11 @@ export function telaEquipe(conta, { area = 'louvor' } = {}) {
         if (resultado.erro) {
             console.error(resultado.erro);
             if (dados) return; // falhou: fica o que já estava na tela
-            const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
-            botao.addEventListener('click', () => { lugar.setAttribute('aria-busy', 'true'); lugar.replaceChildren(esqueleto(conta, ePessoas)); carregar(); });
-            lugar.replaceChildren(vazio('Não foi possível carregar a equipe.', mensagemDoBanco(resultado.erro), botao));
+            lugar.replaceChildren(estado({ erro: resultado.erro, titulo: 'Não foi possível carregar a equipe', aoTentar: () => {
+                lugar.setAttribute('aria-busy', 'true');
+                lugar.replaceChildren(esqueleto(conta, ePessoas));
+                return carregar();
+            } }));
             return;
         }
         // Só redesenha se mudou: quem está no meio da lista não perde o lugar

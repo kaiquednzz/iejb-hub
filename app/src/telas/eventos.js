@@ -14,6 +14,7 @@ import { h, icone, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { abrirFolha, confirmar, avisar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
+import { estado } from '../util/estado.js';
 import { hojeEmBrasilia, formatarHorario, rotuloDoDia } from '../util/datas.js';
 import { reduzirImagem } from '../util/foto.js';
 import { cabecalhoApp, campo, caixaDeAviso } from './moldura.js';
@@ -48,11 +49,7 @@ export function telaEventos(conta) {
         area.removeAttribute('aria-busy');
         if (error) {
             console.error(error);
-            const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
-            botao.addEventListener('click', () => comCarregando(botao, carregar));
-            area.replaceChildren(h('div', { class: 'estado-vazio' },
-                h('p', { class: 'estado-vazio-titulo' }, 'Não foi possível carregar os eventos.'),
-                h('p', { class: 'estado-vazio-texto' }, mensagemDoBanco(error)), botao));
+            area.replaceChildren(estado({ erro: error, titulo: 'Não foi possível carregar os eventos', aoTentar: carregar }));
             return;
         }
         // Mesma regra do site: sai 3h depois do início (ou no fim do último dia)

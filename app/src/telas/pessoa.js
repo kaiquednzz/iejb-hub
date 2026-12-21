@@ -32,7 +32,7 @@ export function telaPessoa(conta, id) {
         if (error || !p) {
             corpo.replaceChildren(error?.code === 'P0002'
                 ? estado({ icone: 'pessoa', titulo: 'Perfil não encontrado', texto: 'Essa pessoa não está mais no app.' })
-                : estado({ erro: true, titulo: 'Não foi possível abrir o perfil', aoTentar: carregar }));
+                : estado({ erro: error ?? true, titulo: 'Não foi possível abrir o perfil', aoTentar: carregar }));
             return;
         }
         const nome = p.eu ? 'Você' : nomeCurto(p);

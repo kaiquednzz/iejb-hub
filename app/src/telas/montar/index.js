@@ -14,6 +14,7 @@ import { supabase } from '../../supabase.js';
 import { abrirFolha, avisar, anunciar } from '../../util/folha.js';
 import { comemorar } from '../../util/comemorar.js';
 import { mensagemDoBanco } from '../../util/erros.js';
+import { estado } from '../../util/estado.js';
 import { formatarHorario, somarDias, hojeEmBrasilia } from '../../util/datas.js';
 import { cabecalhoApp, navLouvor } from '../moldura.js';
 import { carregarMontagem, somarMes, nomeDoMes, mesSugerido, textoDoMes, linhasDaImagem } from './dados.js';
@@ -102,11 +103,7 @@ export function telaMontar(conta) {
         area.removeAttribute('aria-busy');
         if (resultado.erro) {
             console.error(resultado.erro);
-            const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
-            botao.addEventListener('click', () => comCarregando(botao, carregar));
-            area.replaceChildren(h('div', { class: 'estado-vazio' },
-                h('p', { class: 'estado-vazio-titulo' }, 'Não foi possível carregar o mês.'),
-                h('p', { class: 'estado-vazio-texto' }, mensagemDoBanco(resultado.erro)), botao));
+            area.replaceChildren(estado({ erro: resultado.erro, titulo: 'Não foi possível carregar o mês', aoTentar: carregar }));
             return;
         }
         dados = resultado.dados;

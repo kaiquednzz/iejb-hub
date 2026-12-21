@@ -14,6 +14,7 @@ import { nomeCurto } from '../../sessao.js';
 import { abrirFolha, avisar, anunciar } from '../../util/folha.js';
 import { comemorar } from '../../util/comemorar.js';
 import { mensagemDoBanco } from '../../util/erros.js';
+import { estado } from '../../util/estado.js';
 import { formatarHorario, somarDias, hojeEmBrasilia, rotuloDoDia } from '../../util/datas.js';
 import { botaoWhats, linkDoWhatsApp, logoWhatsApp } from '../../util/compartilhar.js';
 import { FUNCOES_MIDIA, naoVai } from '../../util/escala.js';
@@ -88,11 +89,9 @@ export function telaMontarMidia(conta) {
         area.removeAttribute('aria-busy');
         if (resultado.erro || resultado.semMinisterio) {
             if (resultado.erro) console.error(resultado.erro);
-            const botao = h('button', { type: 'button', class: 'botao-principal' }, 'Tentar de novo');
-            botao.addEventListener('click', () => comCarregando(botao, carregar));
-            area.replaceChildren(h('div', { class: 'estado-vazio' },
-                h('p', { class: 'estado-vazio-titulo' }, 'Não foi possível carregar o mês.'),
-                h('p', { class: 'estado-vazio-texto' }, resultado.erro ? mensagemDoBanco(resultado.erro) : 'A Mídia não está ativa.'), botao));
+            area.replaceChildren(resultado.erro
+                ? estado({ erro: resultado.erro, titulo: 'Não foi possível carregar o mês', aoTentar: carregar })
+                : estado({ icone: 'imagem', titulo: 'A Mídia não está ativa', texto: 'Quando o ministério for aberto, a montagem aparece aqui.' }));
             return;
         }
         // Montar é da liderança da Mídia (o banco recusa o resto de qualquer jeito)

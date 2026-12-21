@@ -9,26 +9,24 @@ if (!url || !chave) {
     throw new Error('Faltam VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY no .env');
 }
 
-// Pedidos ao banco em andamento. A troca de tela (main.js) espera um
-// instante por eles para a tela nova já entrar com o conteúdo, como num app
-// nativo, em vez de entrar vazia e o conteúdo pular depois.
-let pendentes = 0;
-const aoZerar = new Set();
-function buscar(...args) {
-    pendentes++;
-    return fetch(...args).finally(() => {
-        pendentes--;
-        if (pendentes === 0) { aoZerar.forEach((f) => f()); aoZerar.clear(); }
-    });
-}
-// Resolve quando não há pedido em andamento ou quando o limite passa.
-export function esperarRede(limite) {
-    if (pendentes === 0) return Promise.resolve();
-    return new Promise((ok) => {
-        const t = setTimeout(() => { aoZerar.delete(fim); ok(); }, limite);
-        function fim() { clearTimeout(t); ok(); }
-        aoZerar.add(fim);
-    });
+// Tempo-limite dos pedidos ao banco: 12 s (decisão de 21/12/2026). Sem ele, um pedido que fica
+// pendurado no Wi-Fi fraco da igreja deixa a tela no esqueleto para sempre,
+// e a pessoa não sabe se espera ou desiste. Vencido o prazo, o pedido é
+// cancelado e a tela mostra o erro com "Tentar de novo".
+// Só para o banco (/rest/v1/, que inclui as RPCs): envio de foto (/storage/)
+// pode demorar de verdade, e o login (/auth/) tem o próprio controle.
+// O cancelamento sai com o nome AbortError de propósito: o supabase-js não
+// repete pedido cancelado (repetiria um TimeoutError, multiplicando a espera).
+export const LIMITE_DO_BANCO_MS = 12_000;
+export const TEMPO_ESGOTADO = 'tempo-limite: o banco não respondeu a tempo';
+function buscar(endereco, opcoes = {}) {
+    const caminho = String(endereco?.url ?? endereco);
+    if (opcoes.signal || !caminho.includes('/rest/v1/')) return fetch(endereco, opcoes);
+    const controle = new AbortController();
+    // setTimeout (e não AbortSignal.timeout): funciona em iPhone mais antigo
+    // e os testes conseguem adiantar o relógio
+    const relogio = setTimeout(() => controle.abort(new DOMException(TEMPO_ESGOTADO, 'AbortError')), LIMITE_DO_BANCO_MS);
+    return fetch(endereco, { ...opcoes, signal: controle.signal }).finally(() => clearTimeout(relogio));
 }
 
 export const supabase = createClient(url, chave, {
