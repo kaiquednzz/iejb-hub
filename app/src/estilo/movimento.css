@@ -101,6 +101,39 @@ html[data-troca="encolhe"]::view-transition-new(cartao) { animation: 0.3s 0.12s 
 .visor.mv-encolhendo::backdrop { animation: mvSome 0.32s ease-in forwards; }
 .visor.mv-encolhendo :is(.visor-trilho, .visor-topo, .visor-seta) { visibility: hidden; }
 
+/* --- Puxar para atualizar com gota (util/rolagem.js) ---------------------------
+   Pendurada embaixo do cabeçalho: o pescoço (SVG) e a bola (transform) têm a
+   mesma cor, então viram uma gota só. A chama branca acende ao passar do ponto. */
+.puxar {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    z-index: 30;
+    width: 80px;
+    height: 170px;
+    margin-left: -40px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+.puxar.visivel, .puxar.carregando { opacity: 1; }
+.puxar-pescoco { position: absolute; inset: 0; overflow: visible; fill: var(--cor-marca-fundo); }
+.puxar-bola, .puxar-onda {
+    position: absolute;
+    top: -17px;
+    left: 23px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    will-change: transform;
+}
+.puxar-bola { display: grid; place-items: center; background: var(--cor-marca-fundo); box-shadow: 0 6px 16px rgb(var(--marca-rgb) / 0.28); }
+.puxar-onda { box-shadow: inset 0 0 0 2px var(--cor-marca-fundo); opacity: 0; }
+.puxar .chama { width: 18px; height: 18px; fill: var(--branco); opacity: calc(var(--progresso, 0) * 0.9); transition: opacity 0.15s ease, scale 0.3s var(--mola); scale: 0.7; }
+.puxar.pronto .chama, .puxar.carregando .chama { opacity: 1; scale: 1; }
+.puxar .chama-fora { fill: var(--branco); }
+.puxar .chama-dentro { fill: #FFC98F; }
+
 /* --- Movimento reduzido: nada disso anda ---------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
     :is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,
