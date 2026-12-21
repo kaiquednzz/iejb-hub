@@ -4,8 +4,9 @@
 // seguinte rola para cima, mês anterior para baixo; um número que só cresce
 // rola para cima. A primeira vez na sessão, os dígitos sobem a partir do 0.
 //   odometro('R$ 1.234,56', { chave: 'fin-sobrou', ordem: '2026-12' })
-// O texto inteiro fica para o leitor de tela (sr-only); as fitas são
-// aria-hidden. Com "reduzir movimento", é só o texto.
+// O texto inteiro fica para o leitor de tela (sr-only) e é o único texto do
+// elemento: os dígitos que aparecem vêm do CSS (content: attr(data-c)), então
+// copiar ou ler o textContent dá o número uma vez só. Com "reduzir movimento", é só o texto.
 import { h } from './dom.js';
 import { mola, menosMovimento } from './movimento.js';
 
@@ -33,13 +34,13 @@ export function odometro(texto, { chave, ordem = null } = {}) {
         const preenchimento = i < tamanho - texto.length;   // só alinhamento, não é do texto novo
         if (preenchimento) continue;
         if (!/\d/.test(para) || de === para) {
-            el.append(h('span', { class: 'odo-fixo', 'aria-hidden': 'true' }, para));
+            el.append(h('span', { class: 'odo-fixo', 'aria-hidden': 'true', 'data-c': para }));
             continue;
         }
         const ordemFita = sobe ? [de, para] : [para, de];
-        const fita = h('span', { class: 'odo-fita' }, ordemFita.map((d) => h('span', null, /\d/.test(d) ? d : '\u00a0')));
+        const fita = h('span', { class: 'odo-fita' }, ordemFita.map((d) => h('span', { 'data-c': /\d/.test(d) ? d : '\u00a0' })));
         // a largura é a do dígito novo (o velho é só a passagem)
-        const coluna = h('span', { class: 'odo-coluna', 'aria-hidden': 'true' }, h('span', { class: 'odo-molde' }, para), fita);
+        const coluna = h('span', { class: 'odo-coluna', 'aria-hidden': 'true' }, h('span', { class: 'odo-molde', 'data-c': para }), fita);
         el.append(coluna);
         const atraso = (tamanho - i) * 22 + (antes ? 0 : 120);
         fita.animate(sobe ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-50%)' }] : [{ transform: 'translateY(-50%)' }, { transform: 'translateY(0)' }],

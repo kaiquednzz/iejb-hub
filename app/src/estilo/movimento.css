@@ -275,6 +275,8 @@ html[data-tema="escuro"] .ilha { background: #1C1817; box-shadow: 0 10px 30px rg
 .odometro { display: inline-block; font-variant-numeric: tabular-nums; white-space: pre; }
 .odo-coluna { position: relative; display: inline-block; overflow: hidden; height: 1lh; vertical-align: top; }
 .odo-molde { visibility: hidden; }
+.odo-fixo { white-space: pre; }
+:is(.odo-fixo, .odo-molde, .odo-fita > span)::before { content: attr(data-c); }
 .odo-fita { position: absolute; left: 0; top: 0; display: block; width: 100%; will-change: transform; }
 .odo-fita > span { display: block; height: 1lh; margin-bottom: 0.7em; text-align: center; }  /* o vão esconde o vizinho */
 
