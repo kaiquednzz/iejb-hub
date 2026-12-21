@@ -7,6 +7,7 @@
 import { h } from './dom.js';
 import { hojeEmBrasilia, somarDias } from './datas.js';
 import { expandirBloco } from './movimento.js';
+import { ligarPrevia } from './previa.js';
 
 const EASE_IOS = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const reduzirMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -84,6 +85,15 @@ export function semanaEmBlocos({ semana, indice, blocoDoDia, cartaoDoCulto, etiq
         }
     }
     blocos.forEach((b) => b.addEventListener('click', () => escolher(b.dataset.culto, false, b)));
+    // Segurar o dia abre a prévia do culto com as ações dele (D187)
+    blocos.forEach((b) => ligarPrevia(b, () => {
+        const cartao = detalhes.find((d) => d.dataset.culto === b.dataset.culto);
+        const presenca = cartao?.querySelector('.presenca button');
+        return { conteudo: cartao?.cloneNode(true), acoes: [
+            { rotulo: 'Abrir', icone: 'seta', aoTocar: () => { if (escolhido !== b.dataset.culto) b.click(); } },
+            presenca && { rotulo: presenca.textContent, icone: presenca.classList.contains('botao-principal') ? 'certo' : 'fechar', alvo: presenca, perigo: !presenca.classList.contains('botao-principal') },
+        ] };
+    }));
     if (seletores) for (const c of semana.cultos) seletores.set(c.id, () => escolher(c.id, true));
     if (abrirPrimeiro) {
         const proximo = semana.cultos.find((c) => c.estado !== 'cancelado') ?? semana.cultos[0];

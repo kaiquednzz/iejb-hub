@@ -14,6 +14,7 @@ import { h, icone, comCarregando } from '../util/dom.js';
 import { supabase } from '../supabase.js';
 import { abrirFolha, confirmar, avisar, anunciar } from '../util/folha.js';
 import { crescerFoto, encolherFoto } from '../util/movimento.js';
+import { ligarPrevia } from '../util/previa.js';
 import { mensagemDoBanco } from '../util/erros.js';
 import { hojeEmBrasilia, somarDias } from '../util/datas.js';
 import { reduzirImagem, carregar } from '../util/foto.js';
@@ -269,6 +270,18 @@ export function blocoMural(conta, { aoCarregar } = {}) {
                 botaoWhats({ rotulo: 'Mandar no WhatsApp', texto: () => textoDaPublicacao(p), classe: 'mural-whats' })),
             quemReagiu(p),
             legenda);
+        // Segurar o post abre a prévia com as ações dele (D187)
+        ligarPrevia(artigo, () => {
+            const copia = artigo.cloneNode(true);
+            copia.querySelectorAll('.mural-acoes, .mural-quem, .mural-opcoes, .mural-ler').forEach((n) => n.remove());
+            const opcoes = artigo.querySelector('.mural-opcoes');
+            return { conteudo: copia, acoes: [
+                { rotulo: 'Amém', icone: 'maos', alvo: artigo.querySelector('.reacao-amem') },
+                { rotulo: 'Amei', icone: 'coracao', alvo: artigo.querySelector('.reacao-coracao') },
+                { rotulo: 'Mandar no WhatsApp', icone: 'whatsapp', alvo: artigo.querySelector('.mural-whats') },
+                opcoes && { rotulo: 'Opções da publicação', icone: 'reticencias', alvo: opcoes },
+            ] };
+        });
         return artigo;
     }
 
