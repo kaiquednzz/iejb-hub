@@ -189,7 +189,7 @@ export function telaMinisterio(conta, id) {
         h('main', { id: 'conteudo', class: 'app-conteudo' },
             h('header', { class: 'casa-topo' },
                 h('div', { class: 'casa-linha' },
-                    h('div', null, h('p', { class: 'casa-ministerio' }, 'Ministério de'), titulo),
+                    h('div', null, titulo),
                     acoes)),
             lugar));
     carregar();

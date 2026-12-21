@@ -633,6 +633,13 @@ html[data-tema="escuro"] .aba-gota::after { background: rgb(255 255 255 / 0.16);
 /* "Ministério de" / "Pedidos de": começo do título, na mesma serifa (não é rótulo em caixa alta) */
 .casa-ministerio { margin-bottom: 2px; font: 500 19px/1.2 var(--fonte-titulo); color: var(--cor-texto-2); }
 .casa-nome { font: 800 40px/1.05 var(--fonte-titulo); color: var(--cor-titulo); letter-spacing: -0.035em; }
+/* 4.3: título grande do iOS, sem o "Ministério de" em cima. A Escala, que é a
+   porta, fica com 34 px; as outras partes com 28 px (o título compacto do
+   cabeçalho já identifica ao rolar). O seletor dobrado vence o altar.css. */
+.casa-topo .casa-nome { font-size: 34px; line-height: 1.05; letter-spacing: -0.04em; }
+.casa-topo.casa-topo-parte .casa-nome { font-size: 28px; letter-spacing: -0.035em; }
+.casa-topo { margin: calc(-1 * var(--esp-2)) 0 var(--esp-4); }
+.casa-topo .subnav { margin-top: var(--esp-2); }
 .subnav {
     display: flex;
     gap: var(--esp-5);
