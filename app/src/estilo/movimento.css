@@ -10,6 +10,10 @@
    do CSS nesses dois ficaria atrasada em relação ao dedo. */
 :where(.botao-principal, .botao-perigo, .botao-secundario) { touch-action: pan-y; }
 .esticando { transition-property: background-color, opacity, transform; will-change: scale, translate; }
+/* Botão principal com o contorno de gota: o fundo passa a ser o caminho SVG
+   (atrás do texto, que segue por cima); fora dele nada muda */
+.com-gota { position: relative; isolation: isolate; background: transparent !important; box-shadow: none !important; transition: none; }
+.mv-gota { position: absolute; inset: 0; z-index: -1; overflow: visible; pointer-events: none; }
 
 /* --- 2. Esqueleto que vira conteúdo -------------------------------------------
    O fantasma: as peças do esqueleto no mesmo lugar, se dissolvendo por cima

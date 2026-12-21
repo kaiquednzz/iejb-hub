@@ -56,10 +56,15 @@ export function ligarMovimento() {
 // ancorada), afina no outro eixo (o volume se conserva) e anda um pouco, com
 // resistência. Longe demais, ele "se solta" do dedo. Ao soltar, volta com mola
 // e uma ou duas ondas, carregando a velocidade do gesto.
-// É uma aproximação por transform (escala ancorada + translação), não uma
-// silhueta deformada: o botão é um retângulo com texto, e deformar o contorno
-// por quadro em cada botão custaria caro. Fica com scale/translate (propriedades
-// individuais), que somam com o "afundar" do :active sem brigar com ele.
+// Dois níveis:
+//  - botão principal: o contorno deforma de verdade. Enquanto o dedo puxa, o
+//    fundo vermelho vira um caminho SVG (o mesmo retângulo arredondado, ponto a
+//    ponto) que estica numa ponta de gota para o lado do dedo, com a parte de
+//    trás afinando; ao soltar, a ponta volta com mola e ondula uma ou duas
+//    vezes. Parado, o SVG some e o botão volta a ser só CSS.
+//  - os outros (secundário, perigo): a versão barata, escala ancorada +
+//    translação (scale/translate individuais, que somam com o "afundar" do
+//    :active sem brigar com ele).
 const LIQUIDO = '.botao-principal, .botao-perigo, .botao-secundario';
 const BOTAO = {
     folga: 3,              // px antes de começar a esticar
@@ -68,6 +73,15 @@ const BOTAO = {
     soltarAlem: 56,        // px fora do botão: a gota se solta do dedo
     seguir: { k: 900, z: 0.78 },  // com o dedo: firme, um pouco de massa
     voltar: { k: 420, z: 0.42 },  // ao soltar: mola com sobra (líquido)
+};
+// A gota do botão principal (px e frações da altura do botão)
+const GOTA = {
+    puxarMax: 0.8,         // a ponta estica até ~80% da altura (com rubber band)
+    andar: 0.1,            // o corpo todo acompanha só um pouco
+    largura: 0.72,         // largura da ponta (× altura do botão)
+    afinar: 0.22,          // quanto a parte de trás vem atrás (afina)
+    pontos: 56,            // pontos do contorno
+    voltar: { k: 360, z: 0.36 },  // a ponta volta ondulando
 };
 
 function ligarBotaoLiquido() {
@@ -82,6 +96,9 @@ function ligarBotaoLiquido() {
         const m = estadoLiquido(botao);
         m.alvo = [0, 0, 0, 0];
         m.mola = BOTAO.seguir;
+        m.gota = botao.matches('.botao-principal');
+        // onde o dedo pegou (coordenadas do botão): a ponta nasce ali perto
+        if (m.gota) m.pegou = [e.clientX - r.left, e.clientY - r.top];
     }, { passive: true, capture: true });
 
     addEventListener('pointermove', (e) => {
@@ -96,7 +113,19 @@ function ligarBotaoLiquido() {
             // Foi longe: a gota se solta e volta sozinha (o clique já não vale)
             g.solto = true;
             m.alvo = [0, 0, 0, 0];
-            m.mola = BOTAO.voltar;
+            m.mola = m.gota ? GOTA.voltar : BOTAO.voltar;
+            animarLiquido(g.botao);
+            return;
+        }
+        if (m.gota) {
+            // A ponta puxa com resistência (rubber band) até um teto
+            const teto = g.h * GOTA.puxarMax;
+            const px = elastico(dx, teto * 1.6) * 0.9;
+            const py = elastico(dy, teto * 1.6) * 0.9;
+            const n = Math.hypot(px, py);
+            const f = n > teto ? teto / n : 1;
+            m.alvo = [px * f, py * f, px * f * GOTA.andar, py * f * GOTA.andar];
+            g.botao.classList.add('esticando');
             animarLiquido(g.botao);
             return;
         }
@@ -116,7 +145,7 @@ function ligarBotaoLiquido() {
         if (!gesto || e.pointerId !== gesto.id) return;
         const m = estadoLiquido(gesto.botao);
         m.alvo = [0, 0, 0, 0];
-        m.mola = BOTAO.voltar;
+        m.mola = m.gota ? GOTA.voltar : BOTAO.voltar;
         animarLiquido(gesto.botao);
         gesto = null;
     };
@@ -149,7 +178,8 @@ function animarLiquido(botao) {
             }
             dt -= h;
         }
-        const parado = m.x.every((x, i) => Math.abs(x - m.alvo[i]) < (i < 2 ? 0.0004 : 0.05)) && m.v.every((v, i) => Math.abs(v) < (i < 2 ? 0.004 : 0.5));
+        const tol = m.gota ? [0.05, 0.05, 0.05, 0.05] : [0.0004, 0.0004, 0.05, 0.05];
+        const parado = m.x.every((x, i) => Math.abs(x - m.alvo[i]) < tol[i]) && m.v.every((v, i) => Math.abs(v) < tol[i] * 10);
         const emRepouso = parado && m.alvo.every((a) => a === 0);
         if (emRepouso) {
             m.quadro = 0;
@@ -159,14 +189,101 @@ function animarLiquido(botao) {
             botao.style.removeProperty('translate');
             botao.style.removeProperty('transform-origin');
             botao.classList.remove('esticando');
+            if (m.gota) tirarGota(botao);
             return;
         }
-        botao.style.scale = `${(1 + m.x[0]).toFixed(4)} ${(1 + m.x[1]).toFixed(4)}`;
         botao.style.translate = `${m.x[2].toFixed(2)}px ${m.x[3].toFixed(2)}px`;
+        if (m.gota) desenharGota(botao, m);
+        else botao.style.scale = `${(1 + m.x[0]).toFixed(4)} ${(1 + m.x[1]).toFixed(4)}`;
         // Com o dedo parado e a mola assentada, descansa até o próximo movimento
         m.quadro = parado ? 0 : requestAnimationFrame(passo);
     };
     m.quadro = requestAnimationFrame(passo);
+}
+
+// O contorno do botão principal como caminho: amostra o retângulo arredondado
+// (mesmo raio do CSS) em pontos iguais, empurra cada ponto conforme a puxada
+// (a frente estica numa ponta perto de onde o dedo pegou; a parte de trás vem
+// atrás e afina) e fecha com curvas suaves (Catmull-Rom → Bézier).
+function contornoDoBotao(w, h, r) {
+    r = Math.min(r, h / 2, w / 2);
+    const retas = [w - 2 * r, h - 2 * r, w - 2 * r, h - 2 * r];
+    const arco = (Math.PI / 2) * r;
+    const total = 2 * (w - 2 * r) + 2 * (h - 2 * r) + 4 * arco;
+    const pontos = [];
+    for (let i = 0; i < GOTA.pontos; i++) {
+        let d = (i / GOTA.pontos) * total;
+        // começa no topo, depois do canto de cima à esquerda, sentido horário
+        const pedacos = [
+            [retas[0], (t) => [r + t, 0, 0, -1]],
+            [arco, (t) => { const a = -Math.PI / 2 + t / r; return [w - r + r * Math.cos(a), r + r * Math.sin(a), Math.cos(a), Math.sin(a)]; }],
+            [retas[1], (t) => [w, r + t, 1, 0]],
+            [arco, (t) => { const a = t / r; return [w - r + r * Math.cos(a), h - r + r * Math.sin(a), Math.cos(a), Math.sin(a)]; }],
+            [retas[2], (t) => [w - r - t, h, 0, 1]],
+            [arco, (t) => { const a = Math.PI / 2 + t / r; return [r + r * Math.cos(a), h - r + r * Math.sin(a), Math.cos(a), Math.sin(a)]; }],
+            [retas[3], (t) => [0, h - r - t, -1, 0]],
+            [arco, (t) => { const a = Math.PI + t / r; return [r + r * Math.cos(a), r + r * Math.sin(a), Math.cos(a), Math.sin(a)]; }],
+        ];
+        for (let k = 0; k < pedacos.length; k++) {
+            const [tam, f] = pedacos[k];
+            if (d <= tam || k === pedacos.length - 1) { pontos.push(f(Math.min(d, tam))); break; }
+            d -= tam;
+        }
+    }
+    return pontos;
+}
+
+function desenharGota(botao, m) {
+    let g = botao.__gota;
+    if (!g) {
+        const estilo = getComputedStyle(botao);
+        const w = botao.offsetWidth;
+        const h = botao.offsetHeight;
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('class', 'mv-gota');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('width', w);
+        svg.setAttribute('height', h);
+        const caminho = document.createElementNS(ns, 'path');
+        caminho.setAttribute('fill', estilo.backgroundColor);
+        svg.append(caminho);
+        botao.prepend(svg);
+        botao.classList.add('com-gota');
+        g = botao.__gota = { svg, caminho, w, h, base: contornoDoBotao(w, h, parseFloat(estilo.borderTopLeftRadius) || 0) };
+    }
+    const [px, py] = m.x;
+    const forca = Math.hypot(px, py);
+    const dir = forca > 0.01 ? [px / forca, py / forca] : [0, 0];
+    const tan = [-dir[1], dir[0]];
+    const [gx, gy] = m.pegou ?? [g.w / 2, g.h / 2];
+    const sigma = g.h * GOTA.largura;
+    const pts = g.base.map(([x, y, nx, ny]) => {
+        const frente = Math.max(0, nx * dir[0] + ny * dir[1]);
+        const tras = Math.max(0, -(nx * dir[0] + ny * dir[1]));
+        const lado = (x - gx) * tan[0] + (y - gy) * tan[1];      // distância de lado até onde o dedo pegou
+        const perto = Math.exp(-(lado * lado) / (sigma * sigma));
+        const k = frente * frente * perto + tras * tras * GOTA.afinar;
+        return [x + px * k, y + py * k];
+    });
+    // Catmull-Rom fechado → cúbicas
+    const n = pts.length;
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < n; i++) {
+        const p0 = pts[(i - 1 + n) % n]; const p1 = pts[i]; const p2 = pts[(i + 1) % n]; const p3 = pts[(i + 2) % n];
+        d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    g.caminho.setAttribute('d', `${d}Z`);
+}
+
+function tirarGota(botao) {
+    botao.__gota?.svg.remove();
+    botao.__gota = null;
+    // Sem a transição de cor do botão nesse quadro: o fundo de verdade volta
+    // inteiro, no lugar do caminho (senão acenderia do transparente)
+    botao.style.transition = 'none';
+    botao.classList.remove('com-gota');
+    requestAnimationFrame(() => botao.style.removeProperty('transition'));
 }
 
 // --- 3. Menu que nasce do botão ----------------------------------------------
