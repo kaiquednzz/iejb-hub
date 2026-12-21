@@ -185,22 +185,22 @@ html.mv-elastico .folha-caixa { overscroll-behavior: none; }
 
 /* --- Pressionar e segurar com prévia (util/previa.js) ---------------------------- */
 [data-previa] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.previa {
+.segurar {
     width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0;
     border: 0; background: transparent; overflow: hidden;
 }
-.previa::backdrop {
+.segurar::backdrop {
     background: rgb(var(--fundo-rgb, 250 246 240) / 0.42);
     -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
     animation: mvAparece 0.28s ease-out both;
 }
-html[data-tema="escuro"] .previa::backdrop { background: rgb(0 0 0 / 0.5); }
-.previa.saindo::backdrop { animation: mvSome 0.28s ease-out both; }
-.previa-palco {
+html[data-tema="escuro"] .segurar::backdrop { background: rgb(0 0 0 / 0.5); }
+.segurar.saindo::backdrop { animation: mvSome 0.28s ease-out both; }
+.segurar-palco {
     display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: 12px;
     height: 100%; padding: calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px);
 }
-.previa-cartao {
+.segurar-cartao {
     display: block; width: 100%; max-width: 440px; max-height: 58dvh; overflow: hidden;
     border-radius: var(--raio-3); background: var(--cor-superficie);
     box-shadow: 0 24px 60px rgb(0 0 0 / 0.22), 0 0 0 1px rgb(var(--tinta-rgb, 0 0 0) / 0.05);
@@ -209,23 +209,26 @@ html[data-tema="escuro"] .previa::backdrop { background: rgb(0 0 0 / 0.5); }
     mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent);
 }
 /* a cópia sai do contexto da tela: volta a ser um cartão comum, visível */
-.previa-cartao > * { position: static !important; opacity: 1 !important; visibility: visible !important; transform: none !important; margin: 0 !important; animation: none !important; border: 0 !important; box-shadow: none !important; background: none !important; }
-.previa-menu {
+.segurar-cartao > * { position: static !important; opacity: 1 !important; visibility: visible !important; transform: none !important; margin: 0 !important; animation: none !important; border: 0 !important; box-shadow: none !important; background: none !important; }
+.segurar-menu {
     width: 100%; max-width: 280px; overflow: hidden;
     border-radius: 16px; background: var(--cor-superficie);
     box-shadow: 0 16px 40px rgb(0 0 0 / 0.18);
     transform-origin: 50% 0;
 }
-.previa-acao {
+.segurar-acao {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     width: 100%; min-height: 48px; padding: 0 16px;
     border: 0; border-top: 1px solid var(--cor-borda); background: none;
     font: 500 16px/1.2 var(--fonte-texto); color: var(--cor-texto); text-align: left; cursor: pointer;
 }
-.previa-acao:first-child { border-top: 0; }
-.previa-acao:active { background: rgb(var(--tinta-rgb, 0 0 0) / 0.06); }
-.previa-acao .icone { width: 20px; height: 20px; }
-.previa-acao.perigo { color: var(--cor-marca); }
+.segurar-acao:first-child { border-top: 0; }
+.segurar-menu:focus { outline: none; }
+/* na cópia, só a rolagem das fotos responde ao dedo */
+.segurar-cartao button, .segurar-cartao a { pointer-events: none; }
+.segurar-acao:active { background: rgb(var(--tinta-rgb, 0 0 0) / 0.06); }
+.segurar-acao .icone { width: 20px; height: 20px; }
+.segurar-acao.perigo { color: var(--cor-marca); }
 
 /* --- Botão que vira confirmação (comConfirmacao, util/movimento.js) ----------------
    O texto some (fica no lugar, sem mexer no layout), o círculo gira, o ✓ se

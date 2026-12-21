@@ -275,7 +275,21 @@ export function blocoMural(conta, { aoCarregar } = {}) {
             const copia = artigo.cloneNode(true);
             copia.querySelectorAll('.mural-acoes, .mural-quem, .mural-opcoes, .mural-ler').forEach((n) => n.remove());
             const opcoes = artigo.querySelector('.mural-opcoes');
-            return { conteudo: copia, acoes: [
+            // As fotos passam de lado na prévia, a partir da que estava na tela
+            const aoMostrar = (c) => {
+                const trilho = c.querySelector('.mural-trilho');
+                const daTela = artigo.querySelector('.mural-trilho');
+                if (!trilho || !daTela) return;
+                trilho.scrollLeft = daTela.scrollLeft;
+                const contador = c.querySelector('.mural-contador');
+                const pontos = c.querySelectorAll('.mural-pontos > span');
+                trilho.addEventListener('scroll', () => {
+                    const i = Math.round(trilho.scrollLeft / trilho.clientWidth);
+                    if (contador) contador.textContent = `${i + 1}/${pontos.length || 1}`;
+                    pontos.forEach((ponto, j) => ponto.classList.toggle('ativo', j === i));
+                }, { passive: true });
+            };
+            return { conteudo: copia, aoMostrar, acoes: [
                 { rotulo: 'Amém', icone: 'maos', alvo: artigo.querySelector('.reacao-amem') },
                 { rotulo: 'Amei', icone: 'coracao', alvo: artigo.querySelector('.reacao-coracao') },
                 { rotulo: 'Mandar no WhatsApp', icone: 'whatsapp', alvo: artigo.querySelector('.mural-whats') },

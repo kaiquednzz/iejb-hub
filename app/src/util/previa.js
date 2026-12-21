@@ -35,7 +35,7 @@ export function ligarPrevia(el, opcoes) {
         inicio = [e.clientX, e.clientY];
         // o cartão afunda devagar enquanto segura: o aviso de que vai abrir
         if (!menosMovimento()) carga = el.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.965)' }], { duration: SEGURAR, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'forwards' });
-        espera = setTimeout(() => { abriu = performance.now(); cancelar(); abrir(el, opcoes()); }, SEGURAR);
+        espera = setTimeout(() => { abriu = performance.now(); cancelar(); abrir(el, opcoes(), false); }, SEGURAR);
     });
     el.addEventListener('pointermove', (e) => {
         if (inicio && Math.hypot(e.clientX - inicio[0], e.clientY - inicio[1]) > FOLGA) cancelar();
@@ -48,29 +48,37 @@ export function ligarPrevia(el, opcoes) {
         e.preventDefault();
         if (aberta) return;
         cancelar();
-        abrir(el, opcoes());
+        // tecla de menu não tem posição; clique direito e o segurar do sistema têm
+        abrir(el, opcoes(), !(e.clientX || e.clientY));
     });
 }
 
-function abrir(origem, { conteudo = null, acoes = [] }) {
+function abrir(origem, { conteudo = null, acoes = [], aoMostrar = null }, peloTeclado) {
     vibrar(10);
     const copia = conteudo ?? origem.cloneNode(true);
     copia.removeAttribute?.('id');
     copia.querySelectorAll?.('[id]').forEach((n) => n.removeAttribute('id'));
-    copia.inert = true;
-    const cartao = h('div', { class: 'previa-cartao' }, copia);
-    const menu = h('div', { class: 'previa-menu', role: 'menu' }, acoes.filter(Boolean).map((a) => {
-        const b = h('button', { type: 'button', role: 'menuitem', class: `previa-acao${a.perigo ? ' perigo' : ''}` },
+    // A cópia é só para ver: nada nela é clicável nem recebe foco. Não usa
+    // inert, para as fotos continuarem passando de lado com o dedo.
+    copia.setAttribute('aria-hidden', 'true');
+    copia.querySelectorAll?.('a, button, input, textarea, select, [tabindex]').forEach((n) => { n.tabIndex = -1; });
+    const cartao = h('div', { class: 'segurar-cartao' }, copia);
+    const menu = h('div', { class: 'segurar-menu', role: 'menu' }, acoes.filter(Boolean).map((a) => {
+        const b = h('button', { type: 'button', role: 'menuitem', class: `segurar-acao${a.perigo ? ' perigo' : ''}` },
             h('span', null, a.rotulo), a.icone && icone(a.icone));
         b.addEventListener('click', () => fechar(() => (a.aoTocar ? a.aoTocar() : a.alvo?.click())));
         return b;
     }));
-    const dialogo = h('dialog', { class: 'previa', 'aria-label': 'Prévia' }, h('div', { class: 'previa-palco' }, cartao, menu));
-    dialogo.addEventListener('click', (e) => { if (e.target === dialogo || e.target.classList.contains('previa-palco')) fechar(); });
+    const dialogo = h('dialog', { class: 'segurar', 'aria-label': 'Prévia' }, h('div', { class: 'segurar-palco' }, cartao, menu));
+    dialogo.addEventListener('click', (e) => { if (e.target === dialogo || e.target.classList.contains('segurar-palco')) fechar(); });
     dialogo.addEventListener('cancel', (e) => { e.preventDefault(); fechar(); });
     document.body.append(dialogo);
     dialogo.showModal();
-    menu.querySelector('button')?.focus({ preventScroll: true });
+    // Pelo teclado, o foco vai no primeiro item (com o anel). No toque, fica no
+    // menu sem anel: o anel no primeiro item parecia uma faixa vermelha solta.
+    menu.tabIndex = -1;
+    (peloTeclado ? menu.querySelector('button') : menu)?.focus({ preventScroll: true });
+    aoMostrar?.(copia);
     aberta = dialogo;
 
     // a prévia sai do lugar do cartão e cresce até o meio (FLIP)
