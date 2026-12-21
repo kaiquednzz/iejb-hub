@@ -16,7 +16,7 @@ import { hojeEmBrasilia, formatarHorario } from '../util/datas.js';
 import { blocoData } from './inicio-eventos.js';
 import { cabecalhoApp, navLouvor } from './moldura.js';
 import { folhaOuvir } from './repertorio.js';
-import { cadernoFechado, abrirCadernoNoCulto } from './caderno.js';
+import { cadernoFechado, abrirCadernoNoCulto } from './caderno-capa.js';
 import { lembrado, lembrar } from '../util/memoria.js';
 
 const POR_PAGINA = 40;   // cultos por vez; "Ver mais antigos" busca os próximos
