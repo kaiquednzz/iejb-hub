@@ -36,27 +36,15 @@ import { telaPedirAcesso } from './telas/pedir-acesso.js';
 import { telaAguardando } from './telas/aguardando.js';
 import { telaTrocarSenha } from './telas/trocar-senha.js';
 import { telaEscala } from './telas/escala.js';
-import { telaEscalaMidia } from './telas/midia/escala.js';
-import { telaMontarMidia } from './telas/midia/montar.js';
-import { telaEquipeMidia } from './telas/midia/equipe.js';
-import { telaEquipe } from './telas/equipe/index.js';
-import { telaMontar } from './telas/montar/index.js';
-import { telaEventos } from './telas/eventos.js';
 import { telaInicio } from './telas/inicio.js';
 import { telaRepertorios } from './telas/repertorios.js';
-import { telaCaderno } from './telas/caderno.js';
-import { telaFinanceiro } from './telas/financeiro/index.js';
 import { eLiderDeLouvor, veFinanceiro, cuidaDosEventos, veEscalaDoLouvor } from './sessao.js';
 import { sincronizarPush } from './util/push.js';
 import { limparRetornoDoGoogle } from './util/google.js';
 import { telaErro } from './telas/erro.js';
-import { telaTestemunha } from './telas/testemunha.js';
-import { telaDocumento } from './telas/documentos.js';
 import { sincronizarLateral, barraAbas } from './telas/moldura.js';
 import { telaVoce } from './telas/voce.js';
 import { telaOracao } from './telas/oracao.js';
-import { telaConquistas, registrarAcesso } from './telas/conquistas.js';
-import { telaPessoa, telaIgreja } from './telas/pessoa.js';
 import { telaAgenda } from './telas/agenda.js';
 import { corDoTopo } from './util/tema.js';
 import { procurarRevelacao } from './util/revelacao.js';
@@ -66,7 +54,7 @@ import './estilo/historias.css';
 import { ligarTituloCompacto, ligarPuxarParaAtualizar } from './util/rolagem.js';
 import { telaMinisterios, telaMinisterio } from './telas/ministerios.js';
 import { telaInstalar, telaAbrirNoApp } from './telas/instalar.js';
-import { precisaInstalar, registrarServiceWorker } from './pwa.js';
+import { precisaInstalar, registrarServiceWorker, recarregarSeFaltarPedaco } from './pwa.js';
 import { apagarCopiasLocais } from './offline.js';
 import { ligarToques } from './util/toques.js';
 import { ligarDetalhes } from './util/detalhes.js';
@@ -74,38 +62,59 @@ import { vigiarConexao } from './util/conexao.js';
 import { ligarMonitor } from './util/monitor.js';
 import { ligarVoltarArrastando } from './util/voltar-arrastando.js';
 import { esquecerTudo } from './util/memoria.js';
+import { pedaco, telaCarregando } from './pedacos.js';
 
 ligarToques();
 ligarDetalhes();
+recarregarSeFaltarPedaco(); // antes de qualquer tela em pedaço ser pedida
 
 const raiz = document.getElementById('app');
 let rodada = 0;          // descarta resultados de decisões antigas que chegarem atrasadas
 let usuarioAtual;        // undefined = ainda não decidiu nenhuma vez
 let contaPronta = null;  // conta ativa e sem senha temporária: pode navegar pelas abas
 
+// Telas em pedaços (plano do front 3.2, ver pedacos.js): as pesadas que pouca
+// gente abre não vão no JS de entrada. Cada import() abaixo vira um arquivo
+// separado no build; a rota devolve a PROMESSA da tela, e mostrar() cuida da
+// espera. Ficam no JS de entrada as telas da barra de baixo e as mais usadas
+// (Início, Agenda, Ministérios, Você, Escala, Repertórios, Oração).
+const financeiro = (conta) => pedaco(() => import('./telas/financeiro/index.js'), (m) => m.telaFinanceiro(conta), conta);
+const equipe = (conta, opcoes) => pedaco(() => import('./telas/equipe/index.js'), (m) => m.telaEquipe(conta, opcoes), conta);
+const montar = (conta) => pedaco(() => import('./telas/montar/index.js'), (m) => m.telaMontar(conta), conta);
+const eventos = (conta) => pedaco(() => import('./telas/eventos.js'), (m) => m.telaEventos(conta), conta);
+const caderno = (conta) => pedaco(() => import('./telas/caderno.js'), (m) => m.telaCaderno(conta), conta);
+const conquistas = (conta) => pedaco(() => import('./telas/conquistas.js'), (m) => m.telaConquistas(conta), conta);
+const pessoa = (conta, id) => pedaco(() => import('./telas/pessoa.js'), (m) => (id ? m.telaPessoa(conta, id) : m.telaIgreja(conta)), conta);
+const documento = (qual, conta) => pedaco(() => import('./telas/documentos.js'), (m) => m.telaDocumento(qual, conta), conta);
+const midia = {
+    escala: (conta) => pedaco(() => import('./telas/midia/escala.js'), (m) => m.telaEscalaMidia(conta), conta),
+    montar: (conta) => pedaco(() => import('./telas/midia/montar.js'), (m) => m.telaMontarMidia(conta), conta),
+    equipe: (conta) => pedaco(() => import('./telas/midia/equipe.js'), (m) => m.telaEquipeMidia(conta), conta),
+};
+
 // Montar escala é só do líder de louvor e Eventos (do site) só do admin;
 // para os outros cai na escala
 const ROTAS_DA_CONTA = {
     '#/inicio': telaInicio,
-    '#/midia/escala': telaEscalaMidia,
-    '#/midia/montar': telaMontarMidia,
-    '#/midia/equipe': telaEquipeMidia,
+    '#/midia/escala': midia.escala,
+    '#/midia/montar': midia.montar,
+    '#/midia/equipe': midia.equipe,
     '#/escala': (conta) => (veEscalaDoLouvor(conta) ? telaEscala(conta) : telaRepertorios(conta)),
     '#/repertorios': telaRepertorios,
-    '#/caderno': telaCaderno,
-    '#/equipe': telaEquipe,
-    '#/montar': (conta) => (eLiderDeLouvor(conta) ? telaMontar(conta) : telaEscala(conta)),
-    '#/eventos': (conta) => (cuidaDosEventos(conta) ? telaEventos(conta) : telaInicio(conta)),
-    '#/financeiro': (conta) => (veFinanceiro(conta) ? telaFinanceiro(conta) : telaInicio(conta)),
-    '#/pessoas': (conta) => (conta.e_administrador ? telaEquipe(conta, { area: 'pessoas' }) : telaInicio(conta)),
+    '#/caderno': caderno,
+    '#/equipe': equipe,
+    '#/montar': (conta) => (eLiderDeLouvor(conta) ? montar(conta) : telaEscala(conta)),
+    '#/eventos': (conta) => (cuidaDosEventos(conta) ? eventos(conta) : telaInicio(conta)),
+    '#/financeiro': (conta) => (veFinanceiro(conta) ? financeiro(conta) : telaInicio(conta)),
+    '#/pessoas': (conta) => (conta.e_administrador ? equipe(conta, { area: 'pessoas' }) : telaInicio(conta)),
     '#/voce': telaVoce,
     '#/oracao': telaOracao,
-    '#/conquistas': telaConquistas,
-    '#/igreja': telaIgreja,
+    '#/conquistas': conquistas,
+    '#/igreja': (conta) => pessoa(conta),
     '#/agenda': telaAgenda,
     '#/ministerios': telaMinisterios,
-    '#/privacidade': (conta) => telaDocumento('privacidade', conta),
-    '#/termos': (conta) => telaDocumento('termos', conta),
+    '#/privacidade': (conta) => documento('privacidade', conta),
+    '#/termos': (conta) => documento('termos', conta),
 };
 // Que item da barra lateral acende: a rota que de fato abriu (quem não pode
 // montar escala cai na Escala, quem não vê o financeiro cai no Início...)
@@ -134,24 +143,32 @@ function rotaAberta(conta) {
     return ROTAS_DA_CONTA[h] ? h : '#/inicio';
 }
 // Toda tela de quem já entrou leva a barra lateral (o CSS só a mostra no
-// computador) e a barra de abas (só no celular e no tablet)
+// computador) e a barra de abas (só no celular e no tablet).
+// Tela em pedaço: devolve a promessa, com a tela provisória (esqueleto com
+// as mesmas barras) pendurada nela para mostrar() usar se o pedaço demorar.
 function telaDaConta(conta) {
     const rota = rotaAberta(conta);
     const pagina = PAGINA_DE_MINISTERIO.exec(rota);
     const perfil = PERFIL.exec(rota);
-    const tela = pagina ? telaMinisterio(conta, pagina[1]) : perfil ? telaPessoa(conta, perfil[1]) : (ROTAS_DA_CONTA[rota] ?? telaInicio)(conta);
-    // O caderno (D91) ocupa a tela toda, sem barras: é um objeto na mesa
-    if (rota === '#/caderno') return tela;
-    tela.dataset.lateral = rota; // a barra lateral é uma só, fora da tela (sincronizarLateral)
-    tela.append(barraAbas(conta, rota));
-    return tela;
+    const tela = pagina ? telaMinisterio(conta, pagina[1]) : perfil ? pessoa(conta, perfil[1]) : (ROTAS_DA_CONTA[rota] ?? telaInicio)(conta);
+    const vestir = (t) => {
+        // O caderno (D91) ocupa a tela toda, sem barras: é um objeto na mesa
+        if (rota === '#/caderno') return t;
+        t.dataset.lateral = rota; // a barra lateral é uma só, fora da tela (sincronizarLateral)
+        t.append(barraAbas(conta, rota));
+        return t;
+    };
+    if (!(tela instanceof Promise)) return vestir(tela);
+    const chegando = tela.then(vestir);
+    chegando.provisoria = () => (rota === '#/caderno' ? telaCarregando(null) : vestir(telaCarregando(conta)));
+    return chegando;
 }
 // Sem login: boas-vindas, entrar, pedir acesso e os documentos
 const ROTAS_SEM_CONTA = {
     '#/entrar': telaEntrar,
     '#/pedir-acesso': telaPedirAcesso,
-    '#/privacidade': () => telaDocumento('privacidade'),
-    '#/termos': () => telaDocumento('termos'),
+    '#/privacidade': () => documento('privacidade'),
+    '#/termos': () => documento('termos'),
 };
 
 // Testemunha da contagem (D61): abre pelo QR, para QUALQUER pessoa, logada
@@ -164,7 +181,7 @@ async function decidirTela() {
     const testemunha = location.hash.match(TESTEMUNHA);
     if (testemunha) {
         contaPronta = null;
-        mostrar(telaTestemunha(testemunha[1]));
+        mostrar(pedaco(() => import('./telas/testemunha.js'), (m) => m.telaTestemunha(testemunha[1])));
         return;
     }
 
@@ -199,7 +216,10 @@ async function decidirTela() {
             contaPronta = conta;
             tela = telaDaConta(conta);
             sincronizarPush(); // sem await: não atrasa a tela
-            registrarAcesso(); // 1 ponto por dia (D156), também sem await
+            // 1 ponto por dia (D156), também sem await. As Conquistas são um
+            // pedaço à parte: busca quando o aparelho estiver folgado
+            depoisDaAbertura(() => import('./telas/conquistas.js').then((m) => m.registrarAcesso()).catch(() => {}));
+            depoisDaAbertura(() => adiantarPedacos(conta));
             setTimeout(() => procurarRevelacao(conta), 1500); // selo novo? revelação (D174)
         }
     }
@@ -260,7 +280,54 @@ function esperarAltura(alvo) {
     setTimeout(parar, 1500);
 }
 
+// Quando o navegador estiver folgado (a primeira tela já desenhou)
+const depoisDaAbertura = (fazer) => (window.requestIdleCallback ? requestIdleCallback(fazer, { timeout: 4000 }) : setTimeout(fazer, 2000));
+
+// Adianta os pedaços das áreas que a pessoa usa pelo cargo (tesouraria,
+// líder, comunicação): a primeira entrada nelas fica instantânea. Só baixa
+// e compila o módulo; nenhuma tela é montada.
+function adiantarPedacos(conta) {
+    if (veFinanceiro(conta)) import('./telas/financeiro/index.js').catch(() => {});
+    if (eLiderDeLouvor(conta)) import('./telas/montar/index.js').catch(() => {});
+    if (cuidaDosEventos(conta)) import('./telas/eventos.js').catch(() => {});
+}
+
+// Cada pedido de tela ganha um número; um pedaço que chega depois de a
+// pessoa já ter ido para outra tela é descartado.
+let pedidoDeTela = 0;
+// Quanto esperar um pedaço antes de mostrar a tela provisória. Do cache ele
+// chega em poucos ms: a troca anima normal, sem piscar esqueleto. Abaixo de
+// ~100 ms o toque ainda parece imediato (D180).
+const ESPERA_DO_PEDACO_MS = 100;
+
 function mostrar(tela) {
+    const meu = ++pedidoDeTela;
+    if (!(tela instanceof Promise)) return trocarTela(tela);
+    let provisoria = null;
+    const espera = setTimeout(() => {
+        if (meu !== pedidoDeTela) return;
+        // Demorou: a tela provisória entra já, e a de verdade troca no lugar dela
+        provisoria = tela.provisoria?.() ?? telaCarregando(contaPronta);
+        trocarTela(provisoria);
+    }, ESPERA_DO_PEDACO_MS);
+    tela.then((pronta) => {
+        clearTimeout(espera);
+        if (meu !== pedidoDeTela) return; // a pessoa já foi para outra tela
+        if (!provisoria) trocarTela(pronta);
+        else if (raiz.firstElementChild === provisoria) trocarNoLugar(pronta);
+    });
+}
+
+// O pedaço chegou com a tela provisória já à mostra: só troca o conteúdo,
+// sem animação de tela nova (a pessoa já "entrou" nela).
+function trocarNoLugar(tela) {
+    raiz.replaceChildren(tela);
+    sincronizarLateral(contaPronta, tela.dataset.lateral);
+    ligarTituloCompacto(tela);
+    tela.querySelector('h1')?.focus({ preventScroll: true });
+}
+
+function trocarTela(tela) {
     const jaTinhaTela = Boolean(raiz.firstElementChild?.matches('.tela'));
     if (jaTinhaTela) rolagens.set(rotaAnterior, window.scrollY);
     let rolagem = 0;
