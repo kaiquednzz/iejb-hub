@@ -1957,7 +1957,7 @@ a.mural-autor-nome, a.mural-pessoa, .mural-autor-link { color: inherit; text-dec
 .igreja-seta { color: var(--cor-texto-3); }
 
 /* "Como ganhar pontos" (Conquistas) */
-details.conquistas-como summary { cursor: pointer; font-weight: 600; color: var(--cor-marca); }
+details.conquistas-como summary { padding: 12px 0; cursor: pointer; /* 20 + 24 = toque de 44 px */ font-weight: 600; color: var(--cor-marca); }
 details.conquistas-como ul { margin: var(--esp-2) 0 0; padding-left: 18px; }
 
 /* --- A pergunta do dia (D161) ------------------------------------------------- */

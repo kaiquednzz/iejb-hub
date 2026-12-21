@@ -173,7 +173,9 @@ html[data-tema="escuro"] .colecao-fase[data-fase="4"] { color: var(--ouro); }
 .colecao-cards { display: flex; gap: var(--esp-3); scroll-padding-inline: var(--esp-4); margin: var(--esp-2) calc(var(--esp-4) * -1) 0; padding: 4px var(--esp-4) var(--esp-3); list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .colecao-cards::-webkit-scrollbar { display: none; }
 .colecao-cards > li { flex: none; scroll-snap-align: start; }
-.card-mini { display: grid; gap: 6px; width: 148px; padding: 0; border: 0; background: none; text-align: left; color: var(--cor-texto); cursor: pointer; transition: transform 0.15s var(--ease-out); }
+/* relative: o texto só para leitor de tela (sr-only) fica preso ao botão, e não
+   escapa para a fileira que rola (o clique e a rolagem até o botão travavam) */
+.card-mini { position: relative; display: grid; gap: 6px; width: 148px; padding: 0; border: 0; background: none; text-align: left; color: var(--cor-texto); cursor: pointer; transition: transform 0.15s var(--ease-out); }
 .card-mini:active { transform: scale(0.97); }
 .card-mini .carteirinha { width: 148px; padding: 10px; gap: 0; border-radius: 12px; box-shadow: var(--elev-1); animation: none; transform: none; }
 .card-mini .carteirinha-topo { font-size: 8px; gap: 4px; }

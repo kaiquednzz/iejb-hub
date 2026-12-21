@@ -79,10 +79,13 @@ function conteudo(conta, colecao, redesenhar) {
     const escolhido = colecao.escolha.card;
     const cards = h('ul', { class: 'colecao-cards' }, CARDS.map((c) => {
         const liberado = colecao.cards.includes(c.id);
-        const b = h('button', { type: 'button', class: `card-mini${liberado ? '' : ' travado'}`, 'aria-pressed': String(escolhido === c.id),
-            'aria-label': `${c.nome}${liberado ? '' : `, travada: ${c.como}`}${escolhido === c.id ? ', em uso' : ''}` },
+        // O nome vem do que está escrito (sem aria-label): um rótulo diferente do
+        // texto visível confunde quem usa comando de voz (axe: label-content-name-mismatch)
+        const b = h('button', { type: 'button', class: `card-mini${liberado ? '' : ' travado'}`, 'aria-pressed': String(escolhido === c.id) },
             miniCartao(conta, c.id),
-            h('span', { class: 'card-mini-nome' }, c.nome, escolhido === c.id && h('span', { class: 'card-mini-uso' }, 'Em uso')),
+            h('span', { class: 'card-mini-nome' }, c.nome,
+                !liberado && h('span', { class: 'sr-only' }, 'travada:'),
+                escolhido === c.id && h('span', { class: 'card-mini-uso' }, 'Em uso')),
             !liberado && h('span', { class: 'card-mini-como' }, c.como));
         b.addEventListener('click', () => folhaCard(conta, colecao, c, liberado, redesenhar));
         return h('li', null, b);
@@ -269,7 +272,9 @@ export function selosDoPerfil(colecao) {
     const titulo = h('h2', { class: 'rotulo-secao' }, 'Selos');
     if (!ids.length) return h('section', null, titulo, h('p', { class: 'conquistas-vazio' }, 'Nenhum selo ainda.'));
     return h('section', null, titulo,
-        h('ul', { class: 'colecao-linha' }, ids.map(([id, fase]) => h('li', null,
+        // A fileira rola de lado e não tem botão dentro: focável, para dar para
+        // rolar pelo teclado (axe: scrollable-region-focusable)
+        h('ul', { class: 'colecao-linha', tabindex: 0, 'aria-label': 'Selos' }, ids.map(([id, fase]) => h('li', null,
             h('span', { class: 'colecao-item', role: 'img', 'aria-label': nomeDoSelo(id, fase) },
                 emblema(id, fase, { tamanho: 56 }),
                 h('span', null, id.startsWith('ano-') ? id.slice(4) : seloPorId(id).nome),
