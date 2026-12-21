@@ -330,6 +330,27 @@ html[data-tema="escuro"] .ilha { background: #1C1817; box-shadow: 0 10px 30px rg
     mix-blend-mode: plus-lighter; will-change: transform; transform: rotate(18deg);
 }
 
+/* --- A conferência que bateu (momentoQueBateu) -------------------------------------- */
+.mv-bateu {
+    position: fixed; inset: 0; z-index: 80;
+    display: grid; place-content: center; justify-items: center; gap: 10px;
+    background: rgb(var(--fundo-rgb) / 0.86);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    text-align: center;
+}
+html[data-tema="escuro"] .mv-bateu { background: rgb(14 13 12 / 0.88); }
+.mv-bateu-selo { width: 76px; height: 76px; margin-bottom: 6px; fill: none; stroke: var(--cor-sucesso); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mv-bateu-selo :is(circle, path) { stroke-dasharray: 1 1; opacity: 0; }
+.mv-bateu-selo circle { transform: rotate(-90deg); transform-origin: 32px 32px; }
+.mv-bateu-total { margin: 0; font: 800 40px/1.1 var(--fonte-titulo); letter-spacing: -0.03em; color: var(--cor-titulo); font-variant-numeric: tabular-nums; }
+.mv-bateu-legenda { margin: 0; font: 600 17px/1.3 var(--fonte-texto); color: var(--cor-sucesso); }
+.mv-bateu-ficha {
+    position: fixed; left: 50%; top: 50%;
+    padding: 8px 14px; border-radius: 999px;
+    background: var(--cor-superficie); box-shadow: 0 6px 18px rgb(0 0 0 / 0.12), 0 0 0 1px var(--cor-borda);
+    font: 700 18px/1 var(--fonte-texto); color: var(--cor-texto); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+
 /* --- Movimento reduzido: nada disso anda ---------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
     :is(.estado-icone, .resultado-icone, .instalar-pronto-icone, .cartao-avisos-icone.ok) svg path,

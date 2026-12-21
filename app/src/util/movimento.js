@@ -1009,3 +1009,76 @@ function voltarABotao(botao, recorte) {
     return botao.animate([{ clipPath: `inset(0px ${lado}px round ${h / 2}px)` }, { clipPath: `inset(0px 0px round ${h / 2}px)` }],
         { duration: volta.duracao, easing: volta.easing }).finished.catch(() => {});
 }
+
+// --- A conferência que bateu (D187) ------------------------------------------------
+// Na tela da testemunha, quando o banco diz "bateu": os dois valores que a
+// pessoa digitou saem dos campos, vão para o meio e se encaixam num só (o
+// total); um anel se fecha em volta e o ✓ se desenha. Um momento calmo, de
+// confiança (sem confete): depois a camada se dissolve e fica a tela de fim.
+// campos: os <input> de onde os valores saem; total: o texto do total.
+export function momentoQueBateu({ campos, total, legenda = 'Conferido' }) {
+    vibrar(18);
+    const reduzido = menosMovimento();
+    const ns = 'http://www.w3.org/2000/svg';
+    const selo = document.createElementNS(ns, 'svg');
+    selo.setAttribute('viewBox', '0 0 64 64');
+    selo.setAttribute('class', 'mv-bateu-selo');
+    selo.setAttribute('aria-hidden', 'true');
+    const anel = document.createElementNS(ns, 'circle');
+    Object.entries({ cx: 32, cy: 32, r: 29, pathLength: 1 }).forEach(([k, v]) => anel.setAttribute(k, v));
+    const certo = document.createElementNS(ns, 'path');
+    certo.setAttribute('d', 'M20 33l8.5 8.5L45 24');
+    certo.setAttribute('pathLength', '1');
+    selo.append(anel, certo);
+    const valor = h('p', { class: 'mv-bateu-total' }, total);
+    const texto = h('p', { class: 'mv-bateu-legenda' }, legenda);
+    const camada = h('div', { class: 'mv-bateu', role: 'status' }, selo, valor, texto);
+    document.body.append(camada);
+    if (reduzido) return new Promise((ok) => setTimeout(() => { camada.remove(); ok(); }, 1200));
+
+    // As duas fichas saem dos campos, param lado a lado acima do total e
+    // escorregam uma para a outra até virar o total
+    const centro = valor.getBoundingClientRect();
+    const cx = centro.left + centro.width / 2;
+    const cy = centro.top + centro.height / 2;
+    const DUR = 1300;
+    const voos = campos.filter((c) => c?.value).map((c, i, todos) => {
+        const r = c.getBoundingClientRect();
+        const ficha = h('span', { class: 'mv-bateu-ficha' }, `R$ ${c.value}`);
+        camada.append(ficha);
+        const f = ficha.getBoundingClientRect();
+        const deX = r.left + 8 - f.left;
+        const deY = r.top + r.height / 2 - f.top - f.height / 2;
+        const sozinha = todos.length === 1;
+        const meioX = sozinha ? cx - f.width / 2 : (i === 0 ? cx - 8 - f.width : cx + 8);   // lado a lado, um vão no meio
+        const paradoX = meioX - f.left;
+        const paradoY = cy - 58 - f.top - f.height / 2;
+        const juntoX = cx - f.width / 2 - f.left;
+        const juntoY = cy - f.top - f.height / 2;
+        return ficha.animate([
+            { transform: `translate(${deX}px, ${deY}px)`, opacity: 0, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+            { transform: `translate(${paradoX}px, ${paradoY}px)`, opacity: 1, offset: 0.42 },
+            { transform: `translate(${paradoX}px, ${paradoY}px)`, opacity: 1, offset: 0.58, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
+            { transform: `translate(${juntoX}px, ${juntoY}px) scale(0.82)`, opacity: 0 },
+        ], { duration: DUR, delay: i * 60, fill: 'both' });
+    });
+    camada.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+    const encaixe = mola(0.7, 0.4);
+    valor.animate([{ opacity: 0, transform: 'scale(0.88)' }, { opacity: 1, transform: 'none' }], { duration: encaixe.duracao, delay: DUR * 0.86, easing: encaixe.easing, fill: 'backwards' });
+    anel.animate([{ strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: 0.97, opacity: 1, offset: 0.04 }, { strokeDashoffset: 0, opacity: 1 }], { duration: 700, delay: DUR * 0.9, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
+    certo.animate([{ strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: 0.95, opacity: 1, offset: 0.05 }, { strokeDashoffset: 0, opacity: 1 }], { duration: 420, delay: DUR * 0.9 + 560, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
+    texto.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: DUR * 0.9 + 800, easing: 'ease-out', fill: 'backwards' });
+    setTimeout(() => vibrar(12), DUR * 0.9 + 600);
+    void voos;
+    return new Promise((ok) => {
+        let feito = false;
+        const sair = () => {
+            if (feito) return;
+            feito = true;
+            camada.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => camada.remove(), () => camada.remove());
+            ok();
+        };
+        camada.addEventListener('click', sair);
+        setTimeout(sair, 3700);
+    });
+}
