@@ -7,7 +7,6 @@
 // tela de instalar ("Você foi convidado"). Não dá acesso a nada sozinho: a
 // aprovação continua sendo do administrador.
 import { h, icone } from '../util/dom.js';
-import { qrSvg } from '../util/qr.js';
 
 export const linkDeConvite = () => `${location.origin}/?convite=1`;
 export const veioPorConvite = () => new URLSearchParams(location.search).has('convite');
@@ -19,6 +18,11 @@ export function botaoConvite() {
 }
 
 export function abrirConvite(origem) {
+    // O gerador de QR (20 KB) só baixa quando alguém abre o convite: este
+    // arquivo vai no JS de entrada (a tela de instalar usa veioPorConvite)
+    const qr = h('div', { class: 'convite-qr' });
+    import('../util/qr.js').then(({ qrSvg }) => qr.append(qrSvg(linkDeConvite(), 'QR code do convite para o IEJB Hub')))
+        .catch(() => qr.append(h('p', { class: 'convite-aviso' }, 'Sem internet para desenhar o QR. Use o link abaixo.')));
     const imprimir = h('button', { type: 'button', class: 'botao-secundario' }, icone('baixar', 'icone icone-p'), 'Imprimir');
     const fechar = h('button', { type: 'button', class: 'convite-fechar', 'aria-label': 'Fechar' }, icone('fechar'));
     const dialogo = h('dialog', { class: 'convite', 'aria-labelledby': 'convite-titulo' },
@@ -27,7 +31,7 @@ export function abrirConvite(origem) {
             h('img', { class: 'convite-logo', src: '/icone-192.png', alt: '', width: 64, height: 64 }),
             h('p', { class: 'convite-chapeu' }, 'IEJB · Igreja Evangélica do Jardim Brasil'),
             h('h2', { id: 'convite-titulo', class: 'convite-titulo' }, 'Entre no IEJB Hub'),
-            h('div', { class: 'convite-qr' }, qrSvg(linkDeConvite(), 'QR code do convite para o IEJB Hub')),
+            qr,
             h('ol', { class: 'convite-passos' },
                 h('li', null, h('span', null, h('strong', null, 'Aponte a câmera'), ' do celular para o código')),
                 h('li', null, h('span', null, h('strong', null, 'Instale o app'), ' na tela de início')),

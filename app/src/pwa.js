@@ -75,6 +75,29 @@ export async function pedirInstalacao() {
     return outcome === 'accepted';
 }
 
+// --- Deploy com o app aberto -------------------------------------------------
+// As telas pesadas vêm em pedaços (main.js, pedacos.js). Quem está com o app
+// aberto numa versão antiga e toca numa delas pede um arquivo do build velho,
+// que o servidor já não tem depois de um deploy. O Vite avisa com o evento
+// vite:preloadError: recarregar a página traz o build novo, e a pessoa cai
+// na mesma tela (a rota está no #). A marca no sessionStorage evita um laço
+// de recarregar se o problema for outro (servidor fora do ar): uma segunda
+// falha no mesmo minuto deixa a tela mostrar o aviso (pedacos.js).
+const MARCA_RECARREGOU = 'iejb-recarregou-por-pedaco';
+
+export function recarregarSeFaltarPedaco() {
+    window.addEventListener('vite:preloadError', (evento) => {
+        // Sem internet não é deploy: recarregar não adianta, a tela avisa
+        if (navigator.onLine === false) return;
+        let ultima = 0;
+        try { ultima = Number(sessionStorage.getItem(MARCA_RECARREGOU)) || 0; } catch { /* sem armazenamento */ }
+        if (Date.now() - ultima < 60_000) return;
+        try { sessionStorage.setItem(MARCA_RECARREGOU, String(Date.now())); } catch { return; } // sem a marca, nada de recarregar (laço)
+        evento.preventDefault();
+        location.reload();
+    });
+}
+
 // --- Service worker ----------------------------------------------------------
 
 export function registrarServiceWorker() {

@@ -1,19 +1,26 @@
 // Service worker do IEJB Hub (escrito à mão, sem Workbox: são poucas regras).
 //
 // O que ele faz:
-//   1. Páginas (navegação): REDE PRIMEIRO. Com internet, sempre a versão nova.
-//      Sem internet, abre a última cópia guardada do app.
+//   1. Páginas (navegação): REDE PRIMEIRO, mas com paciência curta. Se a rede
+//      responde em até 3 s, abre a versão nova. Se demora mais (Wi-Fi fraco da
+//      igreja), abre a última cópia guardada e deixa a rede terminar por trás,
+//      atualizando a cópia para a próxima abertura. Sem internet, a cópia.
 //   2. /assets/* (JS e CSS do build): CACHE PRIMEIRO. O Vite põe um hash no
 //      nome (index-B3oDp4F2.js); se o conteúdo muda, o nome muda. Então um
 //      arquivo com o mesmo nome nunca fica velho e pode vir direto do cache.
+//      O app é dividido em pedaços por tela (import() em main.js): a lista de
+//      TODOS os pedaços do build vem de /build.json (gerado no build, ver
+//      vite.config.js), para guardar as telas que a pessoa ainda não abriu
+//      (offline continua funcionando) e para saber o que é lixo de build velho.
 //   3. Ícones e manifest: usa o do cache e atualiza por trás.
 //   4. Supabase (dados) e outros domínios: NÃO passa por aqui. Dado de escala
 //      tem que ser fresco; a cópia offline da escala é guardada pelo próprio
 //      app (ver src/offline.js), não pelo service worker.
 //
 // Por que não tem botão "nova versão disponível"? Porque a navegação já é
-// rede-primeiro: abrir o app com internet já carrega o build novo. Este
-// arquivo só precisa mudar quando as REGRAS acima mudarem.
+// rede-primeiro: abrir o app com internet já carrega o build novo (ou, na
+// rede lenta, na abertura seguinte). Este arquivo só precisa mudar quando as
+// REGRAS acima mudarem.
 
 const CACHE_APP = 'iejb-hub-app';
 const CACHE_ASSETS = 'iejb-hub-assets';
@@ -24,19 +31,25 @@ const ESTATICOS = [
     '/favicon.ico', '/favicon-96x96.png', '/fonts/oswald-700.woff2',
 ];
 
+// Quanto a navegação espera a rede antes de abrir a cópia guardada (D-rede).
+// Em rede boa a página chega bem antes; em rede ruim a pessoa não fica
+// olhando tela em branco. Decisão do dono: 3 s.
+const PACIENCIA_MS = 3000;
+
 self.addEventListener('install', (evento) => {
     evento.waitUntil((async () => {
         const app = await caches.open(CACHE_APP);
         await app.addAll(ESTATICOS);
-        // Guarda a página E os arquivos que ela usa já na instalação.
-        // Sem isso, na primeira visita o JS/CSS passa antes do SW existir
-        // e o app não abriria offline até a segunda visita.
+        // Guarda a página E os arquivos do build já na instalação (inclusive
+        // os pedaços das telas que a pessoa ainda não abriu). Sem isso, na
+        // primeira visita o JS/CSS passa antes do SW existir e o app não
+        // abriria offline até a segunda visita.
         const resposta = await fetch('/', { cache: 'no-cache' });
         if (resposta.ok) {
             const html = await resposta.clone().text();
             await app.put('/', resposta);
-            const arquivos = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
-            await (await caches.open(CACHE_ASSETS)).addAll(arquivos);
+            const lista = await listaDoBuild(html);
+            await (await caches.open(CACHE_ASSETS)).addAll(lista ? paraGuardar(lista) : citadosNoHtml(html));
         }
         // Não espera as abas antigas fecharem: as regras são seguras para
         // assumir uma página que já está aberta.
@@ -61,7 +74,7 @@ self.addEventListener('fetch', (evento) => {
     if (url.origin !== self.location.origin) return; // Supabase, fontes: direto pra rede
 
     if (pedido.mode === 'navigate') {
-        evento.respondWith(navegacao(pedido));
+        evento.respondWith(navegacao(pedido, evento));
     } else if (url.pathname.startsWith('/assets/')) {
         evento.respondWith(cachePrimeiro(pedido));
     } else {
@@ -69,34 +82,88 @@ self.addEventListener('fetch', (evento) => {
     }
 });
 
-async function navegacao(pedido) {
+async function navegacao(pedido, evento) {
     const app = await caches.open(CACHE_APP);
-    try {
-        const resposta = await fetch(pedido);
-        // O app é uma página só: guarda sempre como "/", sem ?query
-        // (evita uma cópia por link com ?utm=...).
-        if (resposta.ok && !resposta.redirected) {
-            await app.put('/', resposta.clone());
-            limparAssetsVelhos(await resposta.clone().text()); // sem await: não atrasa a página
-        }
+    // O app é uma página só: guarda sempre como "/", sem ?query
+    // (evita uma cópia por link com ?utm=...).
+    const daRede = fetch(pedido).then(async (resposta) => {
+        if (resposta.ok && !resposta.redirected) await app.put('/', resposta.clone());
         return resposta;
+    });
+    const guardada = await app.match('/');
+    const semCopia = () => new Response('Sem conexão e o app ainda não foi aberto com internet neste aparelho.', {
+        status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+    if (!guardada) return daRede.catch(semCopia);
+
+    // Corrida: a rede contra a paciência. Rede que FALHA (sem internet) cai na
+    // cópia na hora; rede que só DEMORA cai na cópia depois de PACIENCIA_MS.
+    let relogio;
+    const venceu = await Promise.race([
+        daRede.then((resposta) => ({ resposta }), () => ({ falhou: true })),
+        new Promise((pronto) => { relogio = setTimeout(() => pronto({ demorou: true }), PACIENCIA_MS); }),
+    ]);
+    clearTimeout(relogio);
+
+    if (venceu.resposta) {
+        // Página nova servida pela rede: agora sim o cache acompanha o build
+        // dela (guarda os pedaços novos, apaga os do build velho). Sem await:
+        // não atrasa a página.
+        if (venceu.resposta.ok && !venceu.resposta.redirected) {
+            evento.waitUntil(venceu.resposta.clone().text().then(acompanharBuild).catch(() => {}));
+        }
+        return venceu.resposta;
+    }
+    // Abriu pela cópia. A rede termina por trás e atualiza a cópia de "/",
+    // mas NÃO limpa os arquivos velhos agora: a cópia que acabou de abrir é de
+    // um build anterior e vai pedir os JS/CSS DELE (que, depois de um deploy,
+    // só existem no cache). A limpeza fica para a próxima abertura pela rede.
+    if (venceu.demorou) evento.waitUntil(daRede.catch(() => {}));
+    return guardada;
+}
+
+// --- Arquivos do build -------------------------------------------------------
+
+// Os arquivos que o HTML cita direto (o JS e o CSS de entrada)
+const citadosNoHtml = (html) => [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+// Na instalação e na troca de build, guarda o que o app precisa para abrir
+// as telas: JS e CSS. Fontes e imagens entram quando forem usadas.
+const paraGuardar = (lista) => lista.filter((a) => /\.(js|css)$/.test(a));
+
+// A lista completa do build (build.json), só se ela for do MESMO build que o
+// HTML: tudo que o HTML cita tem que estar nela. Se não bate (deploy no meio
+// do caminho, arquivo faltando), devolve null e ninguém apaga nada.
+async function listaDoBuild(html) {
+    try {
+        const resposta = await fetch('/build.json', { cache: 'no-cache' });
+        if (!resposta.ok) return null;
+        const { arquivos } = await resposta.json();
+        if (!Array.isArray(arquivos) || arquivos.length === 0) return null;
+        const doHtml = citadosNoHtml(html);
+        if (doHtml.length === 0 || !doHtml.every((a) => arquivos.includes(a))) return null;
+        return arquivos;
     } catch {
-        const guardada = await app.match('/');
-        return guardada ?? new Response('Sem conexão e o app ainda não foi aberto com internet neste aparelho.', {
-            status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-        });
+        return null;
     }
 }
 
-// Cada deploy gera arquivos com hash novo. Os do build anterior viram lixo:
-// apaga do cache tudo que a página atual não referencia mais.
-async function limparAssetsVelhos(html) {
-    const usados = new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]));
-    if (usados.size === 0) return; // HTML inesperado: melhor não apagar nada
+// Cada deploy gera arquivos com hash novo. Depois que uma página do build
+// novo abriu pela rede: guarda os pedaços novos que faltam (para as telas
+// ainda não visitadas abrirem offline) e apaga do cache o que não é deste build.
+async function acompanharBuild(html) {
+    const lista = await listaDoBuild(html);
+    if (!lista) return; // sem lista confiável: melhor não apagar nada
+    const usados = new Set(lista);
     const assets = await caches.open(CACHE_ASSETS);
+    const guardados = new Set();
     for (const pedido of await assets.keys()) {
-        if (!usados.has(new URL(pedido.url).pathname)) await assets.delete(pedido);
+        const caminho = new URL(pedido.url).pathname;
+        if (usados.has(caminho)) guardados.add(caminho);
+        else await assets.delete(pedido);
     }
+    const faltam = paraGuardar(lista).filter((a) => !guardados.has(a));
+    // Um por um: se um falhar (rede caiu), os outros ainda entram
+    await Promise.all(faltam.map((a) => assets.add(a).catch(() => {})));
 }
 
 async function cachePrimeiro(pedido) {
