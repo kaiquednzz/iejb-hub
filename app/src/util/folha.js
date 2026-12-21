@@ -5,6 +5,7 @@
 // Esc, deixa o resto da página inerte para o leitor de tela e devolve o foco
 // para o botão que abriu quando fecha.
 import { h, icone } from './dom.js';
+import { origemDoToque, nascerDoBotao, voltarAoBotao } from './movimento.js';
 
 let contador = 0;
 
@@ -36,6 +37,8 @@ function destravarRolagem() {
 }
 
 export function abrirFolha({ titulo, conteudo, aoFechar }) {
+    // Quem abriu (o botão tocado): a folha nasce dele e volta para ele (D187)
+    const origem = origemDoToque();
     const idTitulo = `folha-titulo-${++contador}`;
     const fecharBotao = h('button', { type: 'button', class: 'folha-fechar', 'aria-label': 'Fechar' }, icone('fechar'));
 
@@ -66,6 +69,15 @@ export function abrirFolha({ titulo, conteudo, aoFechar }) {
             aoFechar?.();
         };
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return terminar();
+        // Nasceu de um botão que continua na tela: volta para dentro dele,
+        // partindo de onde a caixa está (mesmo se ainda estava abrindo)
+        const deVolta = doBotao && !arrastada ? voltarAoBotao(caixa, origem) : null;
+        if (deVolta) {
+            dialogo.classList.add('saindo-botao');
+            deVolta.finished.then(terminar, terminar);
+            setTimeout(terminar, 500);
+            return;
+        }
         // Fechou ainda subindo: cancela a subida (feita pelo JS), senão ela
         // ficaria por cima da animação de descida do CSS
         caixa.getAnimations().forEach((a) => { if (!(a instanceof CSSAnimation)) a.cancel(); });
@@ -79,6 +91,7 @@ export function abrirFolha({ titulo, conteudo, aoFechar }) {
             setTimeout(terminar, duracao + 200);
             return;
         }
+        dialogo.classList.remove('do-botao'); // a saída de baixo (ou do meio) é a do CSS
         dialogo.classList.add('saindo');
         dialogo.addEventListener('animationend', terminar, { once: true });
         setTimeout(terminar, 400); // garantia se a animação não disparar
@@ -93,8 +106,12 @@ export function abrirFolha({ titulo, conteudo, aoFechar }) {
     document.body.append(dialogo);
     travarRolagem();
     const caixa = dialogo.querySelector('.folha-caixa');
-    const comAnimacao = !matchMedia('(prefers-reduced-motion: reduce)').matches
-        && !matchMedia('(min-width: 720px)').matches; // no computador quem anima é o CSS (cartão no meio)
+    const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Com um botão de origem, a folha cresce dele no celular e no computador;
+    // sem (aberta por teclado ou depois de esperar a rede), sobe de baixo
+    const doBotao = !reduzido && Boolean(origem);
+    const comAnimacao = !reduzido && (doBotao || !matchMedia('(min-width: 720px)').matches); // no computador quem anima é o CSS (cartão no meio)
+    if (doBotao) dialogo.classList.add('do-botao');
     if (comAnimacao) caixa.style.visibility = 'hidden';
     dialogo.showModal();
     if (comAnimacao) {
@@ -102,6 +119,9 @@ export function abrirFolha({ titulo, conteudo, aoFechar }) {
         // então a folha sobe. Escondida nesse meio tempo (~30ms, imperceptível).
         requestAnimationFrame(() => requestAnimationFrame(() => {
             caixa.style.visibility = '';
+            if (doBotao && nascerDoBotao(caixa, origem)) return;
+            dialogo.classList.remove('do-botao');
+            if (matchMedia('(min-width: 720px)').matches) return; // o CSS (cartão no meio) já anima
             caixa.animate(
                 [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }],
                 { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }, // --ease-ios
