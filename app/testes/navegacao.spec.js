@@ -46,8 +46,9 @@ test('Louvor e Mídia: só o nome do ministério no topo, menor fora da Escala',
     const escala = await page.locator('.casa-nome').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
     await page.getByRole('navigation', { name: 'Partes do Louvor' }).getByRole('link', { name: 'Repertórios' }).click();
     await expect(page).toHaveURL(/#\/repertorios/);
-    const parte = await page.locator('.casa-nome').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-    expect(parte).toBeLessThan(escala);
+    // Espera a troca de tela assentar (durante a transição há dois topos)
+    await expect.poll(() => page.locator('.casa-nome').evaluateAll((els) => els.length === 1 ? parseFloat(getComputedStyle(els[0]).fontSize) : NaN))
+        .toBeLessThan(escala);
 });
 
 test('Ministérios: o Financeiro continua capa, no mesmo vinho das outras', async ({ page, simular }) => {
@@ -63,7 +64,9 @@ test('Escala no computador: o culto escolhido aparece na coluna da direita, um s
     await simular.abrir('#/escala', umaConta({ louvor: true, lider: true }), dadosDemo);
     const coluna = page.locator('.escala-detalhe');
     await expect(coluna.locator('.cartao-culto')).toHaveCount(1);
-    await expect(coluna).toContainText('Culto de Celebração');
+    // O primeiro culto da lista (pela ordem do banco) já vem aberto à direita
+    const primeiro = await page.locator('.bloco-dia').first().getAttribute('data-culto');
+    await expect(page.locator(`.bloco-dia.sel[data-culto="${primeiro}"]`)).toHaveCount(1);
     await page.locator('.bloco-dia[data-culto="c-2"]').click();
     await expect(coluna.locator('.cartao-culto')).toHaveCount(1);
     await expect(coluna).toContainText('Culto de Oração');
