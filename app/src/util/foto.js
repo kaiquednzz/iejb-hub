@@ -19,15 +19,21 @@ export function urlDaFoto(caminho) {
     return supabase.storage.from('fotos').getPublicUrl(caminho).data.publicUrl;
 }
 
+// Fotos que já apareceram nesta sessão: a próxima vez entra pronta. Com lazy e
+// decodificação à parte, as iniciais piscavam antes da foto a cada tela (D195).
+const fotosVistas = new Set();
+
 // Círculo da pessoa: a foto, ou as iniciais se não tiver (ou se a foto falhar)
 export function avatar(pessoa, classe = 'pessoa-avatar') {
     // As iniciais saem por CSS (::before): não são texto do botão ou da linha onde o avatar está (nome acessível, WCAG 2.5.3)
     const caixa = h('span', { class: classe, 'aria-hidden': 'true', 'data-iniciais': iniciais(pessoa) });
     const url = urlDaFoto(pessoa?.foto);
     if (url) {
-        const img = h('img', { src: url, alt: '', loading: 'lazy', decoding: 'async', width: 64, height: 64 });
-        img.addEventListener('error', () => img.remove()); // volta para as iniciais
-        img.addEventListener('load', () => caixa.classList.add('com-foto'));
+        const vista = fotosVistas.has(url);
+        const img = h('img', { src: url, alt: '', loading: vista ? 'eager' : 'lazy', decoding: vista ? 'sync' : 'async', width: 64, height: 64 });
+        if (vista) caixa.classList.add('com-foto');
+        img.addEventListener('error', () => { fotosVistas.delete(url); caixa.classList.remove('com-foto'); img.remove(); }); // volta para as iniciais
+        img.addEventListener('load', () => { fotosVistas.add(url); caixa.classList.add('com-foto'); });
         caixa.append(img);
     }
     return caixa;

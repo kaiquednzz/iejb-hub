@@ -19,7 +19,14 @@ if (!url || !chave) {
 // repete pedido cancelado (repetiria um TimeoutError, multiplicando a espera).
 export const LIMITE_DO_BANCO_MS = 12_000;
 export const TEMPO_ESGOTADO = 'tempo-limite: o banco não respondeu a tempo';
+// Quantos pedidos ao banco estão no ar (util/telas-vivas.js espera zerar)
+let abertos = 0;
+export const pedidosAbertos = () => abertos;
 function buscar(endereco, opcoes = {}) {
+    abertos += 1;
+    return pedir(endereco, opcoes).finally(() => { abertos -= 1; });
+}
+function pedir(endereco, opcoes) {
     const caminho = String(endereco?.url ?? endereco);
     if (opcoes.signal || !caminho.includes('/rest/v1/')) return fetch(endereco, opcoes);
     const controle = new AbortController();

@@ -31,7 +31,9 @@ export function telaMinisterios(conta) {
     // próximo compromisso dela em cada um; os outros numa lista. O Louvor
     // segue a mesma regra: só é capa para quem serve nele.
     const lugar = h('div', { class: 'ministerios-lista', 'aria-busy': 'true' },
-        h('div', { class: 'esqueleto ministerio-esqueleto', 'aria-hidden': 'true' }));
+        // uma capa por ministério em que a pessoa serve (a conta já diz quais)
+        Array.from({ length: Math.max(1, (conta.pessoa?.membro_ministerio ?? []).filter((m) => m.ativo !== false).length) },
+            () => h('div', { class: 'esqueleto ministerio-esqueleto', 'aria-hidden': 'true' })));
     carregarMinisterios(conta, lugar);
 
     return h('div', { class: 'tela tela-app tela-ministerios' },

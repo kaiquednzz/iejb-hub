@@ -122,11 +122,12 @@
     min-height: calc(56px + env(safe-area-inset-top));
     margin: 0;
     padding: env(safe-area-inset-top) max(var(--esp-4), (100% - 720px) / 2) 0;
-    /* Quase opaco (D124): o desfoque não pega o fundo aqui (o cabeçalho tem
-       view-transition-name), e o texto da tela passava nítido por trás */
-    background: rgb(var(--fundo-rgb) / 0.97);
-    -webkit-backdrop-filter: var(--desfoque);
-    backdrop-filter: var(--desfoque);
+    /* Opaco (D195). Quase opaco com desfoque (D124) deixava o título grande
+       passar borrado por trás: no iPhone aparecia uma mancha atrás da marca.
+       E o desfoque era refeito a cada quadro de rolagem sem dar para ver. */
+    background: rgb(var(--fundo-rgb));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     border-bottom: 1px solid var(--cor-borda);
 }
 .cabecalho::before { content: none; }
@@ -498,12 +499,11 @@ main .rotulo-secao {
     font: 600 16px/1.2 var(--fonte-texto);
     color: var(--cor-texto);
     opacity: 0;
-    translate: 0 6px;
-    transition: opacity var(--dur-media) ease, translate var(--dur-media) var(--ease-out);
+    transition: opacity 0.18s ease;
 }
 /* Como no iOS: o nome pequeno só aparece quando o título grande sai de vista
    (antes, nas áreas, ele ficava sempre visível e repetia o título da tela) */
-.cabecalho.titulo-fora .cabecalho-compacto { opacity: 1; translate: 0 0; }
+.cabecalho.titulo-fora .cabecalho-compacto { opacity: 1; }
 
 /* --- Barra de abas como a do Instagram no iOS 26 (D172) -----------------------
    Três camadas dentro da cápsula: o fundo de vidro (embaixo), a pílula da aba
@@ -530,9 +530,9 @@ main .rotulo-secao {
     border-radius: inherit;
     border: 1px solid var(--cor-borda-vidro);
     box-shadow: var(--elev-2);
-    /* Quase opaca e sem desfoque, de propósito: texto nítido atravessando os
+    /* Opaca e sem desfoque, de propósito (D195): texto nítido atravessando os
        ícones atrapalha quem enxerga menos */
-    background: rgb(var(--fundo-rgb) / 0.97);
+    background: rgb(var(--fundo-rgb));
     pointer-events: none;
     /* Nas pontas do arrasto a cápsula estufa para o lado do dedo (rubber band):
        muda a borda, não a escala, para as pontas continuarem redondas */
@@ -614,6 +614,9 @@ html[data-tema="escuro"] .aba-gota::after { background: rgb(255 255 255 / 0.16);
 ::view-transition-old(barra-abas) { animation: none; opacity: 0; }
 ::view-transition-new(barra-abas),
 ::view-transition-old(cabecalho), ::view-transition-new(cabecalho) { animation: none; }
+/* Entrar e voltar: o cabeçalho novo acende por cima do velho enquanto o
+   conteúdo desliza, como no iOS (antes trocava de uma vez, no 1º quadro) */
+html:is([data-troca="avanca"], [data-troca="volta"], [data-troca="expande"], [data-troca="encolhe"])::view-transition-new(cabecalho) { animation: 0.22s ease-out both entrar-tela; }
 
 /* O cartão do compromisso "vira" o da Escala (mesmo nome nas duas telas).
    Só o cartão REAL leva o nome, nunca o esqueleto: o Início descarta o esqueleto
@@ -633,13 +636,22 @@ html[data-tema="escuro"] .aba-gota::after { background: rgb(255 255 255 / 0.16);
 /* "Ministério de" / "Pedidos de": começo do título, na mesma serifa (não é rótulo em caixa alta) */
 .casa-ministerio { margin-bottom: 2px; font: 500 19px/1.2 var(--fonte-titulo); color: var(--cor-texto-2); }
 .casa-nome { font: 800 40px/1.05 var(--fonte-titulo); color: var(--cor-titulo); letter-spacing: -0.035em; }
-/* 4.3: título grande do iOS, sem o "Ministério de" em cima. A Escala, que é a
-   porta, fica com 34 px; as outras partes com 28 px (o título compacto do
-   cabeçalho já identifica ao rolar). O seletor dobrado vence o altar.css. */
-.casa-topo .casa-nome { font-size: 34px; line-height: 1.05; letter-spacing: -0.04em; }
-.casa-topo.casa-topo-parte .casa-nome { font-size: 28px; letter-spacing: -0.035em; }
-.casa-topo { margin: calc(-1 * var(--esp-2)) 0 var(--esp-4); }
-.casa-topo .subnav { margin-top: var(--esp-2); }
+/* Título grande do iOS, sem o "Ministério de" em cima. UM tamanho e UMA altura
+   em todas as telas (D195, revê a D189): 34 px na Escala, 28 nas outras partes
+   e 33 nas abas fazia o título mudar de tamanho e as abas pularem 23 px a cada
+   troca. O seletor dobrado vence o altar.css. */
+.tela-app .casa-topo .casa-nome, .tela-app .titulo-tela { font: 800 34px/1.1 var(--fonte-titulo); letter-spacing: -0.04em; animation: none; }
+.casa-topo { margin: 0 0 var(--esp-4); }
+.casa-linha { align-items: center; height: 46px; padding-inline: 0; }
+.casa-topo .casa-acoes { padding-bottom: 0; }
+.tela-app .app-conteudo > .titulo-tela, .escala-topo .titulo-tela { display: flex; align-items: center; min-height: 44px; }
+.escala-topo { align-items: center; }
+/* O "Boa tarde" é só para leitor de tela no celular: sem ele o topo sobrava vazio */
+@media (max-width: 1023px) { .tela-inicio .app-conteudo { padding-top: 10px; } }
+@media (max-width: 1023px) {
+    .app-conteudo:has(> .casa-topo, > .titulo-tela, > .escala-topo) { padding-top: 18px; }
+}
+.casa-topo .subnav { margin-top: var(--esp-2); padding-inline: 0; }
 .subnav {
     display: flex;
     gap: var(--esp-5);
@@ -670,9 +682,8 @@ html[data-tema="escuro"] .aba-gota::after { background: rgb(255 255 255 / 0.16);
     height: 3px;
     border-radius: 3px 3px 0 0;
     background: var(--cor-marca-fundo);
-    view-transition-name: subnav-traco;
+    transform-origin: 0 50%;   /* escorre na troca de aba (util/movimento.js) */
 }
-::view-transition-group(subnav-traco) { animation-duration: 0.45s; animation-timing-function: var(--ease-ios); }
 
 /* --- Ministérios ------------------------------------------------------------ */
 .capa-ministerio {
@@ -1226,7 +1237,6 @@ html[data-tema="escuro"] .agenda-dia {
 @media (max-width: 359px) {
     .subnav { gap: 14px; }
     .subnav a { font-size: 15px; }
-    .casa-nome { font-size: 34px; }
 }
 
 /* Botão de ícone carregando (ex.: agenda): o ícone continua visível e um
@@ -1864,9 +1874,19 @@ html[data-tema="escuro"] .aparencia-opcao[aria-pressed="true"] { background: #3A
 .novidade-texto { display: block; margin-top: 2px; font-size: 15px; color: var(--cor-texto-2); }
 
 /* --- Voltar arrastando (D88) --------------------------------------------------- */
-.tela.arrastando-voltar { transition: none; box-shadow: -12px 0 32px rgba(0, 0, 0, 0.12); }
-.tela.voltando-lugar { transition: transform 0.45s var(--mola); }
-.tela.saindo-voltar { transition: transform 0.22s var(--ease-ios); }
+/* Voltar arrastando (D88, D195): só o conteúdo anda, com a tela anterior de
+   verdade por baixo; o cabeçalho e a barra ficam parados, como no iOS. */
+@property --sombra { syntax: '<number>'; inherits: true; initial-value: 1; }
+.tela-embaixo { position: fixed; inset: 0; overflow: hidden; pointer-events: none; background: var(--cor-fundo); }
+.tela-embaixo .barra-abas { visibility: hidden; }
+.tela-embaixo::after { content: ''; position: fixed; inset: 0; background: rgb(0 0 0 / 0.1); opacity: var(--sombra, 1); }
+/* clip: o que passa da borda direita não alarga a página (levava a barra junto) */
+.tela.arrastando-voltar { background: transparent; overflow-x: clip; }
+.tela.arrastando-voltar > main {
+    position: relative; z-index: 1; min-height: 100dvh; background: var(--cor-fundo); will-change: transform;
+    box-shadow: 0 0 0 16px var(--cor-fundo), -28px 0 28px -4px rgb(0 0 0 / 0.14);
+}
+.tela.arrastando-voltar > :not(main, .cabecalho, .barra-abas) { opacity: 0; transition: opacity 0.15s ease; }
 
 /* --- Conquistas (D156) ---------------------------------------------------------- */
 .conquistas { display: grid; gap: var(--esp-4); margin-top: var(--esp-4); }

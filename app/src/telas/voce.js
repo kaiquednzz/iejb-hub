@@ -12,6 +12,7 @@ import { definirPreferenciaTema, preferenciaTema, preferenciaTexto, definirTexto
 import { blocoFoto, interruptor } from './equipe/pecas.js';
 import { abrirFolha, avisar } from '../util/folha.js';
 import { mensagemDoBanco } from '../util/erros.js';
+import { reservarAltura } from '../util/movimento.js';
 import { supabase } from '../supabase.js';
 import { carregarColecao, vestirCarteirinha, faixaDeSelos } from '../util/colecao.js';
 import { comConfirmacao } from '../util/movimento.js';
@@ -194,8 +195,12 @@ function carteirinha(conta, pessoa, nome) {
 function secaoPerfilPublico(conta) {
     const lugar = h('div', { class: 'voce-perfil-chave' });
     const lugarRanking = h('div', { class: 'voce-perfil-chave' });
+    // Guarda o espaço dos interruptores: o que vem embaixo não é empurrado (D195)
+    const soltar = reservarAltura(lugar, 'voce-oculto');
+    const soltarRanking = reservarAltura(lugarRanking, 'voce-ranking');
     // Consulta separada: se a coluna ainda não existir no banco, só este interruptor some
     supabase.from('pessoa').select('fora_do_ranking').eq('id', conta.pessoa.id).maybeSingle().then(({ data, error }) => {
+        soltarRanking();
         if (error || !data) return;
         lugarRanking.replaceChildren(interruptor({
             rotulo: 'Aparecer no ranking do mês',
@@ -210,6 +215,7 @@ function secaoPerfilPublico(conta) {
         }));
     });
     supabase.from('pessoa').select('perfil_oculto').eq('id', conta.pessoa.id).maybeSingle().then(({ data, error }) => {
+        soltar();
         if (error || !data) return;
         lugar.replaceChildren(interruptor({
             rotulo: 'Ocultar meu perfil',

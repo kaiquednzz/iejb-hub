@@ -318,8 +318,8 @@ const NOME_DA_ABA = { '#/escala': 'Escala', '#/montar': 'Montar escala', '#/repe
 export function navLouvor(conta, atual, ...acoes) {
     const lado = (rota, nome) => h('a', { href: rota, 'aria-current': atual === rota ? 'page' : null }, nome);
     // Só o nome, como título grande do iOS: o "Ministério de" em cima era óbvio
-    // e empurrava a escala para baixo (4.3). Fora da Escala o título é menor.
-    return h('div', { class: `casa-topo${atual === '#/escala' ? '' : ' casa-topo-parte'}` },
+    // e empurrava a escala para baixo (4.3). O mesmo tamanho em todas as partes (D195).
+    return h('div', { class: 'casa-topo' },
         h('div', { class: 'casa-linha' },
             h('div', null,
                 // O h1 da tela é o nome do ministério; o leitor de tela ouve
@@ -343,7 +343,7 @@ export function navMidia(atual, ...acoes) {
     const montar = lado('#/midia/montar', 'Montar');
     escala.hidden = atual !== '#/midia/escala';
     montar.hidden = atual !== '#/midia/montar';
-    const topo = h('div', { class: `casa-topo${atual === '#/midia/escala' ? '' : ' casa-topo-parte'}` },
+    const topo = h('div', { class: 'casa-topo' },
         h('div', { class: 'casa-linha' },
             h('div', null,
                 h('h1', { class: 'casa-nome', tabindex: -1 }, 'Mídia', h('span', { class: 'sr-only' }, `, ${NOME_DA_ABA_MIDIA[atual]}`))),

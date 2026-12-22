@@ -49,22 +49,23 @@
 html[data-troca="expande"]::view-transition-old(root),
 html[data-troca="encolhe"]::view-transition-old(root) { animation: 0.08s linear both mvSome; }
 html[data-troca="expande"]::view-transition-new(root),
-html[data-troca="encolhe"]::view-transition-new(root) { animation: 0.24s 0.2s var(--ease-out) both mvAparece; }
+html[data-troca="encolhe"]::view-transition-new(root) { animation: 0.2s 0.1s var(--ease-out) both mvAparece; }
 ::view-transition-group(cartao) {
     animation-duration: 0.52s;
     animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
     z-index: 2;
 }
 /* No caminho o cartão é uma forma de cor só (a cor da capa virando a cor da
-   tela): a foto da capa some em 0,08 s e a da tela entra no fim, então nunca
-   há dois textos visíveis ao mesmo tempo */
+   tela): a foto da capa some em 0,08 s e a da tela entra em seguida, então
+   nunca há dois textos ao mesmo tempo. A cor troca depressa, no começo da
+   viagem (D195): esticada até o fim, passava por um rosa chapado de tela cheia */
 ::view-transition-image-pair(cartao) { overflow: hidden; border-radius: var(--raio-3); }
 html[data-troca="expande"]::view-transition-image-pair(cartao) { animation: mvCartaoAbre 0.52s cubic-bezier(0.32, 0.72, 0, 1) both; }
 html[data-troca="encolhe"]::view-transition-image-pair(cartao) { animation: mvCartaoFecha 0.52s cubic-bezier(0.32, 0.72, 0, 1) both; }
-@keyframes mvCartaoAbre { from { background-color: var(--mv-cartao-cor, var(--cor-capa-vinho)); border-radius: var(--raio-3); } to { background-color: var(--cor-fundo); border-radius: 0; } }
-@keyframes mvCartaoFecha { from { background-color: var(--cor-fundo); border-radius: 0; } to { background-color: var(--mv-cartao-cor, var(--cor-capa-vinho)); border-radius: var(--raio-3); } }
+@keyframes mvCartaoAbre { from { background-color: var(--mv-cartao-cor, var(--cor-capa-vinho)); border-radius: var(--raio-3); } 16% { background-color: var(--mv-cartao-cor, var(--cor-capa-vinho)); } 46%, to { background-color: var(--cor-fundo); } to { border-radius: 0; } }
+@keyframes mvCartaoFecha { from { background-color: var(--cor-fundo); border-radius: 0; } 10% { background-color: var(--cor-fundo); } 40% { background-color: var(--mv-cartao-cor, var(--cor-capa-vinho)); } to { background-color: var(--mv-cartao-cor, var(--cor-capa-vinho)); border-radius: var(--raio-3); } }
 ::view-transition-old(cartao) { animation: 0.08s linear both mvSome; }
-::view-transition-new(cartao) { animation: 0.24s 0.26s var(--ease-out) both mvAparece; }
+::view-transition-new(cartao) { animation: 0.22s 0.12s var(--ease-out) both mvAparece; }
 html[data-troca="encolhe"]::view-transition-new(cartao) { animation: 0.2s 0.32s var(--ease-out) both mvAparece; }
 /* O título e o "Ministério de" viajam sozinhos (um texto só, que muda de
    tamanho e de cor no caminho), por cima do cartão que cresce */
@@ -79,14 +80,14 @@ html[data-troca="encolhe"]::view-transition-new(cartao) { animation: 0.2s 0.32s 
 ::view-transition-old(cartao-titulo):only-child, ::view-transition-old(cartao-sobre):only-child { animation: 0.12s ease-out both mvSome; }
 /* A caixa do texto abraça o texto (senão a capa larga e o h1 largo
    esticariam a palavra no caminho) */
-.capa-ministerio .capa-nome, .capa-ministerio .capa-sobre, .casa-nome, .casa-ministerio { width: fit-content; }
+.capa-ministerio .capa-nome, .capa-ministerio .capa-sobre, .casa-nome, .casa-ministerio, .titulo-tela { width: fit-content; }
 @keyframes mvSome { to { opacity: 0; } }
 @keyframes mvAparece { from { opacity: 0; } }
 
 /* b) O dia da Escala que derrama no painel */
 .mv-bloco-camada {
     position: fixed;
-    z-index: 5;
+    z-index: 1;
     border-radius: var(--raio-m, 18px);
     /* A mesma "cara" do dia escolhido: tinta clara da marca com o aro */
     background: var(--cor-marca-sutil);
@@ -291,15 +292,13 @@ html[data-tema="escuro"] .ilha { background: #1C1817; box-shadow: 0 10px 30px rg
 
 /* --- Título grande que encolhe (util/rolagem.js) -------------------------------------
    Enquanto viaja até o cabeçalho, passa por cima dele (senão sumiria atrás). */
-.casa-nome { transform-origin: 50% 50%; will-change: transform; }
-.casa-nome.encolhendo { position: relative; z-index: 21; }
+.casa-nome, .titulo-tela { transform-origin: 50% 50%; }
+:is(.casa-nome, .titulo-tela).encolhendo { position: relative; z-index: 21; will-change: transform, opacity; }
 
 /* --- Indicador que escorre: enquanto o JS estica o fundo do segmentado, a
    transição do CSS fica de fora (ela venceria a animação) ------------------------- */
 .segmentos::before { transform-origin: 0 50%; }
 .segmentos.mv-escorre::before { transition: none; }
-/* O traço estica sem engrossar: as fotos dele ocupam o grupo inteiro */
-::view-transition-old(subnav-traco), ::view-transition-new(subnav-traco) { width: 100%; height: 100%; object-fit: fill; }
 
 /* --- Equipe em leque (util/leque.js) ------------------------------------------------- */
 .leque-fundo { position: fixed; inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; }

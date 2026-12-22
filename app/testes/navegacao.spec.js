@@ -45,7 +45,7 @@ test('lateral: o admin vê a Mídia inteira; os rótulos dos grupos são em fras
 });
 
 // --- 4.3: título do ministério enxuto ------------------------------------------
-test('Louvor e Mídia: só o nome do ministério no topo, menor fora da Escala', async ({ page, simular }) => {
+test('Louvor e Mídia: só o nome do ministério no topo, do mesmo tamanho em todas as partes', async ({ page, simular }) => {
     await simular.abrir('#/escala', umaConta({ louvor: true, lider: true }), dadosDemo);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Louvor/);
     await expect(page.locator('.casa-topo')).not.toContainText('Ministério de');
@@ -54,7 +54,7 @@ test('Louvor e Mídia: só o nome do ministério no topo, menor fora da Escala',
     await expect(page).toHaveURL(/#\/repertorios/);
     // Espera a troca de tela assentar (durante a transição há dois topos)
     await expect.poll(() => page.locator('.casa-nome').evaluateAll((els) => els.length === 1 ? parseFloat(getComputedStyle(els[0]).fontSize) : NaN))
-        .toBeLessThan(escala);
+        .toBe(escala);
 });
 
 test('Ministérios: o Financeiro continua capa, no mesmo vinho das outras', async ({ page, simular }) => {

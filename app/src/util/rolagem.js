@@ -13,11 +13,16 @@ export function ligarTituloCompacto(tela) {
     const cabecalho = tela.querySelector('.cabecalho');
     const compacto = cabecalho?.querySelector('.cabecalho-compacto');
     // no Início o título é o "Boa noite": não sobe para o cabeçalho
-    if (!titulo || titulo.classList.contains('inicio-ola') || !compacto || !('IntersectionObserver' in window)) return;
+    if (!titulo || titulo.classList.contains('inicio-ola') || !compacto) return;
     // Nas áreas, o nome da área já está no cabeçalho; nas abas, usa o título
     if (!compacto.textContent) compacto.textContent = titulo.firstChild?.textContent?.trim() ?? titulo.textContent.trim();
-    // Nas telas de ministério o título grande encolhe até virar o pequeno (D187)
-    if (titulo.matches('.casa-nome') && !matchMedia('(prefers-reduced-motion: reduce)').matches) return encolherTitulo(tela, titulo, cabecalho, compacto);
+    // Um comportamento só para todo título grande (D195): encolhe até virar o
+    // pequeno. No computador o cabeçalho some e não há para onde ir.
+    if (titulo.matches('.casa-nome, .titulo-tela') && cabecalho.offsetWidth && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        encolherTitulo(tela, titulo, cabecalho, compacto);
+        return;
+    }
+    if (!('IntersectionObserver' in window)) return;
     const observador = new IntersectionObserver(([e]) => {
         if (!tela.isConnected) return observador.disconnect();
         cabecalho.classList.toggle('titulo-fora', !e.isIntersecting && e.boundingClientRect.top < 80);
@@ -25,50 +30,54 @@ export function ligarTituloCompacto(tela) {
     observador.observe(titulo);
 }
 
-// Título grande que encolhe ao rolar, como no iOS (D187): conforme o nome do
-// ministério chega perto do cabeçalho, ele diminui e escorrega para o meio,
-// até ocupar exatamente o lugar do título pequeno; aí os dois trocam (o
-// pequeno acende enquanto o grande apaga). Tudo preso à rolagem: rolar de
-// volta desfaz, sem animação própria para interromper. Só transform/opacity.
-const FAIXA = 72;            // px de rolagem que a viagem leva
+// Título grande que encolhe ao rolar, como no iOS (D187, revisto na D195). A
+// viagem começa exatamente com a tela parada no topo e termina quando o título,
+// só com a rolagem, alcançaria o meio do cabeçalho: assim ele nunca nasce já
+// encolhido (nas abas mais altas ele pulava 7 px logo depois de entrar) e
+// encosta no lugar do pequeno sem tranco. Tudo preso à rolagem: rolar de volta
+// desfaz, sem animação própria para interromper. Só transform/opacity.
+const desligarTitulo = new WeakMap();
 function encolherTitulo(tela, titulo, cabecalho, compacto) {
-    let m = null;            // medidas (refeitas ao mudar o tamanho da tela)
+    desligarTitulo.get(tela)?.();   // tela viva que voltou: refaz as medidas
+    let m = null;
     let quadro = 0;
     const medir = () => {
         titulo.style.transform = '';
         const r = titulo.getBoundingClientRect();
         const c = cabecalho.getBoundingClientRect();
-        const fonte = parseFloat(getComputedStyle(titulo).fontSize) || 40;
+        const alvo = compacto.getBoundingClientRect();
+        const fonte = parseFloat(getComputedStyle(titulo).fontSize) || 34;
         const fontePequena = parseFloat(getComputedStyle(compacto).fontSize) || 16;
+        const meioNoTopo = r.top + scrollY + r.height / 2;   // meio do título com a tela no topo
         m = {
-            topo: r.top + scrollY, altura: r.height, meioX: r.left + r.width / 2,
-            alvoX: c.left + c.width / 2, alvoY: c.bottom - 28 - c.top,   // meio do título pequeno, a partir do topo do cabeçalho
+            viagem: Math.max(24, meioNoTopo - (alvo.top + alvo.height / 2 - Math.max(0, c.top))),
+            dx: alvo.left + alvo.width / 2 - (r.left + r.width / 2),
             fim: fontePequena / fonte,
         };
     };
     const pintar = () => {
         quadro = 0;
-        if (!tela.isConnected) { removeEventListener('scroll', aoRolar); removeEventListener('resize', aoMudar); return; }
+        if (!tela.isConnected) { desligar(); return; }
         if (!m) medir();
-        const topoCab = cabecalho.getBoundingClientRect().top;
-        const meio = m.topo - scrollY + m.altura / 2;                 // onde o meio do título está, sem transform
-        const p = Math.min(1, Math.max(0, (topoCab + m.alvoY + FAIXA - meio) / FAIXA));
+        const p = Math.min(1, Math.max(0, scrollY / m.viagem));
         const suave = p * p * (3 - 2 * p);
-        const escala = 1 + (m.fim - 1) * suave;
-        const troca = Math.min(1, Math.max(0, (p - 0.78) / 0.22));    // últimos 22%: um apaga, o outro acende
-        titulo.style.transform = p ? `translateX(${((m.alvoX - m.meioX) * suave).toFixed(1)}px) scale(${escala.toFixed(4)})` : '';
+        const lado = 1 - (1 - p) ** 3;                         // vai logo para o meio: não passa por cima do "‹ Voltar"
+        const troca = Math.min(1, Math.max(0, (p - 0.86) / 0.14));   // só no fim um apaga e o outro acende
+        titulo.style.transform = p ? `translateX(${(m.dx * lado).toFixed(1)}px) scale(${(1 + (m.fim - 1) * suave).toFixed(4)})` : '';
         titulo.style.opacity = troca ? String(1 - troca) : '';
         titulo.classList.toggle('encolhendo', p > 0);
-        compacto.style.transition = 'none';
         compacto.style.opacity = String(troca);
-        compacto.style.translate = '0 0';
         cabecalho.classList.toggle('titulo-fora', troca >= 1);
     };
     const aoRolar = () => { if (!quadro) quadro = requestAnimationFrame(pintar); };
     const aoMudar = () => { m = null; aoRolar(); };
+    const desligar = () => { removeEventListener('scroll', aoRolar); removeEventListener('resize', aoMudar); cancelAnimationFrame(quadro); };
+    desligarTitulo.set(tela, desligar);
     addEventListener('scroll', aoRolar, { passive: true });
     addEventListener('resize', aoMudar, { passive: true });
-    requestAnimationFrame(pintar);
+    compacto.style.transition = 'none';
+    pintar();                                // já no primeiro quadro, não um depois
+    document.fonts?.ready.then(() => { if (tela.isConnected) aoMudar(); });
 }
 
 const LIMITE = 72;   // quanto puxar (px) para valer

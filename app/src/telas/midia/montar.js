@@ -22,6 +22,7 @@ import { avatar } from '../../util/foto.js';
 import { cabecalhoApp, navMidia } from '../moldura.js';
 import { intervaloDoMes, somarMes, nomeDoMes, mesSugerido } from '../montar/dados.js';
 import { carregarMidia, linhasDaMidia } from './dados.js';
+import { lembrado, lembrar } from '../../util/memoria.js';
 
 const LEMBRAR = 'iejb-hub-montar-midia-mes';
 const DIAS_DA_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -66,8 +67,25 @@ export function telaMontarMidia(conta) {
         barraAcoes,
     );
 
+    mostrarVisto();
     carregar();
     return tela;
+
+    // Como no Montar do Louvor (D195): o mês já visto aparece na hora, travado
+    // até o banco confirmar
+    function mostrarVisto() {
+        const visto = lembrado(`montar-midia:${mes}`);
+        if (!visto) return false;
+        dados = visto;
+        tituloMes.textContent = nomeDoMes(mes);
+        nav.mostrarAbas({ escala: true, montar: true });
+        entrar = false;
+        area.removeAttribute('aria-busy');
+        desenhar();
+        area.inert = true;
+        barraAcoes.inert = true;
+        return true;
+    }
 
     function trocarMes(passo) {
         mes = somarMes(mes, passo);
@@ -75,8 +93,8 @@ export function telaMontarMidia(conta) {
         area.setAttribute('aria-busy', 'true');
         area.dataset.direcao = passo > 0 ? 'frente' : 'tras';
         entrar = true;
-        area.replaceChildren(esqueleto());
         barraAcoes.replaceChildren();
+        if (!mostrarVisto()) area.replaceChildren(esqueleto());
         carregar();
     }
 
@@ -86,6 +104,9 @@ export function telaMontarMidia(conta) {
         const { inicio, fim } = intervaloDoMes(mes);
         const resultado = await carregarMidia(conta, { inicio, fim });
         if (pedido !== mes) return; // trocou de mês no meio do caminho
+        const estavaVisto = area.inert;
+        area.inert = false;
+        barraAcoes.inert = false;
         area.removeAttribute('aria-busy');
         if (resultado.erro || resultado.semMinisterio) {
             if (resultado.erro) console.error(resultado.erro);
@@ -100,7 +121,10 @@ export function telaMontarMidia(conta) {
             return;
         }
         nav.mostrarAbas({ escala: true, montar: true });
-        dados = { ...resultado.dados, mes, inicio, fim, semanas: semanasDoMes(resultado.dados.cultos, inicio, fim) };
+        const novos = { ...resultado.dados, mes, inicio, fim, semanas: semanasDoMes(resultado.dados.cultos, inicio, fim) };
+        const mudou = lembrar(`montar-midia:${pedido}`, novos);
+        if (estavaVisto && !mudou) return;   // nada mudou: só destrava
+        dados = novos;
         desenhar();
     }
 

@@ -111,7 +111,8 @@ html[data-tema="escuro"] .insignia[data-tipo="ano"]:not([data-fase="0"]) .insign
 .carteirinha-arte { position: absolute; inset: 0; z-index: -1; pointer-events: none; color: rgb(255 255 255 / 0.9); }
 .carteirinha-arte svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .carteirinha-selos { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; }
-.carteirinha:has(.carteirinha-selos) .carteirinha-dica { top: auto; bottom: 14px; }
+/* embaixo dos selos: no rodapé ela cobria o "No IEJB Hub desde" (D195) */
+.carteirinha:has(.carteirinha-selos) .carteirinha-dica { top: 52px; max-width: none; }
 .carteirinha-selos .insignia { filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35)); }
 
 .carteirinha[data-card="iejb"] .carteirinha-arte { color: var(--branco); }

@@ -120,14 +120,21 @@ html[data-troca="computador"]::view-transition-old(root) { animation: 0.12s ease
 html[data-troca="computador"]::view-transition-new(root) { animation: 0.32s 0.06s var(--ease-out) both entrar-suave; }
 @keyframes sair-suave { to { opacity: 0; } }
 @keyframes entrar-suave { from { opacity: 0; translate: 0 10px; } }
-html[data-troca="avanca"]::view-transition-old(root) { animation: 0.2s var(--ease-ios) both empurrar-sai; }
-html[data-troca="avanca"]::view-transition-new(root) { animation: 0.24s var(--ease-ios) both empurrar-entra; }
-html[data-troca="volta"]::view-transition-old(root) { animation: 0.2s var(--ease-ios) both voltar-sai; }
-html[data-troca="volta"]::view-transition-new(root) { animation: 0.24s var(--ease-ios) both voltar-entra; }
-@keyframes empurrar-sai  { to   { opacity: 0.4; translate: -22% 0; } }
+/* As duas telas andam no MESMO relógio (D195): 0,20 s numa e 0,24 s na outra
+   abria uma fresta do fundo entre elas. A curva do iOS sai rápido e chega
+   macio: o toque responde na hora e o fim não dá tranco. */
+html[data-troca="avanca"]::view-transition-old(root) { animation: 0.4s var(--ease-ios) both empurrar-sai; }
+html[data-troca="avanca"]::view-transition-new(root) { animation: 0.4s var(--ease-ios) both empurrar-entra; box-shadow: -12px 0 32px rgb(0 0 0 / 0.1); }
+html[data-troca="volta"]::view-transition-old(root) { animation: 0.4s var(--ease-ios) both voltar-sai; box-shadow: -12px 0 32px rgb(0 0 0 / 0.1); }
+html[data-troca="volta"]::view-transition-new(root) { animation: 0.4s var(--ease-ios) both voltar-entra; }
+/* Na volta a tela velha desliza POR CIMA da que está chegando */
+html[data-troca="volta"]::view-transition-old(root) { z-index: 1; }
+/* A transição nunca engole um toque */
+::view-transition { pointer-events: none; }
+@keyframes empurrar-sai  { to   { opacity: 0.75; translate: -28% 0; } }
 @keyframes empurrar-entra { from { translate: 100% 0; } }
 @keyframes voltar-sai    { to   { translate: 100% 0; } }
-@keyframes voltar-entra  { from { opacity: 0.4; translate: -22% 0; } }
+@keyframes voltar-entra  { from { opacity: 0.75; translate: -28% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {

@@ -152,19 +152,16 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .tela-inicio .inicio-ola { font: 800 26px/1.15 var(--fonte-texto); letter-spacing: -0.035em; color: var(--cor-titulo); }
 
 /* --- 4. Cabeçalho e barra de abas ---------------------------------------------
-   Vidro claro de verdade: o fundo passa por trás, borrado. A borda vira uma
-   sombra de um pixel que só aparece quando a tela rola por baixo. */
+   Opacos (D195). As duas barras têm view-transition-name, e aí o desfoque não
+   pega o que passa por trás: em vez de vidro, sobrava texto fantasma nítido
+   atravessando o cabeçalho e os ícones. */
 .cabecalho {
-    background: rgb(var(--fundo-rgb) / 0.8);
-    -webkit-backdrop-filter: blur(20px) saturate(170%);
-    backdrop-filter: blur(20px) saturate(170%);
+    background: rgb(var(--fundo-rgb));
     border-bottom: 0;
     box-shadow: 0 1px 0 rgb(var(--tinta-rgb) / 0.06);
 }
 .barra-fundo {
-    background: rgb(var(--fundo-rgb) / 0.97); /* A4: 0,97 como na D120 (texto atravessando os ícones atrapalha); o desfoque segue */
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
+    background: rgb(var(--fundo-rgb));
     border: 1px solid rgb(255 255 255 / 0.7);
     box-shadow: 0 1px 2px rgb(36 16 16 / 0.06), 0 16px 36px -10px rgb(36 16 16 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.8);
 }

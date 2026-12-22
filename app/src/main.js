@@ -57,11 +57,12 @@ import { telaInstalar, telaAbrirNoApp } from './telas/instalar.js';
 import { precisaInstalar, registrarServiceWorker, recarregarSeFaltarPedaco } from './pwa.js';
 import { apagarCopiasLocais } from './offline.js';
 import { ligarToques } from './util/toques.js';
-import { ligarMovimento, trocaDoCartao, cartaoNaTelaNova } from './util/movimento.js';
+import { ligarMovimento, trocaDoCartao, cartaoNaTelaNova, medirTraco, escorrerTraco } from './util/movimento.js';
 import { ligarDetalhes } from './util/detalhes.js';
 import { vigiarConexao } from './util/conexao.js';
 import { ligarMonitor } from './util/monitor.js';
 import { ligarVoltarArrastando } from './util/voltar-arrastando.js';
+import { rolagens, guardarViva, telaViva, esquecerVivas, atualizarPorTras, pararAtualizacao } from './util/telas-vivas.js';
 import { esquecerTudo } from './util/memoria.js';
 import { pedaco, telaCarregando } from './pedacos.js';
 
@@ -165,6 +166,24 @@ function telaDaConta(conta) {
     chegando.provisoria = () => (rota === '#/caderno' ? telaCarregando(null) : vestir(telaCarregando(conta)));
     return chegando;
 }
+// Abre a rota do endereço. Aba já visitada volta viva (D195): a mesma tela,
+// na hora, e o banco confirma por trás. O resto monta a tela como sempre.
+function abrirRota(conta, { recarregar = false } = {}) {
+    pararAtualizacao();
+    const rota = rotaAberta(conta);
+    const viva = LINK_DO_MURAL.test(location.hash) ? null : telaViva(rota);
+    if (!viva) return mostrar(telaDaConta(conta));
+    if (!(recarregar && viva.isConnected)) {
+        // A barra é da visita: a pílula continua o voo da barra de antes
+        viva.querySelector('.barra-abas')?.replaceWith(barraAbas(conta, rota));
+        mostrar(viva);
+    }
+    atualizarPorTras(rota, () => telaDaConta(conta), (nova) => {
+        const y = window.scrollY;
+        trocarNoLugar(nova);
+        window.scrollTo({ top: y, behavior: 'instant' });
+    });
+}
 // Sem login: boas-vindas, entrar, pedir acesso e os documentos
 const ROTAS_SEM_CONTA = {
     '#/entrar': telaEntrar,
@@ -183,6 +202,7 @@ async function decidirTela() {
     const testemunha = location.hash.match(TESTEMUNHA);
     if (testemunha) {
         contaPronta = null;
+        esquecerVivas();
         mostrar(pedaco(() => import('./telas/testemunha.js'), (m) => m.telaTestemunha(testemunha[1])));
         return;
     }
@@ -216,6 +236,7 @@ async function decidirTela() {
         else if (conta.senha_temporaria) tela = telaTrocarSenha(conta);
         else {
             contaPronta = conta;
+            esquecerVivas(); // conta relida: as telas guardadas eram da cópia velha
             tela = telaDaConta(conta);
             sincronizarPush(); // sem await: não atrasa a tela
             // 1 ponto por dia (D156), também sem await. As Conquistas são um
@@ -254,16 +275,19 @@ function tipoDeTroca(de, para, { computador = true } = {}) {
 // Numa troca de tela, o que já veio pronto aparece pronto, como num app
 // nativo (D84): as entradas em cascata ("subir") dos blocos que nasceram com
 // a tela pulam para o fim. O que chega depois do banco continua entrando.
+// Vale para toda animação de entrada do CSS (D195): só o "subir" pulava, e o
+// Início refazia a cascata de 0,6 s (modulo-entra) a cada volta para ele.
+// Recolocar uma tela viva na página também recomeçaria todas do zero.
 function pularEntradas(tela) {
     for (const anim of tela.getAnimations({ subtree: true })) {
-        if (anim.animationName === 'subir' && anim.effect?.getTiming().iterations !== Infinity) anim.finish();
+        if (anim.animationName && anim.effect?.getTiming().iterations !== Infinity) anim.finish();
     }
 }
 
 // Cada tela lembra até onde você rolou (etapa 1 do UX premium), como as
 // abas do iPhone: trocar de aba ou voltar te devolve no mesmo ponto. Entrar
 // num nível mais fundo (avança) começa do topo, como no app nativo.
-const rolagens = new Map(); // rota → scrollY
+// (o mapa rolagens mora em util/telas-vivas.js)
 
 // Tela que ainda não tinha o conteúdo (veio do banco agora): volta para a
 // posição assim que ela crescer o bastante. Desiste em 1,5 s ou se a pessoa
@@ -328,6 +352,8 @@ function mostrar(tela) {
 // sem animação de tela nova (a pessoa já "entrou" nela).
 function trocarNoLugar(tela) {
     raiz.replaceChildren(tela);
+    guardarViva(tela);
+    pularEntradas(tela);
     sincronizarLateral(contaPronta, tela.dataset.lateral);
     ligarTituloCompacto(tela);
     tela.querySelector('h1')?.focus({ preventScroll: true });
@@ -339,16 +365,19 @@ function trocarTela(tela) {
     let rolagem = 0;
     const trocar = () => {
         corDoTopo(null); // cada tela começa com a cor padrão do topo
+        const traco = medirTraco(raiz);
         raiz.replaceChildren(tela);
+        guardarViva(tela);
         sincronizarLateral(contaPronta, tela.dataset.lateral);
         if (jaTinhaTela) pularEntradas(tela);
         cartaoNaTelaNova(tela, troca); // D187: o cartão tocado cresce até a tela (e volta)
-        ligarTituloCompacto(tela);
         // Leitor de tela: anuncia a tela nova lendo o título dela
         tela.querySelector('h1')?.focus({ preventScroll: true });
         // 'instant': o html tem scroll-behavior smooth, e aqui não pode deslizar
         window.scrollTo({ top: rolagem, behavior: 'instant' });
         if (window.scrollY < rolagem - 1) esperarAltura(rolagem);
+        ligarTituloCompacto(tela); // depois da rolagem: o título já nasce no ponto certo
+        escorrerTraco(tela, traco);
     };
     // Depois do gesto de voltar (D88) a tela já saiu deslizando: sem transição
     const depoisDoGesto = Boolean(document.documentElement.dataset.semTransicao);
@@ -365,7 +394,9 @@ function trocarTela(tela) {
     // acontece um quadro depois (o navegador fotografa a tela velha antes)
     const animar = () => {
         let pronto = Promise.resolve();
-        if (document.startViewTransition && !semMovimento && raiz.firstElementChild?.matches('.tela')) {
+        // Aba não passa por View Transition (D195): a foto congelada da tela não
+        // animava nada, custava um quadro e engolia os toques até terminar
+        if (document.startViewTransition && !semMovimento && troca !== 'aba' && raiz.firstElementChild?.matches('.tela')) {
             pronto = document.startViewTransition(trocar).updateCallbackDone.catch(() => {});
         } else {
             trocar();
@@ -385,7 +416,7 @@ function trocarTela(tela) {
 // supabase-js segura um "cadeado" da sessão enquanto ele roda e a chamada
 // ficaria esperando para sempre. Por isso o setTimeout joga para depois.
 supabase.auth.onAuthStateChange((evento, sessao) => {
-    if (evento === 'SIGNED_OUT') { apagarCopiasLocais(); esquecerTudo(); rolagens.clear(); }
+    if (evento === 'SIGNED_OUT') { apagarCopiasLocais(); esquecerTudo(); esquecerVivas(); rolagens.clear(); }
     if (usuarioAtual === undefined) return; // a primeira decisão ainda está rodando
     const mudouQuem = (sessao?.user.id ?? null) !== usuarioAtual;
     if (evento === 'USER_UPDATED' || evento === 'SIGNED_OUT' || mudouQuem) {
@@ -407,13 +438,14 @@ window.addEventListener('hashchange', () => {
     // tela (#culto-...) não são rotas: deixa o navegador só rolar até elas.
     const eRota = location.hash === '' || location.hash.startsWith('#/');
     if (TESTEMUNHA.test(location.hash)) return decidirTela();
-    if (contaPronta) { if (eRota) mostrar(telaDaConta(contaPronta)); }
+    if (contaPronta) { if (eRota) abrirRota(contaPronta); }
     else if (!usuarioAtual) decidirTela();
 });
 
 registrarServiceWorker();
 // Puxar para atualizar (só no app instalado: no Safari a página já faz isso)
-ligarPuxarParaAtualizar(() => { if (contaPronta) mostrar(telaDaConta(contaPronta)); });
+// Numa aba viva só o que mudou troca, sem desmontar a tela na frente da pessoa
+ligarPuxarParaAtualizar(() => { if (contaPronta) abrirRota(contaPronta, { recarregar: true }); });
 decidirTela();
 
 vigiarConexao();

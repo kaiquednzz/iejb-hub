@@ -23,6 +23,7 @@ import { abrirCulto, folhaAdicionarCulto, grupoVazio, avisarGrupoVazio } from '.
 import { proximosEventos, eventoDoCulto } from '../../util/eventos.js';
 import { separarMesa } from '../../util/escala.js';
 import { nomeCurto } from '../../sessao.js';
+import { lembrado, lembrar } from '../../util/memoria.js';
 
 const LEMBRAR = 'iejb-hub-montar-mes';
 const DIAS_DA_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -80,8 +81,24 @@ export function telaMontar(conta) {
         recarregar: async () => { await carregar(); return dados; },
     };
 
+    mostrarVisto();
     carregar();
     return tela;
+
+    // Mês já visto nesta sessão: aparece na hora, mas travado (inert) até o
+    // banco confirmar, para ninguém editar em cima de dado velho (D195)
+    function mostrarVisto() {
+        const visto = lembrado(`montar:${mes}`);
+        if (!visto) return false;
+        ({ dados, eventos } = visto);
+        tituloMes.textContent = nomeDoMes(mes);
+        entrar = false;
+        area.removeAttribute('aria-busy');
+        desenhar();
+        area.inert = true;
+        barraAcoes.inert = true;
+        return true;
+    }
 
     function trocarMes(passo) {
         mes = somarMes(mes, passo);
@@ -89,8 +106,8 @@ export function telaMontar(conta) {
         area.setAttribute('aria-busy', 'true');
         area.dataset.direcao = passo > 0 ? 'frente' : 'tras';
         entrar = true;
-        area.replaceChildren(esqueleto());
         barraAcoes.replaceChildren();
+        if (!mostrarVisto()) area.replaceChildren(esqueleto());
         carregar();
     }
 
@@ -98,14 +115,19 @@ export function telaMontar(conta) {
         tituloMes.textContent = nomeDoMes(mes);
         const pedido = mes;
         const [resultado, evs] = await Promise.all([carregarMontagem(mes), proximosEventos().catch(() => [])]);
-        eventos = evs;
         if (pedido !== mes) return; // trocou de mês no meio do caminho
+        eventos = evs;
+        const estavaVisto = area.inert;   // desenhado da memória, esperando o banco
+        area.inert = false;
+        barraAcoes.inert = false;
         area.removeAttribute('aria-busy');
         if (resultado.erro) {
             console.error(resultado.erro);
             area.replaceChildren(estado({ erro: resultado.erro, titulo: 'Não foi possível carregar o mês', aoTentar: carregar }));
             return;
         }
+        const mudou = lembrar(`montar:${pedido}`, { dados: resultado.dados, eventos: evs });
+        if (estavaVisto && !mudou) return;   // nada mudou: só destrava
         dados = resultado.dados;
         desenhar();
     }

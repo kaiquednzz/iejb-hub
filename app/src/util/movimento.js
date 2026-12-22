@@ -393,16 +393,6 @@ function ligarIndicadorQueEscorre() {
         }
     });
     observador.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'], attributeOldValue: true });
-
-    // Abas de texto: o traço é um elemento compartilhado da troca de tela;
-    // quando a transição fica pronta, troca o deslizar reto do navegador pelo escorrer
-    const original = document.startViewTransition?.bind(document);
-    if (!original) return;
-    document.startViewTransition = (...args) => {
-        const vt = original(...args);
-        vt.ready?.then(escorrerTraco, () => {});
-        return vt;
-    };
 }
 
 function escorrerSegmento(el, a, b) {
@@ -417,30 +407,33 @@ function escorrerSegmento(el, a, b) {
     anim.finished.then(() => el.classList.remove('mv-escorre'), () => {});
 }
 
-function escorrerTraco() {
-    if (menosMovimento()) return;
-    for (const anim of document.getAnimations()) {
-        if (anim.effect?.pseudoElement !== '::view-transition-group(subnav-traco)') continue;
-        const k = anim.effect.getKeyframes();
-        if (k.length < 2) continue;
-        const de = new DOMMatrix(k[0].transform);
-        const para = new DOMMatrix(k[k.length - 1].transform);
-        const w0 = parseFloat(k[0].width);
-        const w1 = parseFloat(k[k.length - 1].width);
-        if (!w0 || !w1 || Math.abs(de.m41 - para.m41) < 2) continue;
-        // a frente chega quase lá enquanto a traseira mal saiu do lugar
-        const [x0, x1] = [de.m41, para.m41];
-        const direita = x1 > x0;
-        const esq = direita ? x0 + 0.18 * (x1 - x0) : x0 - 0.9 * (x0 - x1);
-        const dir = direita ? x0 + w0 + 0.9 * (x1 + w1 - x0 - w0) : x0 + w0 - 0.18 * (x0 + w0 - x1 - w1);
-        const meio = new DOMMatrix([1, 0, 0, 1, esq, de.m42 + (para.m42 - de.m42) * 0.4]);
-        anim.effect.setKeyframes([
-            { ...k[0], easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
-            { transform: meio.toString(), width: `${Math.max(dir - esq, Math.max(w0, w1))}px`, offset: 0.38, easing: ESCORRER.assenta.easing },
-            { ...k[k.length - 1] },
-        ]);
-        anim.effect.updateTiming({ duration: 560, easing: 'linear' });
-    }
+// Abas de texto (Escala · Montar · Repertórios): main.js mede o traço da tela
+// velha, troca a tela na hora e o traço novo sai do lugar do antigo (FLIP).
+// Antes ele dependia da View Transition, que congelava a tela inteira.
+export function medirTraco(raiz) {
+    const a = raiz.querySelector('.subnav a[aria-current="page"]');
+    const nav = a?.closest('.subnav');
+    const r = nav?.offsetWidth ? a.getBoundingClientRect() : null;
+    return r ? { x: r.left, w: r.width, nome: nav.getAttribute('aria-label'), rolou: nav.scrollLeft } : null;
+}
+export function escorrerTraco(tela, antes) {
+    const nav = antes && tela.querySelector('.subnav');
+    const a = nav?.querySelector('a[aria-current="page"]');
+    if (!a || nav.getAttribute('aria-label') !== antes.nome) return;
+    nav.scrollLeft = antes.rolou;
+    const r = a.getBoundingClientRect();
+    if (menosMovimento() || !r.width || Math.abs(r.left - antes.x) < 2) return;
+    const [x0, w0, x1, w1] = [antes.x, antes.w, r.left, r.width];
+    const direita = x1 > x0;
+    // a frente chega quase lá enquanto a traseira mal saiu do lugar
+    const esq = direita ? x0 + 0.18 * (x1 - x0) : x0 - 0.9 * (x0 - x1);
+    const dir = direita ? x0 + w0 + 0.9 * (x1 + w1 - x0 - w0) : x0 + w0 - 0.18 * (x0 + w0 - x1 - w1);
+    const quadro = (x, w) => `translateX(${(x - x1).toFixed(1)}px) scaleX(${(w / w1).toFixed(4)})`;
+    a.animate([
+        { transform: quadro(x0, w0), easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+        { transform: quadro(esq, dir - esq), offset: 0.38, easing: ESCORRER.assenta.easing },
+        { transform: 'none' },
+    ], { duration: 560, pseudoElement: '::after' });
 }
 
 // --- Capa vinho com reflexo de vidro (D187) ---------------------------------------
@@ -614,8 +607,9 @@ export function desenharIcone(svg, { atraso = 0, duracao = 520, inicio = null } 
 // tem as peças do esqueleto medidas assim que aparece (posição relativa ao
 // contêiner). Quando o aria-busy sai, as telas já trocaram o esqueleto pelo
 // conteúdo; aqui um "fantasma" com as mesmas peças, no mesmo lugar, se
-// dissolve (some e desfoca) enquanto o conteúdo de verdade nasce do desfoque,
-// de cima para baixo. Nenhuma tela precisa mudar.
+// dissolve POR CIMA do conteúdo, que já está lá. Nenhuma tela precisa mudar.
+// (Antes os dois se cruzavam com desfoque: no meio do caminho nem um nem outro
+// estava visível, e a tela dava uma piscada branca, D195.)
 // Rede boa não vê esqueleto (D121): se o dado chegou antes de o esqueleto
 // acender, o conteúdo entra direto, sem dissolver nada.
 const COM_ESQUELETO = ':is(div, ul, section)[aria-busy="true"]';
@@ -630,8 +624,12 @@ function ligarEsqueletoQueVira() {
 
     const registrar = (el) => {
         if (vistos.has(el)) return;
-        const info = { desde: performance.now(), pecas: null };
+        const info = { desde: performance.now(), pecas: null, chave: chaveDaAltura(el) };
         vistos.set(el, info);
+        // A área nasce com a altura que teve da última vez neste aparelho: o que
+        // vem embaixo dela já fica no lugar certo e não é empurrado
+        const altura = alturas[info.chave];
+        if (altura && !el.style.minHeight && el.querySelector(PECAS)) { el.style.minHeight = `${altura}px`; info.reservou = true; }
         requestAnimationFrame(() => {
             if (el.getAttribute('aria-busy') !== 'true' || !el.isConnected) return;
             info.pecas = medirPecas(el);
@@ -646,6 +644,8 @@ function ligarEsqueletoQueVira() {
                 else if (r.oldValue === 'true' && vistos.has(el)) {
                     const info = vistos.get(el);
                     vistos.delete(el);
+                    if (info.reservou) el.style.minHeight = '';
+                    if (el.isConnected && !el.querySelector('.estado')) lembrarAltura(info.chave, el.offsetHeight);
                     revelar(el, info);
                 }
                 continue;
@@ -658,6 +658,24 @@ function ligarEsqueletoQueVira() {
         }
     });
     observador.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-busy'], attributeOldValue: true });
+}
+
+// Altura final de cada área que carrega, por rota (só números, neste aparelho)
+const ALTURAS = 'iejb-hub:alturas';
+let alturas = {};
+try { alturas = JSON.parse(localStorage.getItem(ALTURAS)) ?? {}; } catch { /* sem cópia */ }
+const chaveDaAltura = (el) => `${location.hash.split('/').slice(0, 2).join('/')} ${el.id || el.classList[0] || el.localName}`;
+function lembrarAltura(chave, altura) {
+    if (!altura || alturas[chave] === altura) return;
+    alturas[chave] = altura;
+    clearTimeout(lembrarAltura.timer);
+    lembrarAltura.timer = setTimeout(() => { try { localStorage.setItem(ALTURAS, JSON.stringify(alturas)); } catch { /* cheio */ } }, 400);
+}
+// O mesmo para um lugar que se preenche sem esqueleto (os interruptores do Você)
+export function reservarAltura(el, nome) {
+    const chave = `lugar ${nome}`;
+    if (alturas[chave]) el.style.minHeight = `${alturas[chave]}px`;
+    return () => { el.style.minHeight = ''; requestAnimationFrame(() => lembrarAltura(chave, el.offsetHeight)); };
 }
 
 function medirPecas(el) {
@@ -695,14 +713,14 @@ function revelar(el, info) {
         Object.assign(peca.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.w}px`, height: `${p.h}px`, borderRadius: p.raio });
         fantasma.append(peca);
         anims.push(peca.animate(
-            [{ opacity: 1, filter: 'blur(0px)', transform: 'scale(1)' }, { opacity: 0, filter: 'blur(6px)', transform: 'scale(1.03)' }],
-            { duration: 340, delay: atrasoPor(p.y), easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' },
+            [{ opacity: 1 }, { opacity: 0 }],
+            { duration: 320, delay: atrasoPor(p.y), easing: 'ease-in-out', fill: 'both' },
         ));
     }
     if (!anims.length) return;
     document.body.append(fantasma);
 
-    // O conteúdo nasce do desfoque, na mesma ordem (só o que está na tela)
+    // O conteúdo acende por baixo, junto e sem partir do zero: nunca há vão
     let n = 0;
     for (const filho of el.children) {
         if (n >= MAX_FILHOS) break;
@@ -710,8 +728,8 @@ function revelar(el, info) {
         if (!r.height || r.top > innerHeight || r.bottom < 0) continue;
         n += 1;
         filho.animate(
-            [{ opacity: 0, filter: 'blur(5px)' }, { opacity: 1, filter: 'blur(0px)' }],
-            { duration: 380, delay: atrasoPor(r.top - caixa.top) + 40, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' },
+            [{ opacity: 0.35 }, { opacity: 1 }],
+            { duration: 240, delay: atrasoPor(r.top - caixa.top) * 0.6, easing: 'ease-out', fill: 'backwards' },
         );
     }
     const tirar = () => fantasma.remove();
@@ -823,7 +841,9 @@ export function expandirBloco({ bloco, cartao, palco, abrindo }) {
     camada.className = 'mv-bloco-camada';
     camada.setAttribute('aria-hidden', 'true');
     Object.assign(camada.style, { left: `${T.left}px`, top: `${T.top}px`, width: `${T.width}px`, height: `${T.height}px` });
-    document.body.append(camada);
+    // Dentro da tela, abaixo do cabeçalho e da barra de abas: solta no body, a
+    // camada tingia as duas barras enquanto crescia
+    (bloco.closest('.tela') ?? document.body).append(camada);
     const noBloco = `translate(${(B.left - T.left).toFixed(1)}px, ${(B.top - T.top).toFixed(1)}px) scale(${(B.width / T.width).toFixed(4)}, ${(B.height / T.height).toFixed(4)})`;
     const { duracao, easing } = MOLAS.bloco;
     const forma = camada.animate(
@@ -831,8 +851,8 @@ export function expandirBloco({ bloco, cartao, palco, abrindo }) {
         { duration: duracao, easing },
     );
     camada.animate(
-        abrindo ? [{ opacity: 0.9 }, { opacity: 0.5, offset: 0.45 }, { opacity: 0 }] : [{ opacity: 0.2 }, { opacity: 0.6, offset: 0.5 }, { opacity: 0 }],
-        { duration: duracao, easing: 'ease-out', fill: 'forwards' },
+        abrindo ? [{ opacity: 0.9 }, { opacity: 0.3, offset: 0.35 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0.45, offset: 0.4 }, { opacity: 0 }],
+        { duration: Math.min(duracao, 380), easing: 'ease-out', fill: 'forwards' },
     );
     const tirar = () => camada.remove();
     forma.finished.then(tirar, tirar);
