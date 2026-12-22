@@ -12,6 +12,7 @@
 import { h } from './util/dom.js';
 import { estado } from './util/estado.js';
 import { cabecalhoApp } from './telas/moldura.js';
+import { recarregarUmaVez } from './pwa.js';
 
 // Uma tela que vem de um pedaço: `importar` baixa o módulo e `montar` cria a
 // tela com ele. Devolve SEMPRE uma promessa de tela: se o pedaço não vem
@@ -19,6 +20,10 @@ import { cabecalhoApp } from './telas/moldura.js';
 export function pedaco(importar, montar, conta = null) {
     return importar().then(montar).catch((erro) => {
         console.error('Pedaço da tela não carregou:', erro);
+        // Com internet, o motivo quase sempre é um deploy novo: a página aberta
+        // pede um pedaço do build anterior, que o servidor já não tem. O import()
+        // que falha não dispara vite:preloadError, então recarrega daqui.
+        if (recarregarUmaVez()) return new Promise(() => {}); // a página vai recarregar
         return telaSemPedaco(conta);
     });
 }

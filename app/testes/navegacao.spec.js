@@ -2,7 +2,13 @@
 // lateral igual ao Louvor, rótulos em frase, título do ministério enxuto e
 // lista e detalhe lado a lado na Escala e no Cadastro (só em tela larga).
 import { test, expect, umaConta, MINISTERIOS, LOUVOR, KIDS } from './simulador.js';
-import { dadosDemo } from './dados-demo.js';
+import { dadosDemo, COLECAO_VISTA } from './dados-demo.js';
+
+// Com os dados de demonstração completos, a revelação da coleção pode abrir por
+// cima e engolir o clique: aqui ela já foi vista.
+test.beforeEach(async ({ page }) => {
+    await page.addInitScript((vista) => localStorage.setItem('iejb-colecao-vista', vista), JSON.stringify(COLECAO_VISTA));
+});
 
 const COMPUTADOR = { width: 1440, height: 900 };
 const lateral = (page) => page.locator('aside.lateral');

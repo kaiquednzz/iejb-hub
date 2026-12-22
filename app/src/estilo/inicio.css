@@ -118,9 +118,7 @@
 .historico-lista { margin-top: 14px; }
 .historico-mes + .historico-mes { margin-top: 22px; }
 .historico-mes-titulo {
-    position: sticky;
-    top: calc(env(safe-area-inset-top) + 84px);
-    z-index: 1;
+    /* Sem sticky: sem fundo próprio, o nome do mês ficava por cima dos cultos ao rolar */
     margin: 0 0 10px;
     padding: 4px 2px;
     font-size: 13px;

@@ -85,16 +85,27 @@ export async function pedirInstalacao() {
 // falha no mesmo minuto deixa a tela mostrar o aviso (pedacos.js).
 const MARCA_RECARREGOU = 'iejb-recarregou-por-pedaco';
 
+// Recarrega o app uma vez por minuto, no máximo (a marca evita laço).
+// Devolve true se vai recarregar.
+// Hora da última queda de internet: um pedaço que falhou enquanto estava sem
+// rede pode avisar só depois que ela volta, e isso não é deploy.
+let caiuEm = 0;
+addEventListener('offline', () => { caiuEm = Date.now(); });
+
+export function recarregarUmaVez() {
+    // Sem internet (ou acabou de voltar) não é deploy: recarregar não adianta, a tela avisa
+    if (navigator.onLine === false || Date.now() - caiuEm < 15_000) return false;
+    let ultima = 0;
+    try { ultima = Number(sessionStorage.getItem(MARCA_RECARREGOU)) || 0; } catch { /* sem armazenamento */ }
+    if (Date.now() - ultima < 60_000) return false;
+    try { sessionStorage.setItem(MARCA_RECARREGOU, String(Date.now())); } catch { return false; } // sem a marca, nada de recarregar (laço)
+    location.reload();
+    return true;
+}
+
 export function recarregarSeFaltarPedaco() {
     window.addEventListener('vite:preloadError', (evento) => {
-        // Sem internet não é deploy: recarregar não adianta, a tela avisa
-        if (navigator.onLine === false) return;
-        let ultima = 0;
-        try { ultima = Number(sessionStorage.getItem(MARCA_RECARREGOU)) || 0; } catch { /* sem armazenamento */ }
-        if (Date.now() - ultima < 60_000) return;
-        try { sessionStorage.setItem(MARCA_RECARREGOU, String(Date.now())); } catch { return; } // sem a marca, nada de recarregar (laço)
-        evento.preventDefault();
-        location.reload();
+        if (recarregarUmaVez()) evento.preventDefault();
     });
 }
 
