@@ -62,7 +62,7 @@ function encolherTitulo(tela, titulo, cabecalho, compacto) {
         const p = Math.min(1, Math.max(0, scrollY / m.viagem));
         const suave = p * p * (3 - 2 * p);
         const lado = 1 - (1 - p) ** 3;                         // vai logo para o meio: não passa por cima do "‹ Voltar"
-        const troca = Math.min(1, Math.max(0, (p - 0.86) / 0.14));   // só no fim um apaga e o outro acende
+        const troca = Math.min(1, Math.max(0, (p - 0.95) / 0.05));   // só no lugar final um apaga e o outro acende: antes, parando ali, apareciam dois títulos
         titulo.style.transform = p ? `translateX(${(m.dx * lado).toFixed(1)}px) scale(${(1 + (m.fim - 1) * suave).toFixed(4)})` : '';
         titulo.style.opacity = troca ? String(1 - troca) : '';
         titulo.classList.toggle('encolhendo', p > 0);

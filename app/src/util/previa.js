@@ -82,6 +82,11 @@ function abrir(origem, { conteudo = null, acoes = [], aoMostrar = null }, peloTe
         return b;
     }));
     const dialogo = h('dialog', { class: 'segurar', 'aria-label': 'Prévia' }, h('div', { class: 'segurar-palco' }, cartao, menu));
+    // Soltar o dedo que abriu a prévia pode virar clique no que estiver embaixo
+    // dele: só vale clique que começou com um toque novo aqui dentro
+    let toqueNovo = false;
+    dialogo.addEventListener('pointerdown', () => { toqueNovo = true; }, true);
+    dialogo.addEventListener('click', (e) => { if (!toqueNovo && e.detail > 0) { e.preventDefault(); e.stopPropagation(); } }, true);
     dialogo.addEventListener('click', (e) => { if (e.target === dialogo || e.target.classList.contains('segurar-palco')) fechar(); });
     dialogo.addEventListener('cancel', (e) => { e.preventDefault(); fechar(); });
     document.body.append(dialogo);
